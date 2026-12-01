@@ -1,0 +1,20 @@
+#!/bin/sh
+# Project RAD OS — Lightweight Wayland Desktop Session (`labwc` autostart)
+# Starts the Zero-Trust Control Center loopback server and opens the RAD Desktop Shell.
+
+# Apply default-deny egress firewall if nftables is present
+if [ -f /etc/nftables.d/99-rad-egress.conf ] && command -v nft >/dev/null 2>&1; then
+  nft -f /etc/nftables.d/99-rad-egress.conf 2>/dev/null || true
+fi
+
+# Launch Project RAD Control Center server strictly on 127.0.0.1:7420
+/usr/bin/rad-run serve --port 7420 >/tmp/rad-control-center.log 2>&1 &
+
+# Open lightweight Wayland browser/shell in app mode if installed
+sleep 1
+for browser in firefox chromium midori epiphany; do
+  if command -v "$browser" >/dev/null 2>&1; then
+    "$browser" "http://127.0.0.1:7420" &
+    break
+  fi
+done

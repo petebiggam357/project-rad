@@ -1,0 +1,92 @@
+name: Project RAD Release Artifacts (v0.0.1-alpha)
+
+on:
+  workflow_dispatch:
+  push:
+    tags:
+      - "v0.0.1-alpha"
+
+permissions:
+  contents: write
+
+jobs:
+  build-flasher-matrix:
+    name: Build rad-flasher (${{ matrix.target_name }})
+    strategy:
+      matrix:
+        include:
+          - os: ubuntu-latest
+            target_name: linux-x86_64
+            bin_name: rad-flasher
+            asset_name: rad-flasher-linux-x86_64
+          - os: macos-latest
+            target_name: macos-arm64
+            bin_name: rad-flasher
+            asset_name: rad-flasher-macos-arm64
+          - os: windows-latest
+            target_name: windows-x86_64
+            bin_name: rad-flasher.exe
+            asset_name: rad-flasher-windows-x86_64.exe
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - run: cargo build --release --bin rad-flasher
+      - name: Stage release binary
+        shell: bash
+        run: |
+          mkdir -p release-assets
+          cp "target/release/${{ matrix.bin_name }}" "release-assets/${{ matrix.asset_name }}"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: flasher-${{ matrix.target_name }}
+          path: release-assets/${{ matrix.asset_name }}
+
+  build-linux-core:
+    name: Build rad-run, rad-sign & Signed Core Image
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - run: sudo apt-get update && sudo apt-get install -y bubblewrap squashfs-tools cryptsetup-bin openssl
+      - run: cargo test --workspace
+      - run: cargo build --release --workspace
+      - run: ./os-builder/build-usb-image.sh --local-demo
+      - name: Stage core binaries and signed extension
+        run: |
+          mkdir -p release-assets
+          cp target/release/rad-run release-assets/rad-run-linux-x86_64
+          cp target/release/rad-sign release-assets/rad-sign-linux-x86_64
+          cp os-builder/dist/rad-core-0.0.1-alpha.rad-ext release-assets/
+          cp os-builder/dist/rad-core-0.0.1-alpha.rad-ext.radsig release-assets/
+          cp os-builder/dist/rad-core-0.0.1-alpha.rad-ext.verity.roothash release-assets/
+      - uses: actions/upload-artifact@v4
+        with:
+          name: linux-core-assets
+          path: release-assets/*
+
+  publish-release:
+    name: Publish Pre-Release Assets
+    needs: [build-flasher-matrix, build-linux-core]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: all-assets
+          merge-multiple: true
+      - name: Generate SHA256SUMS
+        working-directory: all-assets
+        run: sha256sum * > SHA256SUMS.txt
+      - name: Upload to GitHub Pre-Release (v0.0.1-alpha)
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          TAG="v0.0.1-alpha"
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            gh release upload "$TAG" all-assets/* --clobber
+          else
+            gh release create "$TAG" all-assets/* \
+              --title "Project RAD OS v0.0.1-alpha" \
+              --notes "Pre-release binaries for Project RAD OS: cross-platform GUI USB Flasher (Win/Mac/Linux), rad-run, rad-sign, and Hybrid PQ signed core extension." \
+              --prerelease
+          fi

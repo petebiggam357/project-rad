@@ -1,0 +1,13 @@
+# Project RAD OS — labwc Wayland Window Theme (Obsidian + Neon Cyan)
+border.width: 2
+padding.height: 6
+window.active.title.bg.color: #0b1121
+window.active.label.text.color: #22d3ee
+window.active.border.color: #22d3ee
+window.inactive.title.bg.color: #060913
+window.inactive.label.text.color: #64748b
+window.inactive.border.color: #1e293b
+menu.items.bg.color: #0b1121
+menu.items.text.color: #f8fafc
+menu.items.active.bg.color: #1e293b
+menu.items.active.text.color: #22d3ee

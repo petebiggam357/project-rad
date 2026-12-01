@@ -67,6 +67,15 @@ fi
 if [[ -f "${ROOT_DIR}/ui/index.html" ]]; then
   cp "${ROOT_DIR}/ui/index.html" "${STAGE_DIR}/usr/share/project-rad/ui/index.html"
 fi
+if [[ -d "${ROOT_DIR}/os-builder/desktop-session" ]]; then
+  mkdir -p "${STAGE_DIR}/etc/xdg/labwc"
+  cp "${ROOT_DIR}/os-builder/desktop-session/autostart" "${STAGE_DIR}/etc/xdg/labwc/autostart"
+  cp "${ROOT_DIR}/os-builder/desktop-session/themerc" "${STAGE_DIR}/etc/xdg/labwc/themerc"
+fi
+if [[ -f "${ROOT_DIR}/os-builder/initramfs/rad-init.sh" ]]; then
+  mkdir -p "${STAGE_DIR}/usr/share/project-rad/initramfs"
+  cp "${ROOT_DIR}/os-builder/initramfs/rad-init.sh" "${STAGE_DIR}/usr/share/project-rad/initramfs/rad-init.sh"
+fi
 cp "${KEY_DIR}/rad.pq.pub" "${STAGE_DIR}/etc/project-rad/keys/rad.pq.pub"
 if [[ -f "${KEY_DIR}/rad.ed25519.pub" ]]; then
   cp "${KEY_DIR}/rad.ed25519.pub" "${STAGE_DIR}/etc/project-rad/keys/rad.ed25519.pub"

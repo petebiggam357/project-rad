@@ -42,12 +42,23 @@ pub fn cmd_ext(args: &[String]) -> i32 {
                 }
             }
         }
+        Some("fetch") => match (args.get(1), args.get(2)) {
+            (Some(repo), Some(ext_name)) => {
+                let out_dir = args.get(3).map(|s| s.as_str()).unwrap_or("os-builder/dist");
+                fetch_extension(repo, ext_name, Path::new(out_dir))
+            }
+            _ => {
+                eprintln!("Usage: rad-run ext fetch <owner/repo> <ext-name.rad-ext> [out-dir]");
+                2
+            }
+        },
         _ => {
             println!(
-                "Project Rad Signed Extension Manager (`rad-run ext`)
+                "Project RAD Signed Extension Manager (`rad-run ext`)
 
 USAGE:
   rad-run ext list [dir]                                         List .rad-ext bundles
+  rad-run ext fetch <owner/repo> <name.rad-ext> [out-dir]        Download .rad-ext + .radsig from GitHub
   rad-run ext verify <pub-dir> <file.rad-ext>                    Verify Hybrid PQ + dm-verity
   rad-run ext mount <pub-dir> <file.rad-ext> <dir> [--dry-run]   Verify & mount read-only
 "
@@ -169,6 +180,41 @@ fn mount_extension(pub_dir: &Path, ext_file: &Path, mountpoint: &Path, dry_run: 
         Ok(s) => s.code().unwrap_or(1),
         Err(e) => {
             eprintln!("error: mount failed (try running with sudo or --dry-run): {}", e);
+            1
+        }
+    }
+}
+
+fn fetch_extension(repo: &str, ext_name: &str, out_dir: &Path) -> i32 {
+    if ext_name.contains("..") || ext_name.contains('/') {
+        eprintln!("error: invalid extension name '{}'", ext_name);
+        return 2;
+    }
+    let _ = fs::create_dir_all(out_dir);
+    let base = format!("https://github.com/{}/releases/latest/download", repo);
+    let ext_dest = out_dir.join(ext_name);
+    let sig_dest = out_dir.join(format!("{}.radsig", ext_name));
+
+    println!("Fetching '{}' + Hybrid PQ signature from {}...", ext_name, repo);
+    let s1 = Command::new("curl")
+        .args(["-fsSL", "-o"])
+        .arg(&ext_dest)
+        .arg(format!("{}/{}", base, ext_name))
+        .status();
+    let s2 = Command::new("curl")
+        .args(["-fsSL", "-o"])
+        .arg(&sig_dest)
+        .arg(format!("{}/{}.radsig", base, ext_name))
+        .status();
+
+    match (s1, s2) {
+        (Ok(a), Ok(b)) if a.success() && b.success() => {
+            println!("Downloaded '{}' and '{}'.", ext_dest.display(), sig_dest.display());
+            println!("Next: verify with `rad-run ext verify <pub-dir> {}`", ext_dest.display());
+            0
+        }
+        _ => {
+            eprintln!("error: failed to fetch '{}' from GitHub Releases.", ext_name);
             1
         }
     }

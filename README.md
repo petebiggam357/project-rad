@@ -117,10 +117,10 @@ flowchart TD
 
 ## Developer Quickstart
 
-Zero external crates — builds offline in under 1 second and runs **19 unit tests** across all three workspace crates:
+Zero external crates — builds offline in under 1 second and runs **21 unit tests** across all three workspace crates:
 
 ```bash
-# 1. Run all 19 workspace tests (binary parsers, SHA-256, WOTS+ PQ, x402 guard, USB drive filters)
+# 1. Run all 21 workspace tests (binary parsers, SHA-256, WOTS+ PQ, x402 hash-chain, USB drive filters)
 cargo test --workspace
 
 # 2. Build release binaries (`rad-run`, `rad-sign`, `rad-flasher`)

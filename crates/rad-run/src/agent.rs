@@ -118,6 +118,7 @@ USAGE:
 fn cmd_agent_run(args: &[String]) -> i32 {
     let mut dry_run = false;
     let mut model_override: Option<String> = None;
+    let mut workspace_dir: Option<String> = None;
     let mut positional: Vec<String> = Vec::new();
 
     let mut i = 0;
@@ -130,18 +131,24 @@ fn cmd_agent_run(args: &[String]) -> i32 {
                     model_override = Some(m.clone());
                 }
             }
+            "--workspace" => {
+                i += 1;
+                if let Some(w) = args.get(i) {
+                    workspace_dir = Some(w.clone());
+                }
+            }
             other => positional.push(other.to_string()),
         }
         i += 1;
     }
 
     if positional.len() < 2 {
-        eprintln!("Usage: rad-run agent run [--dry-run] [--model <name>] <manifest.rad-agent.toml> <prompt>");
+        eprintln!("Usage: rad-run agent run [--dry-run] [--model <name>] [--workspace <dir>] <manifest.rad-agent.toml> <prompt>");
         return 2;
     }
 
     let manifest_path = &positional[0];
-    let prompt = positional[1..].join(" ");
+    let mut prompt = positional[1..].join(" ");
     let raw = match fs::read_to_string(manifest_path) {
         Ok(c) => c,
         Err(e) => {
@@ -164,7 +171,15 @@ fn cmd_agent_run(args: &[String]) -> i32 {
         manifest.model = m;
     }
 
-    println!("Project Rad Local-First AI-Agent Execution");
+    if let Some(ref ws) = workspace_dir {
+        let snapshot = build_safe_workspace_snapshot(Path::new(ws));
+        prompt = format!(
+            "[READ-ONLY WORKSPACE SNAPSHOT — SECRETS REDACTED]\n{}\n\n[USER REQUEST]\n{}",
+            snapshot, prompt
+        );
+    }
+
+    println!("Project RAD Local-First AI-Agent Execution");
     println!("  Agent          : {}", manifest.name);
     println!("  Model (Local)  : {} (127.0.0.1:11434)", manifest.model);
     println!("  Workspace Mode : {}", manifest.workspace_mode);
@@ -188,6 +203,33 @@ fn cmd_agent_run(args: &[String]) -> i32 {
             1
         }
     }
+}
+
+/// Build a safe, read-only directory listing for AI agents while strictly hiding secret files.
+pub fn build_safe_workspace_snapshot(dir: &Path) -> String {
+    let mut files = Vec::new();
+    if let Ok(entries) = fs::read_dir(dir) {
+        for entry in entries.flatten().take(40) {
+            let name = entry.file_name().to_string_lossy().into_owned();
+            if is_sensitive_filename(&name) {
+                continue;
+            }
+            files.push(name);
+        }
+    }
+    files.sort();
+    format!("Visible files ({}): {}", files.len(), files.join(", "))
+}
+
+pub fn is_sensitive_filename(name: &str) -> bool {
+    let lower = name.to_ascii_lowercase();
+    lower == ".env"
+        || lower.starts_with(".env.")
+        || lower.ends_with(".key")
+        || lower.ends_with(".pem")
+        || lower.contains("id_rsa")
+        || lower.contains("id_ed25519")
+        || lower == ".ssh"
 }
 
 /// Zero-dependency HTTP/1.1 POST to local loopback Ollama (`127.0.0.1:11434/api/generate`).
@@ -378,5 +420,14 @@ mod tests {
             extract_json_string_field(sample, "response").as_deref(),
             Some("Hello\nProject Rad!")
         );
+    }
+
+    #[test]
+    fn redacts_sensitive_files_from_agent_workspace() {
+        assert!(is_sensitive_filename(".env"));
+        assert!(is_sensitive_filename("rad.pq.key"));
+        assert!(is_sensitive_filename("id_ed25519"));
+        assert!(!is_sensitive_filename("README.md"));
+        assert!(!is_sensitive_filename("main.rs"));
     }
 }
