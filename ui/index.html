@@ -666,6 +666,29 @@
           </div>
         </div>
       </div>
+
+      <!-- Interactive Local Ollama Copilot & Live x402 Tester -->
+      <div style="margin-top:16px; display:grid; grid-template-columns:1.2fr 1fr; gap:14px;">
+        <div class="ext-card">
+          <div class="ext-name">Ask Local Ollama Copilot (Read-Only Workspace, Secrets Redacted)</div>
+          <div style="display:flex; gap:8px;">
+            <input id="aiModel" value="llama3.2" style="width:120px; background:#030712; color:#f8fafc; border:1px solid rgba(148,163,184,0.25); border-radius:8px; padding:7px 10px; font-size:12px;" />
+            <input id="aiPrompt" placeholder="Ask your local AI about this workspace..." style="flex:1; background:#030712; color:#f8fafc; border:1px solid rgba(148,163,184,0.25); border-radius:8px; padding:7px 10px; font-size:12px;" />
+            <button class="btn" onclick="askLocalAi()">Ask</button>
+          </div>
+          <div id="aiReply" style="font-family:ui-monospace,monospace; font-size:12px; color:#a5f3fc; background:#030712; padding:10px; border-radius:8px; min-height:48px; white-space:pre-wrap;">Start `rad-run serve` + local Ollama to chat offline with zero cloud leakage.</div>
+        </div>
+        <div class="ext-card">
+          <div class="ext-name">Live x402 Spend Policy Tester</div>
+          <div style="display:flex; gap:8px; flex-wrap:wrap; align-items:center;">
+            <input id="x402Amt" type="number" value="25" min="0" style="width:88px; background:#030712; color:#f8fafc; border:1px solid rgba(148,163,184,0.25); border-radius:8px; padding:7px 10px; font-size:12px;" />
+            <span class="card-sub">cents</span>
+            <label class="card-sub" style="display:flex; align-items:center; gap:5px;"><input id="x402Allow" type="checkbox" checked /> Allowlisted</label>
+            <button class="btn" onclick="testX402()">Evaluate</button>
+          </div>
+          <div id="x402Out" style="font-family:ui-monospace,monospace; font-size:12px; color:#6ee7b7; background:#030712; padding:10px; border-radius:8px; min-height:48px;">Default policy: 50¢ auto-cap/tx, $5.00/day cap.</div>
+        </div>
+      </div>
     </section>
 
     <!-- On-Demand Signed Extensions -->
@@ -871,6 +894,42 @@
           ? `<strong style="color:#34d399;">TRUSTED</strong> • PQ: ${res.pq_alg} (PASS) • Ed25519 (PASS)`
           : `<strong style="color:#fb7185;">REJECTED</strong> • ${res.error || "Signature mismatch"}`;
       }
+    }
+
+    async function askLocalAi() {
+      const out = document.getElementById("aiReply");
+      if (!window.__RAD_TOKEN__) {
+        out.textContent = "Run `./target/release/rad-run serve` and open http://127.0.0.1:7420 for live local Ollama execution.";
+        return;
+      }
+      const model = document.getElementById("aiModel").value.trim() || "llama3.2";
+      const prompt = document.getElementById("aiPrompt").value.trim();
+      if (!prompt) return;
+      out.textContent = `Querying local Ollama (${model}) with secret-redacted workspace snapshot...`;
+      const res = await fetch("/api/agent-ask", {
+        method: "POST",
+        headers: { "X-Rad-Token": window.__RAD_TOKEN__ },
+        body: `${model}\n${prompt}`,
+      }).then((r) => r.json());
+      out.textContent = res.ok ? res.reply : `Error: ${res.error}`;
+    }
+
+    async function testX402() {
+      const out = document.getElementById("x402Out");
+      const amt = document.getElementById("x402Amt").value || "0";
+      const allow = document.getElementById("x402Allow").checked;
+      if (!window.__RAD_TOKEN__) {
+        out.textContent = amt <= 50 && allow
+          ? "PREVIEW: ALLOW_AUTO (within 50¢ cap on allowlisted rail)"
+          : "PREVIEW: REQUIRE_HUMAN_APPROVAL / DENY (start `rad-run serve` for live Rust evaluator)";
+        return;
+      }
+      const res = await fetch("/api/x402-sim", {
+        method: "POST",
+        headers: { "X-Rad-Token": window.__RAD_TOKEN__ },
+        body: `${amt}|50|500|${allow}`,
+      }).then((r) => r.json());
+      out.textContent = `${res.decision}: ${res.reason}`;
     }
 
     hydrateLiveApi();

@@ -1,5 +1,6 @@
-use crate::agent::probe_local_ai;
+use crate::agent::{build_safe_workspace_snapshot, probe_local_ai, query_local_ollama};
 use crate::compat::recommend_profile;
+use crate::crypto::{evaluate_x402_payment, X402Decision};
 use crate::inspector::{host_arch, inspect_file};
 use crate::router::{backend_available, find_in_path, plan_execution};
 use rad_pq::wots::random_seed_32;
@@ -148,6 +149,61 @@ fn handle_connection(mut stream: TcpStream, session_token: &str) {
                     )
                 }
                 Err(e) => format!(r#"{{"valid":false,"error":"{}"}}"#, json_escape(&e)),
+            };
+            send_response(&mut stream, "200 OK", "application/json", &json);
+        }
+        ("POST", "/api/agent-ask") => {
+            if auth_token != session_token {
+                send_response(
+                    &mut stream,
+                    "403 Forbidden",
+                    "application/json",
+                    r#"{"error":"invalid or missing X-Rad-Token"}"#,
+                );
+                return;
+            }
+            let mut b_lines = body.lines();
+            let model = b_lines.next().unwrap_or("llama3.2").trim();
+            let prompt: String = b_lines.collect::<Vec<&str>>().join("\n");
+            let snapshot = build_safe_workspace_snapshot(Path::new("."));
+            let full_prompt = format!(
+                "[READ-ONLY WORKSPACE SNAPSHOT — SECRETS REDACTED]\n{}\n\n[USER REQUEST]\n{}",
+                snapshot,
+                prompt.trim()
+            );
+            let json = match query_local_ollama(if model.is_empty() { "llama3.2" } else { model }, &full_prompt) {
+                Ok(reply) => format!(r#"{{"ok":true,"reply":"{}"}}"#, json_escape(&reply)),
+                Err(e) => format!(r#"{{"ok":false,"error":"{}"}}"#, json_escape(&e)),
+            };
+            send_response(&mut stream, "200 OK", "application/json", &json);
+        }
+        ("POST", "/api/x402-sim") => {
+            if auth_token != session_token {
+                send_response(
+                    &mut stream,
+                    "403 Forbidden",
+                    "application/json",
+                    r#"{"error":"invalid or missing X-Rad-Token"}"#,
+                );
+                return;
+            }
+            let parts: Vec<&str> = body.split('|').collect();
+            let amount = parts.first().and_then(|s| s.trim().parse::<u64>().ok()).unwrap_or(0);
+            let tx_cap = parts.get(1).and_then(|s| s.trim().parse::<u64>().ok()).unwrap_or(50);
+            let daily_cap = parts.get(2).and_then(|s| s.trim().parse::<u64>().ok()).unwrap_or(500);
+            let allowlisted = parts.get(3).map(|s| s.trim() == "true").unwrap_or(false);
+            let json = match evaluate_x402_payment(amount, tx_cap, daily_cap, 0, allowlisted) {
+                X402Decision::AllowAuto => {
+                    r#"{"decision":"ALLOW_AUTO","reason":"Within autonomous micro-cap on allowlisted rail."}"#.to_string()
+                }
+                X402Decision::RequireHumanApproval(r) => format!(
+                    r#"{{"decision":"REQUIRE_HUMAN_APPROVAL","reason":"{}"}}"#,
+                    json_escape(r)
+                ),
+                X402Decision::Deny(r) => format!(
+                    r#"{{"decision":"DENY","reason":"{}"}}"#,
+                    json_escape(r)
+                ),
             };
             send_response(&mut stream, "200 OK", "application/json", &json);
         }

@@ -233,7 +233,7 @@ pub fn is_sensitive_filename(name: &str) -> bool {
 }
 
 /// Zero-dependency HTTP/1.1 POST to local loopback Ollama (`127.0.0.1:11434/api/generate`).
-fn query_local_ollama(model: &str, prompt: &str) -> Result<String, String> {
+pub fn query_local_ollama(model: &str, prompt: &str) -> Result<String, String> {
     let payload = format!(
         r#"{{"model":"{}","prompt":"{}","stream":false}}"#,
         json_escape(model),

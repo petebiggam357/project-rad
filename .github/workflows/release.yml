@@ -45,16 +45,24 @@ jobs:
           path: release-assets/${{ matrix.asset_name }}
 
   build-linux-core:
-    name: Build rad-run, rad-sign & Signed Core Image
+    name: Build rad-run, rad-sign, Bootable USB (.img) & VirtualBox (.vdi)
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
       - uses: dtolnay/rust-toolchain@stable
-      - run: sudo apt-get update && sudo apt-get install -y bubblewrap squashfs-tools cryptsetup-bin openssl
+      - name: Install OS image & VirtualBox conversion tools
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y bubblewrap squashfs-tools cryptsetup-bin openssl parted dosfstools qemu-utils
       - run: cargo test --workspace
       - run: cargo build --release --workspace
       - run: ./os-builder/build-usb-image.sh --local-demo
-      - name: Stage core binaries and signed extension
+      - name: Build bootable UEFI USB image (.img) and VirtualBox image (.vdi)
+        run: |
+          sudo ./os-builder/build-usb-image.sh --alpine-usb --arch x86_64
+          sudo chown -R "$(id -u):$(id -g)" os-builder/dist
+          ./os-builder/build-vbox.sh os-builder/dist/project-rad-0.0.1-alpha-x86_64.img
+      - name: Stage core binaries, signed extension, USB .img & VirtualBox .vdi
         run: |
           mkdir -p release-assets
           cp target/release/rad-run release-assets/rad-run-linux-x86_64
@@ -62,6 +70,11 @@ jobs:
           cp os-builder/dist/rad-core-0.0.1-alpha.rad-ext release-assets/
           cp os-builder/dist/rad-core-0.0.1-alpha.rad-ext.radsig release-assets/
           cp os-builder/dist/rad-core-0.0.1-alpha.rad-ext.verity.roothash release-assets/
+          cp os-builder/dist/project-rad-0.0.1-alpha-x86_64.img release-assets/
+          cp os-builder/dist/project-rad-0.0.1-alpha-x86_64.vdi release-assets/
+          if [ -f os-builder/dist/project-rad-0.0.1-alpha-x86_64.vdi.radsig ]; then
+            cp os-builder/dist/project-rad-0.0.1-alpha-x86_64.vdi.radsig release-assets/
+          fi
       - uses: actions/upload-artifact@v4
         with:
           name: linux-core-assets
@@ -90,6 +103,6 @@ jobs:
           else
             gh release create "$TAG" all-assets/* \
               --title "Project RAD OS v0.0.1-alpha" \
-              --notes "Pre-release binaries for Project RAD OS: cross-platform GUI USB Flasher (Win/Mac/Linux), rad-run, rad-sign, and Hybrid PQ signed core extension." \
+              --notes "Pre-release for Project RAD OS: cross-platform GUI USB Flasher (Win/Mac/Linux), bootable < 1 GB UEFI USB image (.img), VirtualBox image (.vdi), rad-run, rad-sign, and Hybrid PQ signed core extension." \
               --prerelease
           fi
