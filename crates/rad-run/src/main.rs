@@ -1,15 +1,19 @@
+mod compat;
 mod ext;
 mod inspector;
 mod profiles;
 mod router;
 mod sandbox;
+mod server;
 
+use compat::recommend_profile;
 use ext::cmd_ext;
 use inspector::{host_arch, inspect_file};
 use profiles::{prepare_app_sandbox, scan_extracted_macos_apps};
 use rad_pq::{sha256_file, to_hex, verify_file_hybrid};
 use router::{backend_available, find_in_path, plan_execution};
 use sandbox::{execute_sandboxed, SandboxConfig};
+use server::serve_ui;
 use std::env;
 use std::path::{Path, PathBuf};
 use std::process;
@@ -25,7 +29,8 @@ USAGE:
   rad-run run [OPTIONS] <file> [-- <args>...] Run a file inside a Zero-Trust Bubblewrap sandbox
   rad-run ext <list|verify|mount> ...         Manage Hybrid PQ signed `.rad-ext` runtimes
   rad-run scan-dmg-dir <extracted-dir>        Inspect extracted macOS .app binaries for Darling
-  rad-run ui                                  Launch the Project Rad Control Center UI
+  rad-run serve [--port 7420]                 Start live loopback Control Center UI & JSON API
+  rad-run ui                                  Open the static Control Center UI in your browser
   rad-run doctor                              Audit host CPU, sandbox & compatibility runtimes
 
 OPTIONS (for `run`):
@@ -124,6 +129,7 @@ fn cmd_inspect(path_str: &str) -> i32 {
         .unwrap_or("target");
     let sandbox_path = format!("/app/{}", filename);
     let plan = plan_execution(&info, &sandbox_path, &[]);
+    let profile = recommend_profile(&info.format, filename);
 
     println!("Project Rad Binary Inspection");
     println!("--------------------------------------------------");
@@ -134,6 +140,15 @@ fn cmd_inspect(path_str: &str) -> i32 {
     println!("Target CPU Arch    : {}", info.arch);
     println!("Host CPU Arch      : {}", plan.host_arch);
     println!("Execution Runner   : {}", plan.runner_label);
+    println!("Compat Profile     : {} ({})", profile.label, profile.id);
+    println!(
+        "Recommended Policy : network={}, persistent={}",
+        if profile.recommended_network { "allow" } else { "deny" },
+        if profile.recommended_persistent { "yes" } else { "ephemeral" }
+    );
+    if !profile.env_hints.is_empty() {
+        println!("Runtime Env Hints  : {}", profile.env_hints.join(", "));
+    }
     if let Some(ext) = plan.required_extension {
         println!("Required Extension : {}", ext);
     }
@@ -144,6 +159,7 @@ fn cmd_inspect(path_str: &str) -> i32 {
         "Backend Status     : {}",
         status_badge(backend_available(&plan))
     );
+    println!("Security Policy    : {}", profile.security_note);
     for note in &plan.notes {
         println!("Note               : {}", note);
     }
@@ -343,6 +359,16 @@ fn main() {
         },
         Some("run") => cmd_run(&args[1..]),
         Some("ext") => cmd_ext(&args[1..]),
+        Some("serve") => {
+            let port = if args.get(1).map(|s| s.as_str()) == Some("--port") {
+                args.get(2)
+                    .and_then(|p| p.parse::<u16>().ok())
+                    .unwrap_or(7420)
+            } else {
+                7420
+            };
+            serve_ui(port)
+        }
         Some("ui") => {
             let ui_path = Path::new("ui/index.html");
             if ui_path.exists() {

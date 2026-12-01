@@ -422,9 +422,9 @@
       <span class="version-pill">v0.0.1-alpha</span>
     </div>
     <div class="status-strip">
-      <div class="chip"><span class="dot"></span>Zero-Trust Sandbox: Active</div>
+      <div class="chip" id="liveBadge"><span class="dot"></span>Zero-Trust Sandbox: Active</div>
       <div class="chip"><span class="dot pq"></span>Hybrid PQ: WOTS+ / Ed25519</div>
-      <div class="chip"><span class="dot usb"></span>USB Core: &lt; 1 GB (dm-verity)</div>
+      <div class="chip" id="archChip"><span class="dot usb"></span>USB Core: &lt; 1 GB (dm-verity)</div>
     </div>
   </header>
 
@@ -581,6 +581,8 @@
         <span class="badge ok">Zstd + dm-verity</span>
       </div>
 
+      <div class="ext-grid" id="liveExtContainer" style="margin-bottom:14px; display:none;"></div>
+
       <div class="ext-grid">
         <div class="ext-card">
           <div>
@@ -714,6 +716,55 @@
     fi.addEventListener("change", (e) => {
       if (e.target.files[0]) inspectDroppedFile(e.target.files[0]);
     });
+
+    // Live API hydration when served via `rad-run serve` (loopback-only + CSRF token)
+    async function hydrateLiveApi() {
+      if (!window.__RAD_TOKEN__) return;
+      try {
+        const doc = await fetch("/api/doctor").then((r) => r.json());
+        document.getElementById("liveBadge").innerHTML =
+          `<span class="dot"></span>Live Host: ${doc.host_arch} • bwrap ${doc.bwrap ? "READY" : "MISSING"}`;
+
+        const exts = await fetch("/api/extensions").then((r) => r.json());
+        if (exts.extensions && exts.extensions.length > 0) {
+          const box = document.getElementById("liveExtContainer");
+          box.style.display = "grid";
+          box.innerHTML = exts.extensions
+            .map(
+              (ex) => `
+            <div class="ext-card" style="border-color: rgba(56,189,248,0.45);">
+              <div>
+                <div class="ext-name">${ex.name} <span class="badge ok">ON DISK</span></div>
+                <div class="ext-meta">${ex.size_kb} KB • dm-verity: ${ex.verity_root ? ex.verity_root.slice(0, 14) + "…" : "none"}</div>
+                <div class="ext-meta" id="vstat-${ex.name}">Hybrid PQ Signature: ${ex.has_pq_sig ? "Present (.radsig)" : "Missing"}</div>
+              </div>
+              <div class="ext-foot">
+                <span class="badge pq">WOTS+ / Ed25519</span>
+                <button class="btn" onclick="verifyExtLive('${ex.name}')">Verify PQ Now</button>
+              </div>
+            </div>`
+            )
+            .join("");
+        }
+      } catch (_) {}
+    }
+
+    async function verifyExtLive(name) {
+      const el = document.getElementById("vstat-" + name);
+      if (el) el.textContent = "Verifying Hybrid PQ + Ed25519…";
+      const res = await fetch("/api/verify-ext", {
+        method: "POST",
+        headers: { "X-Rad-Token": window.__RAD_TOKEN__ || "" },
+        body: name,
+      }).then((r) => r.json());
+      if (el) {
+        el.innerHTML = res.valid
+          ? `<strong style="color:#34d399;">TRUSTED</strong> • PQ: ${res.pq_alg} (PASS) • Ed25519 (PASS)`
+          : `<strong style="color:#fb7185;">REJECTED</strong> • ${res.error || "Signature mismatch"}`;
+      }
+    }
+
+    hydrateLiveApi();
   </script>
 </body>
 </html>

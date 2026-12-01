@@ -53,12 +53,14 @@ Project Rad/
 │   │       └── bin/rad_sign.rs     # `rad-sign` CLI (`keygen`, `sign`, `verify`)
 │   └── rad-run/                    # Zero-dependency Rust Universal Sandboxed App Runtime
 │       └── src/
+│           ├── compat.rs           # Smart compatibility & Zero-Trust security profile engine
 │           ├── ext.rs              # Signed `.rad-ext` extension manager (`list`, `verify`, `mount`)
 │           ├── inspector.rs        # Binary parser (ELF, AppImage, PE, MSI, Mach-O, DMG, APK, IPA)
 │           ├── profiles.rs         # Isolated per-app Wine prefixes & extracted DMG .app scanner
 │           ├── router.rs           # Host vs. target CPU & compatibility backend router
 │           ├── sandbox.rs          # Zero-trust Bubblewrap (`bwrap`) & AI-Agent sandbox builder
-│           └── main.rs             # `rad-run` CLI (`inspect`, `run`, `ext`, `ui`, `doctor`)
+│           ├── server.rs           # Loopback-only (`127.0.0.1`) Control Center UI + JSON API
+│           └── main.rs             # `rad-run` CLI (`inspect`, `run`, `ext`, `serve`, `ui`, `doctor`)
 ├── ui/
 │   └── index.html                  # Zero-dependency glassmorphic Control Center & Universal Launcher
 ├── desktop/                        # "Double-Click Anything" XDG MIME & `binfmt_misc` integration
@@ -72,7 +74,7 @@ Project Rad/
 
 ## Quickstart
 
-Build, test (8 unit tests), and run the end-to-end signed OS core pipeline locally on Linux:
+Build, test (11 unit tests), and run the end-to-end signed OS core pipeline locally on Linux:
 
 ```bash
 # Run all unit tests (ELF, AppImage, PE, MSI, Mach-O, DMG, SHA-256, WOTS+ Merkle PQ)
@@ -98,7 +100,10 @@ cargo build --release
 ./target/release/rad-run ext list
 ./target/release/rad-run ext mount os-builder/dist/keys os-builder/dist/rad-core-0.0.1-alpha.rad-ext /mnt/rad --dry-run
 
-# Open the Project Rad Control Center UI (`ui/index.html`)
+# Start the live loopback Control Center UI & JSON API (http://127.0.0.1:7420)
+./target/release/rad-run serve
+
+# Or open the static Control Center UI directly (`ui/index.html`)
 ./target/release/rad-run ui
 
 # Install "Double-Click Anything" MIME desktop integration for your user
