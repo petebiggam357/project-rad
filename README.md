@@ -1,21 +1,43 @@
 <p align="center">
-  <img src="docs/banner.svg" alt="Project Rad — Universal Post-Quantum Portable OS" width="100%" />
+  <img src="docs/banner.svg" alt="PROJECT RAD — Animated Retro BBS 3D Pixel-Graffiti Post-Quantum Portable OS" width="100%" />
 </p>
 
 <p align="center">
-  <a href="ROADMAP.md"><img src="https://img.shields.io/badge/Version-0.0.1--alpha-38BDF8?style=for-the-badge" alt="Version 0.0.1-alpha" /></a>
+  <a href="ROADMAP.md"><img src="https://img.shields.io/badge/Version-0.0.1--alpha-22D3EE?style=for-the-badge" alt="Version 0.0.1-alpha" /></a>
+  <a href="https://github.com/petebiggam357/project-rad/actions/workflows/ci.yml"><img src="https://img.shields.io/github/actions/workflow/status/petebiggam357/project-rad/ci.yml?style=for-the-badge&label=CI%20Multi--Arch" alt="GitHub Actions CI Status" /></a>
   <a href="ARCHITECTURE.md"><img src="https://img.shields.io/badge/Platforms-x86__64%20%7C%20ARM64%20%7C%20RISC--V-6366F1?style=for-the-badge" alt="Platforms x86_64 ARM64 RISC-V" /></a>
-  <a href="ARCHITECTURE.md#4-post-quantum--anti-ai-security-model"><img src="https://img.shields.io/badge/Security-Hybrid%20Post--Quantum%20%2B%20Zero--Trust-A855F7?style=for-the-badge" alt="Hybrid Post-Quantum and Zero-Trust Security" /></a>
-  <a href="os-builder/README.md"><img src="https://img.shields.io/badge/USB%20Core-%3C%201%20GB%20Live%20%2B%20LUKS2-34D399?style=for-the-badge" alt="Under 1 GB USB Bootable" /></a>
+  <a href="#threat-model-quantum--ai-attacks"><img src="https://img.shields.io/badge/Security-Hybrid%20PQ%20%2B%20Zero--Trust-E879F9?style=for-the-badge" alt="Hybrid Post-Quantum and Zero-Trust Security" /></a>
+  <a href="#flash-a-bootable-usb-in-3-steps"><img src="https://img.shields.io/badge/USB%20Core-%3C%201%20GB%20Live%20%2B%20LUKS2-34D399?style=for-the-badge" alt="Under 1 GB USB Bootable" /></a>
   <a href="Cargo.toml"><img src="https://img.shields.io/badge/License-MIT%20%2F%20Apache--2.0-FBBF24?style=for-the-badge" alt="MIT / Apache-2.0 License" /></a>
 </p>
 
 <p align="center">
   <strong>A compact, USB-bootable, post-quantum operating system that runs Linux, Windows (.exe/.msi), macOS (.dmg), Android (.apk), and iOS (.ipa) software inside zero-trust sandboxes — without a VM.</strong><br/>
-  Zero-Dependency Rust Runtime • Multi-CPU Translation (Box64/FEX) • Hybrid PQ (WOTS+ / Ed25519) • Amnesic & Encrypted USB Boot
+  Zero-Dependency Rust Runtime • Multi-CPU Translation • Hybrid PQ (WOTS+ / Ed25519) • AI-Agent &amp; x402 Crypto Native
 </p>
 
 ---
+
+<p align="center">
+  <a href="#live-boot--inspection-preview">Preview</a> •
+  <a href="#architecture">Architecture</a> •
+  <a href="#threat-model-quantum--ai-attacks">Threat Model</a> •
+  <a href="#cross-platform-compatibility-matrix">Compatibility</a> •
+  <a href="#flash-a-bootable-usb-in-3-steps">USB Flasher</a> •
+  <a href="#developer-quickstart">Developers</a> •
+  <a href="ROADMAP.md">Roadmap</a>
+</p>
+
+---
+
+## Live Boot & Inspection Preview
+
+<p align="center">
+  <img src="docs/demo.svg" alt="Project RAD Terminal Boot Animation and Binary Inspection Preview" width="92%" />
+</p>
+
+<details>
+<summary><strong>View Retro 90s BBS ANSI Terminal Logo</strong> (rendered natively on terminal boot &amp; <code>rad-run boot-splash</code>)</summary>
 
 ```ansi
 [1;36m░░▒▒▓▓████████████████████████████████████████████████████████████████████████████████▓▓▒▒░░[0m
@@ -28,42 +50,116 @@
 [1;36m░░▒▒▓▓[1;97m   [ v0.0.1-alpha ]   POST-QUANTUM • ZERO-TRUST • AI & CRYPTO USB OS   [1;36m▓▓▒▒░░[0m
 ```
 
-## Why Project Rad?
-
-Modern computing forces a painful choice: lock into one OS ecosystem, bloat your system with gigabytes of insecure compatibility layers, or sacrifice usability for security.
-
-**Project Rad** combines an immutable, **< 1 GB USB-bootable Linux core** with a **Rust Universal App Runtime (`rad-run`)** that inspects any binary, loads signed on-demand compatibility layers, and executes it inside a **network-denied, home-isolated zero-trust sandbox**.
-
-| Capability | How Project Rad Delivers It |
-| :--- | :--- |
-| **Linux Apps** (`ELF`, `AppImage`, scripts) | Native execution inside Bubblewrap (`bwrap`) zero-trust sandboxes. |
-| **Windows Apps** (`.exe`, `.msi`) | On-demand signed `rad-win.ext` (Wine/Proton + DXVK/VKD3D) in isolated prefixes. |
-| **macOS Apps** (`.dmg`, `Mach-O`, Universal Fat) | On-demand signed `rad-mac.ext` (`7z`/`apfs-fuse` extraction + Darling CLI/runtime). |
-| **Android Apps** (`.apk`, VM-Free) | On-demand signed `rad-android.ext` (**Waydroid** LXC / **Android Translation Layer** + microG, sharing host Linux kernel + `libndk`/`libhoudini`). |
-| **iOS Apps** (`.ipa`, VM-Free) | On-demand signed `rad-ios.ext` (**touchHLE** for legacy 32-bit UIKit/OpenGL ES apps + Darling/Payload inspector; modern 64-bit UIKit/SwiftUI/FairPlay DRM remains experimental). |
-| **Multi-CPU Portability** (`x86_64`, `ARM64`, `RISC-V`) | Automatic CPU mismatch detection + `rad-xcpu.ext` (`Box64` / `FEX-Emu` / `qemu-user`). |
-| **Post-Quantum Security** | Hybrid `WOTS+-SHA256-MERKLE16` + `Ed25519` image signing (`rad-sign`), Hybrid PQ TLS/SSH, Rosenpass WireGuard, `LUKS2` AES-256-XTS. |
-| **Anti-AI Threat Defense** | Immutable `dm-verity` root, deny-by-default network/filesystem sandboxes, `--ai-agent` read-only workspace mode, and `nftables` egress firewall. |
-| **Crypto-Native & x402** | OS-isolated zero-custody vault (keys never in browser/`$HOME`), USB-HID hardware signers (Ledger/Trezor/FIDO2), multi-rail (BTC, EVM/L2, Solana, XRPL, USDC), and deterministic **x402** spending caps (`rad-run crypto`). |
-| **AI-Agent Native** | Local-first AI inference (`ollama`/`llama.cpp`), audited `/run/rad/mcp.sock`, capability manifests (`rad-run agent init`), and Bubblewrap read-only workspace sandboxes blocking prompt-injection exfiltration. |
-| **USB-Key Footprint** | ~700 MB – 1.2 GB Zstd SquashFS/EROFS core with Amnesic RAM Live Mode or LUKS2 encrypted persistence. |
+</details>
 
 ---
 
-## Repository Structure
+## Architecture
+
+Instead of bloating the OS to 5–10 GB, **Project RAD** boots an immutable **< 1 GB** Zstd SquashFS + `dm-verity` core from any USB stick or SSD, and mounts **Hybrid Post-Quantum signed `.rad-ext` compatibility runtimes** on demand:
+
+```mermaid
+flowchart TD
+    A["Any File: ELF • .AppImage • .exe • .msi • .dmg • .apk • .ipa"] --> B["rad-run Binary Inspector (Rust)"]
+    B --> C{"Hybrid PQ Verification<br/>WOTS+-SHA256 + Ed25519"}
+    C -- "Tampered / Invalid" --> X["BLOCKED (Zero-Trust Policy)"]
+    C -- "Verified" --> D["Zero-Trust Sandbox<br/>Bubblewrap + Landlock + Network DENY"]
+    D --> E1["Linux Native<br/>(Core OS)"]
+    D --> E2["Windows (.exe/.msi)<br/>rad-win.ext (Wine/Proton + DXVK)"]
+    D --> E3["Android (.apk)<br/>rad-android.ext (Waydroid / ATL)"]
+    D --> E4["macOS / iOS (.dmg/.ipa)<br/>rad-mac.ext / rad-ios.ext"]
+    D --> E5["AI-Agent & Crypto<br/>Local Ollama + x402 Vault Guard"]
+    E1 & E2 & E3 & E4 --> F["Cross-CPU Layer if Arch Differs<br/>rad-xcpu.ext (Box64 / FEX-Emu)"]
+    F --> G["Immutable < 1 GB USB Core<br/>dm-verity • LUKS2 AES-256-XTS • Hybrid PQ TLS/SSH"]
+```
+
+---
+
+## Threat Model: Quantum & AI Attacks
+
+| Real-World Threat | Why Standard OSes Fail | Project RAD Structural Defense |
+| :--- | :--- | :--- |
+| **Quantum "Harvest Now, Decrypt Later"** | Classical RSA/ECDSA/ECDH keys can be retroactively broken by Shor's algorithm. | **Hybrid Post-Quantum** everywhere: `WOTS+-SHA256-MERKLE16` + `Ed25519` image signing (`rad-sign`), `mlkem768x25519-sha256` SSH/TLS, and `LUKS2 AES-256-XTS`. |
+| **AI-Generated / Polymorphic Malware** | Signature-based antivirus cannot detect newly mutated AI payloads. | **Containment over signatures:** Read-only `dm-verity` root, Landlock LSM, Bubblewrap `--unshare-all` (network denied by default, host `$HOME` hidden), and `nftables` egress firewall. |
+| **Prompt-Injected AI Agents & Wallet Drainers** | Agents and browser extensions share `$HOME`, `~/.ssh`, and hot wallet keys. | **OS-enforced boundary outside the LLM:** Read-only `/workspace`, OS-isolated hardware crypto vault (Ledger/Trezor/FIDO2), and deterministic **x402** per-tx/daily spend caps (`rad-run crypto`). |
+| **Untrusted Host Hardware / Forensics** | Installing an OS leaves persistent traces on host drives. | **Amnesic Live RAM Mode** boots directly from USB into RAM with zero host disk writes — or switch to **LUKS2 AES-256** encrypted persistence on the same USB key. |
+
+---
+
+## Cross-Platform Compatibility Matrix
+
+| Target Platform | Mode | Status | On-Demand Runtime |
+| :--- | :--- | :--- | :--- |
+| **Linux** (`ELF`, `AppImage`, scripts) | Native | ✅ **Native (100%)** | Built into Core (`< 1 GB`) |
+| **Windows** (`.exe`, `.msi`) | VM-Free | ⚡ **High (~85–95%)** | `rad-win.ext` (Wine/Proton + DXVK/VKD3D in isolated prefix) |
+| **Android** (`.apk`) | VM-Free | ⚡ **High (~90%+)** | `rad-android.ext` (Waydroid LXC / ATL + microG + `libndk`) |
+| **macOS** (`.dmg`, `Mach-O`, Fat) | VM-Free | 🧪 **Partial (CLI+)** | `rad-mac.ext` (`7z`/`apfs-fuse` unpack + Darling) |
+| **iOS** (`.ipa`) | VM-Free | 🧪 **Experimental** | `rad-ios.ext` (`touchHLE` 32-bit UIKit + Darling) |
+| **Multi-CPU** (`x86_64`, `ARM64`, `RISC-V`) | Transparent | ⚡ **Supported** | `rad-xcpu.ext` (`Box64` / `FEX-Emu` / `qemu-user`) |
+| **AI-Agents & Crypto** (`Ollama`, `x402`) | Native | 🛡️ **Enforced** | Built into Core (`rad-run agent`, `rad-run crypto`) |
+
+---
+
+## Flash a Bootable USB in 3 Steps
+
+**`rad-flasher`** is a single **601 KB** cross-platform GUI wizard (**Windows, macOS, and Linux**) that pulls the latest Project RAD release directly from GitHub, verifies its SHA-256 digest, and flashes it safely to any removable USB key (internal drives are automatically hidden).
+
+1. **Launch the GUI Wizard** (auto-opens in your browser on Windows, macOS, or Linux):
+   ```bash
+   ./target/release/rad-flasher
+   # Safe preview mode (no disk writes):
+   ./target/release/rad-flasher --dry-run
+   ```
+2. **Pull Latest GitHub Release** (or pick a local `.img` build) and select your removable USB key.
+3. **Type `FLASH`** to verify SHA-256 and write — then reboot any PC or Mac into the **Project RAD** 3-mode UEFI boot menu (**Amnesic Live RAM**, **Encrypted LUKS2 Persistence**, or **SSD Installer**).
+
+---
+
+## Developer Quickstart
+
+Zero external crates — builds offline in under 1 second and runs **19 unit tests** across all three workspace crates:
+
+```bash
+# 1. Run all 19 workspace tests (binary parsers, SHA-256, WOTS+ PQ, x402 guard, USB drive filters)
+cargo test --workspace
+
+# 2. Build release binaries (`rad-run`, `rad-sign`, `rad-flasher`)
+cargo build --release --workspace
+
+# 3. Watch the retro ANSI BBS boot animation & audit your host
+./target/release/rad-run boot-splash
+./target/release/rad-run doctor
+
+# 4. Launch the live loopback Control Center UI (http://127.0.0.1:7420)
+./target/release/rad-run serve
+
+# 5. Build & verify a signed Zstd SquashFS + dm-verity core image offline
+./os-builder/build-usb-image.sh --local-demo
+
+# 6. Build the full < 1 GB UEFI bootable USB image (requires sudo + internet)
+sudo ./os-builder/build-usb-image.sh --alpine-usb --arch x86_64
+```
+
+---
+
+<details>
+<summary><strong>Repository Structure</strong> (click to expand)</summary>
 
 ```text
 Project Rad/
 ├── ARCHITECTURE.md                 # Full technical, multi-CPU, PQC & anti-AI security specification
 ├── ROADMAP.md                      # Phased milestones (Phase 1 -> Phase 4)
-├── docs/banner.svg                 # Project hero banner
+├── .github/workflows/ci.yml        # Multi-arch CI (x86_64, ARM64, Windows, macOS, Linux)
+├── docs/
+│   ├── banner.svg                  # Animated pixel-perfect 3D slanted graffiti hero banner
+│   └── demo.svg                    # Animated retro terminal boot & inspect demo
 ├── crates/
 │   ├── rad-flasher/                # Cross-Platform (Win/Mac/Linux) GUI USB Flasher & GitHub Release Puller
 │   │   └── src/
-│   │       ├── drives.rs           # Safe removable-USB detection (Linux lsblk, macOS diskutil, Windows Get-Disk)
+│   │       ├── drives.rs           # Safe removable-USB detection (lsblk, diskutil, PowerShell Get-Disk)
 │   │       ├── github.rs           # Latest GitHub Release fetcher & asset downloader
 │   │       ├── writer.rs           # Cross-platform SHA-256 verified USB image writer
-│   │       ├── wizard_ui.html      # Embedded BBS ASCII 3-step GUI Wizard
+│   │       ├── wizard_ui.html      # Embedded 3-step BBS GUI Wizard
 │   │       └── main.rs             # `rad-flasher` loopback GUI launcher
 │   ├── rad-pq/                     # Zero-dependency SHA-256 + Hybrid PQ (WOTS+ Merkle + Ed25519)
 │   │   └── src/
@@ -73,8 +169,8 @@ Project Rad/
 │   │       └── bin/rad_sign.rs     # `rad-sign` CLI (`keygen`, `sign`, `verify`)
 │   └── rad-run/                    # Zero-dependency Rust Universal Sandboxed App Runtime
 │       └── src/
-│           ├── agent.rs            # AI-Agent native runtime, local AI probe & `.rad-agent.toml` auditor
-│           ├── banner.rs           # Retro BBS ASCII block-art "PROJECT RAD" banner
+│           ├── agent.rs            # AI-Agent native runtime, local Ollama runner & `.rad-agent.toml` auditor
+│           ├── banner.rs           # Retro 3D ANSI Shadow logo & animated `boot-splash`
 │           ├── compat.rs           # Smart compatibility & Zero-Trust security profile engine
 │           ├── crypto.rs           # Crypto-native vault posture & deterministic x402 payment policy guard
 │           ├── ext.rs              # Signed `.rad-ext` extension manager (`list`, `verify`, `mount`)
@@ -84,75 +180,43 @@ Project Rad/
 │           ├── router.rs           # Host vs. target CPU & compatibility backend router
 │           ├── sandbox.rs          # Zero-trust Bubblewrap (`bwrap`) & AI-Agent sandbox builder
 │           ├── server.rs           # Loopback-only (`127.0.0.1`) Control Center UI + JSON API
-│           ├── usb_wizard.rs       # Safe interactive USB setup wizard & built-in image writer
-│           └── main.rs             # `rad-run` CLI (`inspect`, `run`, `ext`, `agent`, `crypto`, `usb-wizard`, `serve`, `ui`, `doctor`)
+│           ├── usb_wizard.rs       # Safe interactive terminal USB setup wizard
+│           └── main.rs             # `rad-run` CLI entrypoint
 ├── ui/
 │   └── index.html                  # Zero-dependency glassmorphic Control Center & Universal Launcher
 ├── desktop/                        # "Double-Click Anything" XDG MIME & `binfmt_misc` integration
-└── os-builder/                     # Tiny (< 1 GB) USB OS & signed `.rad-ext` image builder
+└── os-builder/                     # Tiny (< 1 GB) UEFI USB OS & signed `.rad-ext` image builder
     ├── build-ext.sh                # Zstd SquashFS + dm-verity + Hybrid PQ extension packer
     ├── build-usb-image.sh          # Local demo (`--local-demo`) & bootable GPT USB (`--alpine-usb`)
     └── configs/                    # `sshd_pq.conf`, `sysctl_hardened.conf`, `nftables_egress.conf`
 ```
 
----
+</details>
 
-## Quickstart
+<details>
+<summary><strong>Complete CLI Reference</strong> (<code>rad-run</code>, <code>rad-sign</code>, <code>rad-flasher</code>)</summary>
 
-Build, test (19 unit tests), and run the end-to-end signed OS core pipeline locally on Linux:
+| Command | Description |
+| :--- | :--- |
+| `rad-run boot-splash [--fast]` | Play the retro 3D ANSI BBS boot animation sequence |
+| `rad-run doctor` | Audit host CPU, Landlock LSM, AppArmor/SELinux, Seccomp, and installed runtimes |
+| `rad-run inspect <file>` | Inspect ELF, AppImage, `.exe`, `.msi`, `.dmg`, Mach-O, `.apk`, or `.ipa` + SHA-256 + route |
+| `rad-run run [opts] <file>` | Run inside Zero-Trust Bubblewrap sandbox (`--allow-net`, `--persistent`, `--ai-agent`, `--ro-workspace`, `--verify-key`, `--dry-run`) |
+| `rad-run ext <list\|verify\|mount>` | List, Hybrid-PQ verify, and mount signed `.rad-ext` SquashFS + `dm-verity` extensions |
+| `rad-run agent <doctor\|init\|policy-check\|run>` | Audit local Ollama/GPU, scaffold/check `.rad-agent.toml`, and run local-first AI agents |
+| `rad-run crypto <status\|x402-check>` | Audit TPM 2.0 / USB HID signers and evaluate deterministic x402 spending caps |
+| `rad-run serve [--port 7420]` | Start live loopback Control Center UI & CSRF-protected JSON API |
+| `rad-run usb-wizard [--dry-run]` | Terminal USB setup wizard & safe image writer |
+| `rad-sign <keygen\|sign\|verify>` | Generate Hybrid `WOTS+ / Ed25519` keys, sign `.rad-ext` bundles, and verify `.radsig` |
+| `rad-flasher [--repo owner/repo] [--dry-run]` | Cross-platform (Win/Mac/Linux) GUI USB Flasher & GitHub Release puller |
 
-```bash
-# Run all unit tests (ELF, AppImage, PE, MSI, Mach-O, DMG, SHA-256, WOTS+ Merkle PQ)
-cargo test
+</details>
 
-# Build release binaries (`rad-run` + `rad-sign`)
-cargo build --release
+<details>
+<summary><strong>Hardware & Legal Notes</strong></summary>
 
-# Audit host CPU, sandbox engine, image tools, and compatibility layers
-./target/release/rad-run doctor
+- **Supported Hardware:** `x86_64` PCs & Intel Macs (`BOOTX64.EFI`), `ARM64` PCs/SBCs & Apple Silicon Macs (`BOOTAA64.EFI` + Asahi Linux kernel path), and `RISC-V` binary inspection/routing.
+- **macOS / iOS Legal Note:** `rad-run` inspects `.dmg`/`.ipa` bundles and routes compatible binaries to **Darling** / **touchHLE** without a VM. Full macOS GUI virtualization is restricted by Apple's EULA to Apple-branded hardware.
+- **Pre-Release Software:** Project RAD is `0.0.1-alpha` and under active development. See [ARCHITECTURE.md](ARCHITECTURE.md) and [ROADMAP.md](ROADMAP.md) for current implementation status.
 
-# Inspect any Linux ELF, Windows .exe/.msi, or macOS .dmg/Mach-O file
-./target/release/rad-run inspect /bin/ls
-
-# Dry-run the Zero-Trust Bubblewrap sandbox (or strict AI-Agent read-only workspace mode)
-./target/release/rad-run run --dry-run /bin/ls -- -la /home/rad
-./target/release/rad-run run --ai-agent --ro-workspace . --dry-run /bin/ls
-
-# Generate Hybrid PQ keys, pack Zstd SquashFS + dm-verity core image, sign & verify
-./os-builder/build-usb-image.sh --local-demo
-
-# List & dry-run mount verified `.rad-ext` runtime bundles
-./target/release/rad-run ext list
-./target/release/rad-run ext mount os-builder/dist/keys os-builder/dist/rad-core-0.0.1-alpha.rad-ext /mnt/rad --dry-run
-
-# Audit AI-Agent local runtimes & Crypto-Native / x402 spending guardrails
-./target/release/rad-run agent doctor
-./target/release/rad-run crypto status
-./target/release/rad-run crypto x402-check --amount-cents 25 --allowlisted
-
-# Launch the Cross-Platform (Win/Mac/Linux) GUI USB Flasher Wizard (pulls latest GitHub release & flashes USB)
-./target/release/rad-flasher --dry-run
-
-# Or build the bootable UEFI USB image locally & flash via terminal wizard
-sudo ./os-builder/build-usb-image.sh --alpine-usb --arch x86_64
-sudo ./target/release/rad-run usb-wizard
-
-# Or preview the USB wizard safely without writing to any drive
-./target/release/rad-run usb-wizard --dry-run
-
-# Start the live loopback Control Center UI & JSON API (http://127.0.0.1:7420)
-./target/release/rad-run serve
-
-# Or open the static Control Center UI directly (`ui/index.html`)
-./target/release/rad-run ui
-
-# Install "Double-Click Anything" MIME desktop integration for your user
-./desktop/install-desktop-integration.sh
-```
-
----
-
-## Security & Legal Notes
-
-- **macOS Virtualization:** `rad-run` inspects `.dmg` images and routes compatible Mach-O binaries to **Darling**. Full macOS GUI virtualization is restricted by Apple's EULA to Apple-branded hardware.
-- **Pre-Release Software:** Project Rad is currently `0.0.1-alpha` and under active development. See [ARCHITECTURE.md](ARCHITECTURE.md) and [ROADMAP.md](ROADMAP.md) for current implementation status.
+</details>
