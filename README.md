@@ -60,6 +60,7 @@ Project Rad/
 │           ├── crypto.rs           # Crypto-native vault posture & deterministic x402 payment policy guard
 │           ├── ext.rs              # Signed `.rad-ext` extension manager (`list`, `verify`, `mount`)
 │           ├── inspector.rs        # Binary parser (ELF, AppImage, PE, MSI, Mach-O, DMG, APK, IPA)
+│           ├── landlock.rs         # Live Linux Landlock LSM, AppArmor/SELinux & Seccomp probe
 │           ├── profiles.rs         # Isolated per-app Wine prefixes & extracted DMG .app scanner
 │           ├── router.rs           # Host vs. target CPU & compatibility backend router
 │           ├── sandbox.rs          # Zero-trust Bubblewrap (`bwrap`) & AI-Agent sandbox builder
@@ -78,7 +79,7 @@ Project Rad/
 
 ## Quickstart
 
-Build, test (14 unit tests), and run the end-to-end signed OS core pipeline locally on Linux:
+Build, test (16 unit tests), and run the end-to-end signed OS core pipeline locally on Linux:
 
 ```bash
 # Run all unit tests (ELF, AppImage, PE, MSI, Mach-O, DMG, SHA-256, WOTS+ Merkle PQ)

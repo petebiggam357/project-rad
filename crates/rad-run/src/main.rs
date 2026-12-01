@@ -3,6 +3,7 @@ mod compat;
 mod crypto;
 mod ext;
 mod inspector;
+mod landlock;
 mod profiles;
 mod router;
 mod sandbox;
@@ -13,6 +14,7 @@ use compat::recommend_profile;
 use crypto::cmd_crypto;
 use ext::cmd_ext;
 use inspector::{host_arch, inspect_file};
+use landlock::probe_kernel_security;
 use profiles::{prepare_app_sandbox, scan_extracted_macos_apps};
 use rad_pq::{sha256_file, to_hex, verify_file_hybrid};
 use router::{backend_available, find_in_path, plan_execution};
@@ -96,8 +98,13 @@ fn cmd_doctor() {
         "dm-verity (veritysetup): {}",
         status_badge(find_in_path("veritysetup") || Path::new("/usr/sbin/veritysetup").exists())
     );
+    let ksec = probe_kernel_security();
     println!("--------------------------------------------------");
-    println!("Security Baseline:");
+    println!("Kernel & Security Baseline:");
+    println!("  - Landlock LSM           : {}", if ksec.landlock_enabled { "ENABLED" } else { "NOT ACTIVE" });
+    println!("  - Mandatory Access (LSM) : {}", ksec.apparmor_or_selinux);
+    println!("  - Seccomp Filtering      : {}", if ksec.seccomp_supported { "SUPPORTED" } else { "UNAVAILABLE" });
+    println!("  - User Namespaces        : {}", if ksec.unprivileged_userns { "ENABLED" } else { "RESTRICTED" });
     println!("  - Default Network Policy : DENY ALL (--unshare-all)");
     println!("  - Host $HOME Isolation   : STRICT (ephemeral tmpfs /home/rad)");
     println!("  - Integrity Hash         : SHA-256 (FIPS 180-4)");

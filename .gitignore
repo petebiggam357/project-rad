@@ -10,3 +10,5 @@
 .env
 *.key
 *.pem
+.rad-agent-audit.jsonl
+*.rad-agent.toml
