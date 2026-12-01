@@ -72,25 +72,15 @@ if [[ -f "${KEY_DIR}/rad.ed25519.pub" ]]; then
   cp "${KEY_DIR}/rad.ed25519.pub" "${STAGE_DIR}/etc/project-rad/keys/rad.ed25519.pub"
 fi
 
-# BBS ASCII Login & Boot Splash (/etc/motd and /etc/issue)
-cat > "${STAGE_DIR}/etc/motd" <<'EOF'
-╔══════════════════════════════════════════════════════════════════════╗
-║  ██████╗ ██████╗  ██████╗      ██╗███████╗ ██████╗████████╗         ║
-║  ██╔══██╗██╔══██╗██╔═══██╗     ██║██╔════╝██╔════╝╚══██╔══╝         ║
-║  ██████╔╝██████╔╝██║   ██║     ██║█████╗  ██║        ██║            ║
-║  ██╔═══╝ ██╔══██╗██║   ██║██   ██║██╔══╝  ██║        ██║            ║
-║  ██║     ██║  ██║╚██████╔╝╚█████╔╝███████╗╚██████╗   ██║            ║
-║  ╚═╝     ╚═╝  ╚═╝ ╚═════╝  ╚════╝ ╚══════╝ ╚═════╝   ╚═╝            ║
-║                                                                      ║
-║          ██████╗  █████╗ ██████╗      [ v0.0.1-alpha ]              ║
-║          ██╔══██╗██╔══██╗██╔══██╗     POST-QUANTUM • ZERO-TRUST     ║
-║          ██████╔╝███████║██║  ██║     LINUX • WIN • MAC • APK • IPA ║
-║          ██╔══██╗██╔══██║██║  ██║     AI-AGENT & CRYPTO NATIVE      ║
-║          ██║  ██║██║  ██║██████╔╝                                   ║
-║          ╚═╝  ╚═╝╚═╝  ╚═╝╚═════╝      < 1 GB PORTABLE USB OS        ║
-╚══════════════════════════════════════════════════════════════════════╝
-Welcome to Project RAD OS. Run `rad-run doctor` or `rad-run serve` to begin.
-EOF
+# Retro 90s BBS ANSI-Colored Graffiti Login & Boot Splash (/etc/motd and /etc/issue)
+printf '\033[1;36m░░▒▒▓▓██████████████████████████████████████████████████████████████████████████▓▓▒▒░░\033[0m\n' > "${STAGE_DIR}/etc/motd"
+printf '\033[1;96m    ____  ____  ____      __  ______  ______  ______    ____  ___    ____ \033[0m\n' >> "${STAGE_DIR}/etc/motd"
+printf '\033[1;94m   / __ \\/ __ \\/ __ \\    / / / ____/ / ____/ /_  __/   / __ \\/   |  / __ \\\033[0m\n' >> "${STAGE_DIR}/etc/motd"
+printf '\033[1;95m  / /_/ / /_/ / / / /_  / / / __/   / /       / /     / /_/ / /| | / / / /\033[0m\n' >> "${STAGE_DIR}/etc/motd"
+printf '\033[1;35m / ____/ _, _/ /_/ / /_/ / / /___  / /___    / /     / _, _/ ___ |/ /_/ / \033[0m\n' >> "${STAGE_DIR}/etc/motd"
+printf '\033[1;93m/_/   /_/ |_|\\____/\\____/ /_____/  \\____/   /_/     /_/ |_/_/  |_/_____/  \033[0m\n' >> "${STAGE_DIR}/etc/motd"
+printf '\033[1;36m░░▒▒▓▓\033[1;97m  [ v0.0.1-alpha ]  POST-QUANTUM • ZERO-TRUST • AI & CRYPTO OS  \033[1;36m▓▓▒▒░░\033[0m\n' >> "${STAGE_DIR}/etc/motd"
+printf 'Welcome to Project RAD OS. Run `rad-run doctor` or `rad-run serve` to begin.\n' >> "${STAGE_DIR}/etc/motd"
 cp "${STAGE_DIR}/etc/motd" "${STAGE_DIR}/etc/issue"
 
 cat > "${STAGE_DIR}/etc/os-release" <<'EOF'
@@ -204,15 +194,14 @@ set default=0
 set menu_color_normal=light-cyan/black
 set menu_color_highlight=black/light-cyan
 
-echo "======================================================================"
-echo "   ____            _           _     ____      _    ____  "
-echo "  |  _ \\ _ __ ___ (_) ___  ___| |_  |  _ \\    / \\  |  _ \\ "
-echo "  | |_) | '__/ _ \\| |/ _ \\/ __| __| | |_) |  / _ \\ | | | |"
-echo "  |  __/| | | (_) | |  __/ (__| |_  |  _ <  / ___ \\| |_| |"
-echo "  |_|   |_|  \\___// |\\___|\\___|\\__| |_| \\_\\/_/   \\_\\____/ "
-echo "                |__/                                       "
-echo "       POST-QUANTUM • ZERO-TRUST • AI-AGENT & CRYPTO NATIVE"
-echo "======================================================================"
+echo "=========================================================================="
+echo "    ____  ____  ____      __  ______  ______  ______    ____  ___    ____ "
+echo "   / __ \\/ __ \\/ __ \\    / / / ____/ / ____/ /_  __/   / __ \\/   |  / __ \\"
+echo "  / /_/ / /_/ / / / /_  / / / __/   / /       / /     / /_/ / /| | / / / /"
+echo " / ____/ _, _/ /_/ / /_/ / / /___  / /___    / /     / _, _/ ___ |/ /_/ / "
+echo "/_/   /_/ |_|\\____/\\____/ /_____/  \\____/   /_/     /_/ |_/_/  |_/_____/  "
+echo "       POST-QUANTUM • ZERO-TRUST • AI-AGENT & CRYPTO NATIVE USB OS"
+echo "=========================================================================="
 
 menuentry "Project RAD — Amnesic Live Mode (RAM Only, Zero Trace)" {
     linux /boot/vmlinuz-lts root=/dev/disk/by-partlabel/RAD_CORE ro rad.mode=amnesic rad.verity=${VERITY_HASH} lockdown=confidentiality iommu=force quiet

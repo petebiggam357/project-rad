@@ -27,7 +27,7 @@ fn main() {
     let args: Vec<String> = env::args().skip(1).collect();
     let mut cfg = Config {
         port: 7421,
-        repo: "project-rad/project-rad".to_string(),
+        repo: "petebiggam357/project-rad".to_string(),
         dry_run: false,
         open_browser: true,
     };

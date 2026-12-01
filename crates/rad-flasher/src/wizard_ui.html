@@ -39,10 +39,14 @@
     }
     .bbs-box pre {
       font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
-      font-size: 11.5px;
+      font-size: 11px;
       line-height: 1.18;
-      color: #38bdf8;
-      text-shadow: 0 0 10px rgba(56, 189, 248, 0.45);
+      font-weight: 800;
+      background: linear-gradient(90deg, #22d3ee, #60a5fa, #e879f9, #fbbf24);
+      -webkit-background-clip: text;
+      background-clip: text;
+      color: transparent;
+      filter: drop-shadow(0 0 10px rgba(232, 121, 249, 0.38));
     }
     .meta-row {
       display: flex; justify-content: space-between; flex-wrap: wrap; gap: 8px;
@@ -110,15 +114,13 @@
 <body>
   <div class="wrap">
     <div class="bbs-box">
-      <pre>╔══════════════════════════════════════════════════════════════════════╗
-║  ██████╗ ██████╗  ██████╗      ██╗███████╗ ██████╗████████╗         ║
-║  ██╔══██╗██╔══██╗██╔═══██╗     ██║██╔════╝██╔════╝╚══██╔══╝         ║
-║  ██████╔╝██████╔╝██║   ██║     ██║█████╗  ██║        ██║            ║
-║  ██╔═══╝ ██╔══██╗██║   ██║██   ██║██╔══╝  ██║        ██║            ║
-║  ██║     ██║  ██║╚██████╔╝╚█████╔╝███████╗╚██████╗   ██║            ║
-║  ╚═╝     ╚═╝  ╚═╝ ╚═════╝  ╚════╝ ╚══════╝ ╚═════╝   ╚═╝            ║
-║             ██████╗  █████╗ ██████╗   [ USB FLASHER WIZARD ]        ║
-╚══════════════════════════════════════════════════════════════════════╝</pre>
+      <pre>░░▒▒▓▓██████████████████████████████████████████████████████████████████████████▓▓▒▒░░
+    ____  ____  ____      __  ______  ______  ______    ____  ___    ____ 
+   / __ \/ __ \/ __ \    / / / ____/ / ____/ /_  __/   / __ \/   |  / __ \
+  / /_/ / /_/ / / / /_  / / / __/   / /       / /     / /_/ / /| | / / / /
+ / ____/ _, _/ /_/ / /_/ / / /___  / /___    / /     / _, _/ ___ |/ /_/ / 
+/_/   /_/ |_|\____/\____/ /_____/  \____/   /_/     /_/ |_/_/  |_/_____/  
+░░▒▒▓▓         [ CROSS-PLATFORM USB FLASHER WIZARD • v0.0.1-alpha ]         ▓▓▒▒░░</pre>
       <div class="meta-row">
         <span id="hostMeta">Detecting OS &amp; architecture…</span>
         <span id="modeMeta" class="pill ok">Safe Mode</span>
