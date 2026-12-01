@@ -33,6 +33,8 @@ Modern computing forces a painful choice: lock into one OS ecosystem, bloat your
 | **Multi-CPU Portability** (`x86_64`, `ARM64`, `RISC-V`) | Automatic CPU mismatch detection + `rad-xcpu.ext` (`Box64` / `FEX-Emu` / `qemu-user`). |
 | **Post-Quantum Security** | Hybrid `WOTS+-SHA256-MERKLE16` + `Ed25519` image signing (`rad-sign`), Hybrid PQ TLS/SSH, Rosenpass WireGuard, `LUKS2` AES-256-XTS. |
 | **Anti-AI Threat Defense** | Immutable `dm-verity` root, deny-by-default network/filesystem sandboxes, `--ai-agent` read-only workspace mode, and `nftables` egress firewall. |
+| **Crypto-Native & x402** | OS-isolated zero-custody vault (keys never in browser/`$HOME`), USB-HID hardware signers (Ledger/Trezor/FIDO2), multi-rail (BTC, EVM/L2, Solana, XRPL, USDC), and deterministic **x402** spending caps (`rad-run crypto`). |
+| **AI-Agent Native** | Local-first AI inference (`ollama`/`llama.cpp`), audited `/run/rad/mcp.sock`, capability manifests (`rad-run agent init`), and Bubblewrap read-only workspace sandboxes blocking prompt-injection exfiltration. |
 | **USB-Key Footprint** | ~700 MB – 1.2 GB Zstd SquashFS/EROFS core with Amnesic RAM Live Mode or LUKS2 encrypted persistence. |
 
 ---
@@ -53,14 +55,16 @@ Project Rad/
 │   │       └── bin/rad_sign.rs     # `rad-sign` CLI (`keygen`, `sign`, `verify`)
 │   └── rad-run/                    # Zero-dependency Rust Universal Sandboxed App Runtime
 │       └── src/
+│           ├── agent.rs            # AI-Agent native runtime, local AI probe & `.rad-agent.toml` auditor
 │           ├── compat.rs           # Smart compatibility & Zero-Trust security profile engine
+│           ├── crypto.rs           # Crypto-native vault posture & deterministic x402 payment policy guard
 │           ├── ext.rs              # Signed `.rad-ext` extension manager (`list`, `verify`, `mount`)
 │           ├── inspector.rs        # Binary parser (ELF, AppImage, PE, MSI, Mach-O, DMG, APK, IPA)
 │           ├── profiles.rs         # Isolated per-app Wine prefixes & extracted DMG .app scanner
 │           ├── router.rs           # Host vs. target CPU & compatibility backend router
 │           ├── sandbox.rs          # Zero-trust Bubblewrap (`bwrap`) & AI-Agent sandbox builder
 │           ├── server.rs           # Loopback-only (`127.0.0.1`) Control Center UI + JSON API
-│           └── main.rs             # `rad-run` CLI (`inspect`, `run`, `ext`, `serve`, `ui`, `doctor`)
+│           └── main.rs             # `rad-run` CLI (`inspect`, `run`, `ext`, `agent`, `crypto`, `serve`, `ui`, `doctor`)
 ├── ui/
 │   └── index.html                  # Zero-dependency glassmorphic Control Center & Universal Launcher
 ├── desktop/                        # "Double-Click Anything" XDG MIME & `binfmt_misc` integration
@@ -74,7 +78,7 @@ Project Rad/
 
 ## Quickstart
 
-Build, test (11 unit tests), and run the end-to-end signed OS core pipeline locally on Linux:
+Build, test (14 unit tests), and run the end-to-end signed OS core pipeline locally on Linux:
 
 ```bash
 # Run all unit tests (ELF, AppImage, PE, MSI, Mach-O, DMG, SHA-256, WOTS+ Merkle PQ)
@@ -99,6 +103,11 @@ cargo build --release
 # List & dry-run mount verified `.rad-ext` runtime bundles
 ./target/release/rad-run ext list
 ./target/release/rad-run ext mount os-builder/dist/keys os-builder/dist/rad-core-0.0.1-alpha.rad-ext /mnt/rad --dry-run
+
+# Audit AI-Agent local runtimes & Crypto-Native / x402 spending guardrails
+./target/release/rad-run agent doctor
+./target/release/rad-run crypto status
+./target/release/rad-run crypto x402-check --amount-cents 25 --allowlisted
 
 # Start the live loopback Control Center UI & JSON API (http://127.0.0.1:7420)
 ./target/release/rad-run serve

@@ -1,3 +1,4 @@
+use crate::agent::probe_local_ai;
 use crate::compat::recommend_profile;
 use crate::inspector::{host_arch, inspect_file};
 use crate::router::{backend_available, find_in_path, plan_execution};
@@ -94,6 +95,16 @@ fn handle_connection(mut stream: TcpStream, session_token: &str) {
         }
         ("GET", "/api/extensions") => {
             let json = build_extensions_json(Path::new("os-builder/dist"));
+            send_response(&mut stream, "200 OK", "application/json", &json);
+        }
+        ("GET", "/api/agent-crypto") => {
+            let ai = probe_local_ai();
+            let tpm = Path::new("/dev/tpmrm0").exists() || Path::new("/dev/tpm0").exists();
+            let hid = Path::new("/dev/hidraw0").exists();
+            let json = format!(
+                r#"{{"local_ollama":{},"local_llama_cpp":{},"gpu_dri":{},"nvidia":{},"tpm2":{},"usb_hw_signer":{},"x402_guard":true}}"#,
+                ai.local_ollama, ai.local_llama_cpp, ai.gpu_dri_present, ai.nvidia_present, tpm, hid
+            );
             send_response(&mut stream, "200 OK", "application/json", &json);
         }
         ("POST", "/api/verify-ext") => {
