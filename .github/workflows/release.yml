@@ -20,16 +20,11 @@ jobs:
             target_name: linux-x86_64
             bin_name: rad-flasher
             asset_name: rad-flasher-linux-x86_64
-          - os: macos-latest
-            target_name: macos-arm64
-            bin_name: rad-flasher
-            asset_name: rad-flasher-macos-arm64
           - os: windows-latest
             target_name: windows-x86_64
             bin_name: rad-flasher.exe
             asset_name: rad-flasher-windows-x86_64.exe
     runs-on: ${{ matrix.os }}
-    continue-on-error: ${{ matrix.os == 'macos-latest' }}
     steps:
       - uses: actions/checkout@v4
       - uses: dtolnay/rust-toolchain@stable
@@ -98,11 +93,12 @@ jobs:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           TAG="v0.0.1-alpha"
-          if gh release view "$TAG" >/dev/null 2>&1; then
-            gh release upload "$TAG" all-assets/* --clobber
+          REPO="${{ github.repository }}"
+          if gh release view "$TAG" -R "$REPO" >/dev/null 2>&1; then
+            gh release upload "$TAG" all-assets/* -R "$REPO" --clobber
           else
-            gh release create "$TAG" all-assets/* \
+            gh release create "$TAG" all-assets/* -R "$REPO" \
               --title "Project RAD OS v0.0.1-alpha" \
-              --notes "Pre-release for Project RAD OS: cross-platform GUI USB Flasher (Win/Mac/Linux), bootable < 1 GB UEFI USB image (.img), VirtualBox image (.vdi), rad-run, rad-sign, and Hybrid PQ signed core extension." \
+              --notes "Pre-release for Project RAD OS: cross-platform GUI USB Flasher (Win/Linux), bootable < 1 GB UEFI USB image (.img), VirtualBox image (.vdi), rad-run, rad-sign, and Hybrid PQ signed core extension." \
               --prerelease
           fi
