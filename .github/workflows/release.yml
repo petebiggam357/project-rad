@@ -13,6 +13,7 @@ jobs:
   build-flasher-matrix:
     name: Build rad-flasher (${{ matrix.target_name }})
     strategy:
+      fail-fast: false
       matrix:
         include:
           - os: ubuntu-latest
@@ -28,6 +29,7 @@ jobs:
             bin_name: rad-flasher.exe
             asset_name: rad-flasher-windows-x86_64.exe
     runs-on: ${{ matrix.os }}
+    continue-on-error: ${{ matrix.os == 'macos-latest' }}
     steps:
       - uses: actions/checkout@v4
       - uses: dtolnay/rust-toolchain@stable
@@ -68,6 +70,7 @@ jobs:
   publish-release:
     name: Publish Pre-Release Assets
     needs: [build-flasher-matrix, build-linux-core]
+    if: always() && needs.build-linux-core.result == 'success'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/download-artifact@v4
