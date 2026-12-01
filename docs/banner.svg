@@ -1,27 +1,27 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="100%" viewBox="0 0 1200 320" role="img" aria-label="Project Rad — Universal Post-Quantum Portable OS">
+<svg xmlns="http://www.w3.org/2000/svg" width="100%" viewBox="0 0 1200 320" role="img" aria-label="Project RAD — BBS ASCII Post-Quantum Portable OS">
   <defs>
     <linearGradient id="bg" x1="0%" y1="0%" x2="100%" y2="100%">
-      <stop offset="0%" stop-color="#070B14"/>
-      <stop offset="50%" stop-color="#0D1628"/>
-      <stop offset="100%" stop-color="#11192E"/>
+      <stop offset="0%" stop-color="#050811"/>
+      <stop offset="50%" stop-color="#0A1224"/>
+      <stop offset="100%" stop-color="#0F172A"/>
     </linearGradient>
     <radialGradient id="glowLeft" cx="15%" cy="50%" r="45%">
-      <stop offset="0%" stop-color="#38BDF8" stop-opacity="0.28"/>
-      <stop offset="100%" stop-color="#38BDF8" stop-opacity="0"/>
+      <stop offset="0%" stop-color="#22D3EE" stop-opacity="0.24"/>
+      <stop offset="100%" stop-color="#22D3EE" stop-opacity="0"/>
     </radialGradient>
     <radialGradient id="glowRight" cx="85%" cy="25%" r="40%">
-      <stop offset="0%" stop-color="#A855F7" stop-opacity="0.24"/>
-      <stop offset="100%" stop-color="#A855F7" stop-opacity="0"/>
+      <stop offset="0%" stop-color="#C084FC" stop-opacity="0.22"/>
+      <stop offset="100%" stop-color="#C084FC" stop-opacity="0"/>
     </radialGradient>
-    <linearGradient id="emblemGrad" x1="0%" y1="0%" x2="100%" y2="100%">
-      <stop offset="0%" stop-color="#38BDF8"/>
-      <stop offset="55%" stop-color="#6366F1"/>
-      <stop offset="100%" stop-color="#A855F7"/>
+    <linearGradient id="bbsGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#22D3EE"/>
+      <stop offset="55%" stop-color="#818CF8"/>
+      <stop offset="100%" stop-color="#E879F9"/>
     </linearGradient>
     <linearGradient id="borderGrad" x1="0%" y1="0%" x2="100%" y2="0%">
-      <stop offset="0%" stop-color="#38BDF8" stop-opacity="0.5"/>
-      <stop offset="50%" stop-color="#818CF8" stop-opacity="0.35"/>
-      <stop offset="100%" stop-color="#A855F7" stop-opacity="0.5"/>
+      <stop offset="0%" stop-color="#22D3EE" stop-opacity="0.6"/>
+      <stop offset="50%" stop-color="#818CF8" stop-opacity="0.4"/>
+      <stop offset="100%" stop-color="#E879F9" stop-opacity="0.6"/>
     </linearGradient>
   </defs>
 
@@ -30,34 +30,32 @@
   <rect width="1200" height="320" rx="20" fill="url(#glowRight)"/>
   <rect x="1.5" y="1.5" width="1197" height="317" rx="19" fill="none" stroke="url(#borderGrad)" stroke-width="2"/>
 
-  <!-- 144x144 Rounded Emblem -->
+  <!-- 144x144 Retro BBS CRT Emblem -->
   <g transform="translate(64, 88)">
-    <rect width="144" height="144" rx="30" fill="#0B1222" stroke="url(#emblemGrad)" stroke-width="3"/>
-    <!-- Quantum Shield + Hex Core -->
-    <polygon points="72,22 114,42 114,84 72,122 30,84 30,42" fill="none" stroke="url(#emblemGrad)" stroke-width="4" stroke-linejoin="round"/>
-    <circle cx="72" cy="70" r="18" fill="none" stroke="#38BDF8" stroke-width="3"/>
-    <circle cx="72" cy="70" r="6" fill="#E0F2FE"/>
-    <line x1="72" y1="36" x2="72" y2="52" stroke="#A855F7" stroke-width="3" stroke-linecap="round"/>
-    <line x1="46" y1="86" x2="57" y2="79" stroke="#38BDF8" stroke-width="3" stroke-linecap="round"/>
-    <line x1="98" y1="86" x2="87" y2="79" stroke="#38BDF8" stroke-width="3" stroke-linecap="round"/>
+    <rect width="144" height="144" rx="26" fill="#030712" stroke="url(#bbsGrad)" stroke-width="3"/>
+    <text x="72" y="42" text-anchor="middle" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="14" font-weight="700" fill="#22D3EE">╔══════════╗</text>
+    <text x="72" y="64" text-anchor="middle" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="16" font-weight="800" fill="#E0F2FE">║  ██████  ║</text>
+    <text x="72" y="84" text-anchor="middle" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="16" font-weight="800" fill="#38BDF8">║  █ RAD █ ║</text>
+    <text x="72" y="104" text-anchor="middle" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="16" font-weight="800" fill="#C084FC">║  ██████  ║</text>
+    <text x="72" y="124" text-anchor="middle" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="14" font-weight="700" fill="#22D3EE">╚══════════╝</text>
   </g>
 
-  <!-- Title & Subtitle -->
-  <text x="244" y="142" font-family="system-ui, -apple-system, Segoe UI, Roboto, sans-serif" font-size="56" font-weight="800" fill="#F8FAFC" letter-spacing="-1">Project Rad</text>
-  <text x="246" y="182" font-family="system-ui, -apple-system, Segoe UI, Roboto, sans-serif" font-size="22" font-weight="400" fill="#94A3B8">Universal Cross-Platform, Post-Quantum, USB-Bootable OS</text>
+  <!-- BBS-Style Title & Subtitle -->
+  <text x="244" y="142" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="56" font-weight="800" fill="#F8FAFC" letter-spacing="2">PROJECT RAD</text>
+  <text x="246" y="182" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="22" font-weight="500" fill="#94A3B8">&gt; Cross-Platform • Post-Quantum • AI-Agent &amp; Crypto Native USB OS</text>
 
   <!-- Feature Pills -->
-  <g transform="translate(244, 212)" font-family="system-ui, -apple-system, Segoe UI, Roboto, sans-serif" font-size="14" font-weight="600">
-    <rect x="0" y="0" width="228" height="34" rx="17" fill="#0F1D36" stroke="#38BDF8" stroke-opacity="0.55"/>
-    <text x="114" y="22" text-anchor="middle" fill="#7DD3FC">Linux • .exe • .dmg • .apk • .ipa</text>
+  <g transform="translate(244, 212)" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="13" font-weight="700">
+    <rect x="0" y="0" width="248" height="34" rx="17" fill="#0F1D36" stroke="#22D3EE" stroke-opacity="0.6"/>
+    <text x="124" y="22" text-anchor="middle" fill="#67E8F9">Linux • .exe • .dmg • .apk • .ipa</text>
 
-    <rect x="242" y="0" width="206" height="34" rx="17" fill="#171436" stroke="#A855F7" stroke-opacity="0.55"/>
-    <text x="345" y="22" text-anchor="middle" fill="#D8B4FE">Hybrid Post-Quantum</text>
+    <rect x="262" y="0" width="206" height="34" rx="17" fill="#171436" stroke="#C084FC" stroke-opacity="0.6"/>
+    <text x="365" y="22" text-anchor="middle" fill="#E9D5FF">Hybrid Post-Quantum</text>
 
-    <rect x="462" y="0" width="200" height="34" rx="17" fill="#0F2625" stroke="#34D399" stroke-opacity="0.55"/>
-    <text x="562" y="22" text-anchor="middle" fill="#6EE7B7">Zero-Trust Sandboxes</text>
+    <rect x="482" y="0" width="200" height="34" rx="17" fill="#0F2625" stroke="#34D399" stroke-opacity="0.6"/>
+    <text x="582" y="22" text-anchor="middle" fill="#6EE7B7">AI-Agent + x402 Vault</text>
 
-    <rect x="676" y="0" width="170" height="34" rx="17" fill="#261B12" stroke="#FBBF24" stroke-opacity="0.55"/>
-    <text x="761" y="22" text-anchor="middle" fill="#FDE68A">&lt; 1 GB USB Boot</text>
+    <rect x="696" y="0" width="184" height="34" rx="17" fill="#261B12" stroke="#FBBF24" stroke-opacity="0.6"/>
+    <text x="788" y="22" text-anchor="middle" fill="#FDE68A">&lt; 1 GB USB Wizard</text>
   </g>
 </svg>

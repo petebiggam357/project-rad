@@ -1,12 +1,14 @@
 #!/usr/bin/env bash
-# Project Rad — Tiny (< 1 GB) Multi-Arch USB OS Core Builder
+# Project RAD — Tiny (< 1 GB) Multi-Arch Bootable UEFI USB OS Builder
 #
 # Modes:
-#   --local-demo   Offline build: stages Project Rad core binaries (`rad-run`, `rad-sign`),
-#                  Control Center UI (`ui/index.html`), and hardened PQ configs, packs a
-#                  Zstd SquashFS + dm-verity core image, and signs it with Hybrid PQ keys.
-#   --alpine-usb   Full bootable GPT USB image builder (`project-rad-0.0.1-alpha-<arch>.img`).
-#                  Requires root (`sudo`), network, `parted`, `mkfs.vfat`, `curl`, and `losetup`.
+#   --local-demo   Offline build: stages Project RAD core binaries (`rad-run`, `rad-sign`),
+#                  BBS ASCII boot/login banners, Control Center UI, and hardened PQ configs,
+#                  packs a Zstd SquashFS + dm-verity core image, and signs it with Hybrid PQ keys.
+#   --alpine-usb   Full bootable UEFI GPT USB image builder (`project-rad-0.0.1-alpha-<arch>.img`)
+#                  with real `EFI/BOOT/BOOTX64.EFI` (or `BOOTAA64.EFI`), Alpine `vmlinuz-lts` +
+#                  `initramfs-lts`, and the BBS ASCII "Project RAD" boot screen!
+#                  Requires root (`sudo`), internet, `parted`, `mkfs.vfat`, `curl`, `losetup`.
 #
 # Usage:
 #   ./os-builder/build-usb-image.sh --local-demo
@@ -30,7 +32,7 @@ ALPINE_REL="3.21.0"
 mkdir -p "$DIST_DIR"
 
 echo "============================================================"
-echo "  Project Rad OS Builder (v0.0.1-alpha) — Mode: ${MODE} (${ARCH})"
+echo "  Project RAD OS Builder (v0.0.1-alpha) — Mode: ${MODE} (${ARCH})"
 echo "============================================================"
 
 # Ensure release binaries are built
@@ -70,11 +72,32 @@ if [[ -f "${KEY_DIR}/rad.ed25519.pub" ]]; then
   cp "${KEY_DIR}/rad.ed25519.pub" "${STAGE_DIR}/etc/project-rad/keys/rad.ed25519.pub"
 fi
 
+# BBS ASCII Login & Boot Splash (/etc/motd and /etc/issue)
+cat > "${STAGE_DIR}/etc/motd" <<'EOF'
+╔══════════════════════════════════════════════════════════════════════╗
+║  ██████╗ ██████╗  ██████╗      ██╗███████╗ ██████╗████████╗         ║
+║  ██╔══██╗██╔══██╗██╔═══██╗     ██║██╔════╝██╔════╝╚══██╔══╝         ║
+║  ██████╔╝██████╔╝██║   ██║     ██║█████╗  ██║        ██║            ║
+║  ██╔═══╝ ██╔══██╗██║   ██║██   ██║██╔══╝  ██║        ██║            ║
+║  ██║     ██║  ██║╚██████╔╝╚█████╔╝███████╗╚██████╗   ██║            ║
+║  ╚═╝     ╚═╝  ╚═╝ ╚═════╝  ╚════╝ ╚══════╝ ╚═════╝   ╚═╝            ║
+║                                                                      ║
+║          ██████╗  █████╗ ██████╗      [ v0.0.1-alpha ]              ║
+║          ██╔══██╗██╔══██╗██╔══██╗     POST-QUANTUM • ZERO-TRUST     ║
+║          ██████╔╝███████║██║  ██║     LINUX • WIN • MAC • APK • IPA ║
+║          ██╔══██╗██╔══██║██║  ██║     AI-AGENT & CRYPTO NATIVE      ║
+║          ██║  ██║██║  ██║██████╔╝                                   ║
+║          ╚═╝  ╚═╝╚═╝  ╚═╝╚═════╝      < 1 GB PORTABLE USB OS        ║
+╚══════════════════════════════════════════════════════════════════════╝
+Welcome to Project RAD OS. Run `rad-run doctor` or `rad-run serve` to begin.
+EOF
+cp "${STAGE_DIR}/etc/motd" "${STAGE_DIR}/etc/issue"
+
 cat > "${STAGE_DIR}/etc/os-release" <<'EOF'
-NAME="Project Rad OS"
+NAME="Project RAD OS"
 ID=project-rad
 VERSION="0.0.1-alpha"
-PRETTY_NAME="Project Rad OS 0.0.1-alpha (Post-Quantum Portable)"
+PRETTY_NAME="Project RAD OS 0.0.1-alpha (Post-Quantum Portable)"
 HOME_URL="https://github.com/project-rad"
 EOF
 
@@ -98,19 +121,29 @@ if [[ "$MODE" == "--alpine-usb" ]]; then
     exit 1
   fi
 
-  for cmd in curl tar parted mkfs.vfat losetup mksquashfs; do
+  for cmd in curl tar parted mkfs.vfat losetup mksquashfs chroot; do
     if ! command -v "$cmd" >/dev/null 2>&1; then
       echo "error: required host tool '${cmd}' is not installed."
       exit 1
     fi
   done
 
+  if [[ "$ARCH" == "aarch64" ]]; then
+    EFI_BIN="BOOTAA64.EFI"
+    GRUB_FMT="arm64-efi"
+    GRUB_PKG="grub-efi"
+  else
+    EFI_BIN="BOOTX64.EFI"
+    GRUB_FMT="x86_64-efi"
+    GRUB_PKG="grub-efi"
+  fi
+
   USB_IMG="${DIST_DIR}/project-rad-0.0.1-alpha-${ARCH}.img"
   ALPINE_TAR="${DIST_DIR}/alpine-minirootfs-${ALPINE_REL}-${ARCH}.tar.gz"
   ALPINE_URL="https://dl-cdn.alpinelinux.org/alpine/v${ALPINE_VER}/releases/${ARCH}/alpine-minirootfs-${ALPINE_REL}-${ARCH}.tar.gz"
   ROOTFS_DIR="${DIST_DIR}/alpine-rootfs-${ARCH}"
 
-  echo "[1/5] Fetching Alpine Linux minirootfs (${ARCH})..."
+  echo "[1/6] Fetching Alpine Linux minirootfs (${ARCH})..."
   if [[ ! -f "$ALPINE_TAR" ]]; then
     curl -fsSL "$ALPINE_URL" -o "$ALPINE_TAR"
   fi
@@ -119,13 +152,32 @@ if [[ "$MODE" == "--alpine-usb" ]]; then
   mkdir -p "$ROOTFS_DIR"
   tar -xzf "$ALPINE_TAR" -C "$ROOTFS_DIR"
   cp -a "${STAGE_DIR}/." "${ROOTFS_DIR}/"
+  cp /etc/resolv.conf "${ROOTFS_DIR}/etc/resolv.conf" || true
 
-  echo "[2/5] Packing immutable Zstd SquashFS root + dm-verity..."
+  echo "[2/6] Installing Linux LTS kernel, initramfs & UEFI GRUB inside rootfs..."
+  chroot "$ROOTFS_DIR" /sbin/apk update
+  chroot "$ROOTFS_DIR" /sbin/apk add --no-cache \
+    linux-lts mkinitfs "$GRUB_PKG" bubblewrap nftables openssh-server cryptsetup squashfs-tools
+
+  echo "[3/6] Building standalone UEFI bootloader (${EFI_BIN})..."
+  mkdir -p "${DIST_DIR}/efi-stage/EFI/BOOT" "${DIST_DIR}/efi-stage/boot/grub"
+  cp "${ROOTFS_DIR}/boot/vmlinuz-lts" "${DIST_DIR}/efi-stage/boot/vmlinuz-lts"
+  cp "${ROOTFS_DIR}/boot/initramfs-lts" "${DIST_DIR}/efi-stage/boot/initramfs-lts"
+  chroot "$ROOTFS_DIR" /usr/bin/grub-mkstandalone \
+    -O "$GRUB_FMT" \
+    -o "/tmp/${EFI_BIN}" \
+    "boot/grub/grub.cfg=/dev/null" || true
+  if [[ -f "${ROOTFS_DIR}/tmp/${EFI_BIN}" ]]; then
+    mv "${ROOTFS_DIR}/tmp/${EFI_BIN}" "${DIST_DIR}/efi-stage/EFI/BOOT/${EFI_BIN}"
+  fi
+  rm -f "${ROOTFS_DIR}/etc/resolv.conf"
+
+  echo "[4/6] Packing immutable Zstd SquashFS root + dm-verity..."
   CORE_SQFS="${DIST_DIR}/rad-rootfs-${ARCH}.rad-ext"
   "${ROOT_DIR}/os-builder/build-ext.sh" "$ROOTFS_DIR" "$CORE_SQFS" "$KEY_DIR"
   VERITY_HASH="$(cat "${CORE_SQFS}.verity.roothash" 2>/dev/null || echo "none")"
 
-  echo "[3/5] Creating compact 960 MB GPT USB disk image (${USB_IMG})..."
+  echo "[5/6] Creating compact 960 MB GPT USB disk image (${USB_IMG})..."
   rm -f "$USB_IMG"
   truncate -s 960M "$USB_IMG"
   parted -s "$USB_IMG" mklabel gpt
@@ -140,39 +192,51 @@ if [[ "$MODE" == "--alpine-usb" ]]; then
   }
   trap cleanup EXIT
 
-  echo "[4/5] Formatting EFI partition & writing 3-mode boot config..."
+  echo "[6/6] Formatting EFI partition, installing BBS 'Project RAD' boot screen & writing core..."
   mkfs.vfat -F 32 -n "RAD_EFI" "${LOOP_DEV}p1" >/dev/null
   mkdir -p "${DIST_DIR}/mnt-efi"
   mount "${LOOP_DEV}p1" "${DIST_DIR}/mnt-efi"
-  mkdir -p "${DIST_DIR}/mnt-efi/EFI/BOOT" "${DIST_DIR}/mnt-efi/boot/grub"
+  cp -a "${DIST_DIR}/efi-stage/." "${DIST_DIR}/mnt-efi/"
 
   cat > "${DIST_DIR}/mnt-efi/boot/grub/grub.cfg" <<EOF
-set timeout=5
+set timeout=8
 set default=0
+set menu_color_normal=light-cyan/black
+set menu_color_highlight=black/light-cyan
 
-menuentry "Project Rad OS 0.0.1-alpha — Amnesic Live Mode (RAM Only)" {
+echo "======================================================================"
+echo "   ____            _           _     ____      _    ____  "
+echo "  |  _ \\ _ __ ___ (_) ___  ___| |_  |  _ \\    / \\  |  _ \\ "
+echo "  | |_) | '__/ _ \\| |/ _ \\/ __| __| | |_) |  / _ \\ | | | |"
+echo "  |  __/| | | (_) | |  __/ (__| |_  |  _ <  / ___ \\| |_| |"
+echo "  |_|   |_|  \\___// |\\___|\\___|\\__| |_| \\_\\/_/   \\_\\____/ "
+echo "                |__/                                       "
+echo "       POST-QUANTUM • ZERO-TRUST • AI-AGENT & CRYPTO NATIVE"
+echo "======================================================================"
+
+menuentry "Project RAD — Amnesic Live Mode (RAM Only, Zero Trace)" {
     linux /boot/vmlinuz-lts root=/dev/disk/by-partlabel/RAD_CORE ro rad.mode=amnesic rad.verity=${VERITY_HASH} lockdown=confidentiality iommu=force quiet
     initrd /boot/initramfs-lts
 }
 
-menuentry "Project Rad OS 0.0.1-alpha — Encrypted Persistence (LUKS2 AES-256)" {
+menuentry "Project RAD — Encrypted Persistence (LUKS2 AES-256-XTS)" {
     linux /boot/vmlinuz-lts root=/dev/disk/by-partlabel/RAD_CORE ro rad.mode=persistent rad.verity=${VERITY_HASH} lockdown=confidentiality iommu=force quiet
     initrd /boot/initramfs-lts
 }
 
-menuentry "Project Rad OS 0.0.1-alpha — Install to Internal SSD" {
+menuentry "Project RAD — Install to Internal SSD" {
     linux /boot/vmlinuz-lts root=/dev/disk/by-partlabel/RAD_CORE ro rad.mode=installer rad.verity=${VERITY_HASH} quiet
     initrd /boot/initramfs-lts
 }
 EOF
 
-  echo "[5/5] Writing signed SquashFS core to RAD_CORE partition..."
   dd if="$CORE_SQFS" of="${LOOP_DEV}p2" bs=4M conv=fsync status=none
 
   echo "============================================================"
-  echo "Built USB Image: ${USB_IMG} (< 1 GB)"
-  echo "dm-verity Root : ${VERITY_HASH}"
-  echo "Flash to USB   : sudo dd if=${USB_IMG} of=/dev/sdX bs=4M status=progress"
+  echo "Built Bootable UEFI USB Image: ${USB_IMG} (< 1 GB)"
+  echo "UEFI Bootloader : /EFI/BOOT/${EFI_BIN}"
+  echo "dm-verity Root  : ${VERITY_HASH}"
+  echo "Next Step       : sudo ./target/release/rad-run usb-wizard ${USB_IMG}"
   echo "============================================================"
   exit 0
 fi

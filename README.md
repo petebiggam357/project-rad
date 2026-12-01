@@ -56,6 +56,7 @@ Project Rad/
 │   └── rad-run/                    # Zero-dependency Rust Universal Sandboxed App Runtime
 │       └── src/
 │           ├── agent.rs            # AI-Agent native runtime, local AI probe & `.rad-agent.toml` auditor
+│           ├── banner.rs           # Retro BBS ASCII block-art "PROJECT RAD" banner
 │           ├── compat.rs           # Smart compatibility & Zero-Trust security profile engine
 │           ├── crypto.rs           # Crypto-native vault posture & deterministic x402 payment policy guard
 │           ├── ext.rs              # Signed `.rad-ext` extension manager (`list`, `verify`, `mount`)
@@ -65,7 +66,8 @@ Project Rad/
 │           ├── router.rs           # Host vs. target CPU & compatibility backend router
 │           ├── sandbox.rs          # Zero-trust Bubblewrap (`bwrap`) & AI-Agent sandbox builder
 │           ├── server.rs           # Loopback-only (`127.0.0.1`) Control Center UI + JSON API
-│           └── main.rs             # `rad-run` CLI (`inspect`, `run`, `ext`, `agent`, `crypto`, `serve`, `ui`, `doctor`)
+│           ├── usb_wizard.rs       # Safe interactive USB setup wizard & built-in image writer
+│           └── main.rs             # `rad-run` CLI (`inspect`, `run`, `ext`, `agent`, `crypto`, `usb-wizard`, `serve`, `ui`, `doctor`)
 ├── ui/
 │   └── index.html                  # Zero-dependency glassmorphic Control Center & Universal Launcher
 ├── desktop/                        # "Double-Click Anything" XDG MIME & `binfmt_misc` integration
@@ -79,7 +81,7 @@ Project Rad/
 
 ## Quickstart
 
-Build, test (16 unit tests), and run the end-to-end signed OS core pipeline locally on Linux:
+Build, test (17 unit tests), and run the end-to-end signed OS core pipeline locally on Linux:
 
 ```bash
 # Run all unit tests (ELF, AppImage, PE, MSI, Mach-O, DMG, SHA-256, WOTS+ Merkle PQ)
@@ -109,6 +111,13 @@ cargo build --release
 ./target/release/rad-run agent doctor
 ./target/release/rad-run crypto status
 ./target/release/rad-run crypto x402-check --amount-cents 25 --allowlisted
+
+# Build the bootable UEFI USB image (with BOOTX64.EFI + Project RAD BBS boot screen) & flash safely
+sudo ./os-builder/build-usb-image.sh --alpine-usb --arch x86_64
+sudo ./target/release/rad-run usb-wizard
+
+# Or preview the USB wizard safely without writing to any drive
+./target/release/rad-run usb-wizard --dry-run
 
 # Start the live loopback Control Center UI & JSON API (http://127.0.0.1:7420)
 ./target/release/rad-run serve
