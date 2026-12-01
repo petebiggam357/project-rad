@@ -1,0 +1,19 @@
+[package]
+name = "rad-pq"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+authors.workspace = true
+description = "Zero-dependency SHA-256 & Hybrid Post-Quantum (WOTS+ + Ed25519) signing engine for Project Rad"
+
+[lib]
+name = "rad_pq"
+path = "src/lib.rs"
+
+[[bin]]
+name = "rad-sign"
+path = "src/bin/rad_sign.rs"
+
+[dependencies]
+# Zero external dependencies — pure Rust FIPS 180-4 SHA-256 + WOTS+ hash-based PQ signatures
+# paired with optional host OpenSSL Ed25519 classical co-signatures.

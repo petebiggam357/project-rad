@@ -1,0 +1,719 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Project Rad OS — Universal Control Center</title>
+  <style>
+    :root {
+      --bg-0: #060913;
+      --bg-1: #0b1121;
+      --glass: rgba(15, 23, 42, 0.68);
+      --glass-hover: rgba(23, 34, 59, 0.82);
+      --border: rgba(148, 163, 184, 0.16);
+      --border-glow: rgba(56, 189, 248, 0.45);
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --cyan: #38bdf8;
+      --indigo: #818cf8;
+      --purple: #c084fc;
+      --emerald: #34d399;
+      --amber: #fbbf24;
+      --rose: #fb7185;
+      --radius: 18px;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: system-ui, -apple-system, "Segoe UI", Roboto, Inter, sans-serif;
+      background:
+        radial-gradient(900px 500px at 12% -5%, rgba(56, 189, 248, 0.18), transparent 60%),
+        radial-gradient(800px 500px at 88% 8%, rgba(168, 85, 247, 0.16), transparent 60%),
+        radial-gradient(700px 450px at 50% 105%, rgba(52, 211, 153, 0.10), transparent 60%),
+        var(--bg-0);
+      color: var(--text);
+      min-height: 100vh;
+      line-height: 1.5;
+      overflow-x: hidden;
+    }
+
+    /* Top Glass Status Bar */
+    .topbar {
+      position: sticky;
+      top: 0;
+      z-index: 50;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 14px 28px;
+      background: rgba(6, 9, 19, 0.72);
+      backdrop-filter: blur(18px);
+      border-bottom: 1px solid var(--border);
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      font-weight: 800;
+      font-size: 18px;
+      letter-spacing: -0.02em;
+    }
+
+    .brand-icon {
+      width: 34px;
+      height: 34px;
+      border-radius: 10px;
+      background: linear-gradient(135deg, var(--cyan), var(--indigo), var(--purple));
+      display: grid;
+      place-items: center;
+      box-shadow: 0 0 22px rgba(56, 189, 248, 0.35);
+    }
+
+    .version-pill {
+      font-size: 11px;
+      font-weight: 700;
+      padding: 3px 9px;
+      border-radius: 999px;
+      background: rgba(56, 189, 248, 0.14);
+      color: var(--cyan);
+      border: 1px solid rgba(56, 189, 248, 0.35);
+    }
+
+    .status-strip {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      font-size: 12px;
+      font-weight: 600;
+      padding: 6px 12px;
+      border-radius: 999px;
+      background: rgba(15, 23, 42, 0.8);
+      border: 1px solid var(--border);
+      color: #cbd5e1;
+    }
+
+    .dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--emerald);
+      box-shadow: 0 0 10px var(--emerald);
+    }
+    .dot.pq { background: var(--purple); box-shadow: 0 0 10px var(--purple); }
+    .dot.usb { background: var(--cyan); box-shadow: 0 0 10px var(--cyan); }
+
+    /* Main Container */
+    .container {
+      max-width: 1220px;
+      margin: 0 auto;
+      padding: 28px 24px 56px;
+      display: grid;
+      gap: 22px;
+    }
+
+    /* Hero + Universal Dropzone */
+    .grid-main {
+      display: grid;
+      grid-template-columns: 1.35fr 1fr;
+      gap: 22px;
+    }
+
+    @media (max-width: 920px) {
+      .grid-main { grid-template-columns: 1fr; }
+    }
+
+    .card {
+      background: var(--glass);
+      backdrop-filter: blur(18px);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 24px;
+      transition: border-color 0.25s ease, transform 0.2s ease, background 0.25s ease;
+    }
+
+    .card:hover {
+      border-color: rgba(148, 163, 184, 0.28);
+    }
+
+    .card-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 16px;
+    }
+
+    .card-title {
+      font-size: 16px;
+      font-weight: 700;
+      letter-spacing: -0.01em;
+    }
+
+    .card-sub {
+      font-size: 13px;
+      color: var(--muted);
+    }
+
+    /* Dropzone */
+    .dropzone {
+      border: 1.5px dashed rgba(56, 189, 248, 0.45);
+      border-radius: 16px;
+      padding: 32px 20px;
+      text-align: center;
+      background: linear-gradient(180deg, rgba(56, 189, 248, 0.06), rgba(168, 85, 247, 0.04));
+      cursor: pointer;
+      transition: all 0.22s ease;
+    }
+
+    .dropzone.dragover, .dropzone:hover {
+      border-color: var(--cyan);
+      background: linear-gradient(180deg, rgba(56, 189, 248, 0.14), rgba(168, 85, 247, 0.09));
+      box-shadow: 0 0 32px rgba(56, 189, 248, 0.15);
+    }
+
+    .drop-title {
+      font-size: 18px;
+      font-weight: 700;
+      margin-bottom: 6px;
+    }
+
+    .drop-formats {
+      display: flex;
+      justify-content: center;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-top: 14px;
+    }
+
+    .fmt-tag {
+      font-size: 11px;
+      font-weight: 700;
+      padding: 4px 10px;
+      border-radius: 8px;
+      background: rgba(15, 23, 42, 0.85);
+      border: 1px solid var(--border);
+      color: #e2e8f0;
+    }
+
+    /* Inspection Result */
+    .inspect-panel {
+      margin-top: 18px;
+      padding: 16px;
+      border-radius: 14px;
+      background: rgba(6, 9, 19, 0.65);
+      border: 1px solid var(--border);
+      display: grid;
+      gap: 10px;
+    }
+
+    .kv-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 10px;
+    }
+
+    .kv {
+      padding: 10px 12px;
+      border-radius: 10px;
+      background: rgba(15, 23, 42, 0.72);
+      border: 1px solid rgba(148, 163, 184, 0.1);
+    }
+
+    .kv-label {
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--muted);
+    }
+
+    .kv-val {
+      font-size: 14px;
+      font-weight: 700;
+      margin-top: 2px;
+      word-break: break-word;
+    }
+
+    /* Toggles */
+    .toggle-list {
+      display: grid;
+      gap: 10px;
+      margin-top: 14px;
+    }
+
+    .toggle-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 12px 14px;
+      border-radius: 12px;
+      background: rgba(15, 23, 42, 0.65);
+      border: 1px solid var(--border);
+      cursor: pointer;
+    }
+
+    .toggle-row strong { font-size: 13px; display: block; }
+    .toggle-row span { font-size: 12px; color: var(--muted); }
+
+    .switch {
+      position: relative;
+      width: 44px;
+      height: 24px;
+      flex-shrink: 0;
+    }
+    .switch input { opacity: 0; width: 0; height: 0; }
+    .slider {
+      position: absolute;
+      inset: 0;
+      background: #1e293b;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      transition: 0.2s;
+    }
+    .slider::before {
+      content: "";
+      position: absolute;
+      width: 18px;
+      height: 18px;
+      left: 2px;
+      top: 2px;
+      background: #f8fafc;
+      border-radius: 50%;
+      transition: 0.2s;
+    }
+    .switch input:checked + .slider {
+      background: linear-gradient(135deg, var(--cyan), var(--indigo));
+      border-color: transparent;
+    }
+    .switch input:checked + .slider::before {
+      transform: translateX(20px);
+    }
+
+    /* CLI Command Box */
+    .cmd-box {
+      margin-top: 16px;
+      padding: 14px 16px;
+      border-radius: 12px;
+      background: #030712;
+      border: 1px solid rgba(56, 189, 248, 0.35);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .cmd-box code {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 12.5px;
+      color: #7dd3fc;
+      word-break: break-all;
+    }
+
+    .btn {
+      border: none;
+      border-radius: 10px;
+      padding: 8px 14px;
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+      color: #060913;
+      background: linear-gradient(135deg, var(--cyan), #60a5fa);
+      transition: transform 0.15s ease, box-shadow 0.2s ease;
+      white-space: nowrap;
+    }
+
+    .btn:hover {
+      transform: translateY(-1px);
+      box-shadow: 0 6px 20px rgba(56, 189, 248, 0.35);
+    }
+
+    /* Security HUD */
+    .sec-list {
+      display: grid;
+      gap: 10px;
+    }
+
+    .sec-item {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 12px 14px;
+      border-radius: 12px;
+      background: rgba(6, 9, 19, 0.55);
+      border: 1px solid var(--border);
+    }
+
+    .badge {
+      font-size: 11px;
+      font-weight: 700;
+      padding: 3px 9px;
+      border-radius: 999px;
+      white-space: nowrap;
+    }
+    .badge.ok { background: rgba(52, 211, 153, 0.14); color: var(--emerald); border: 1px solid rgba(52, 211, 153, 0.35); }
+    .badge.pq { background: rgba(192, 132, 252, 0.14); color: var(--purple); border: 1px solid rgba(192, 132, 252, 0.35); }
+    .badge.warn { background: rgba(251, 191, 36, 0.14); color: var(--amber); border: 1px solid rgba(251, 191, 36, 0.35); }
+
+    /* Extensions Grid */
+    .ext-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 14px;
+    }
+
+    .ext-card {
+      padding: 16px;
+      border-radius: 14px;
+      background: rgba(6, 9, 19, 0.55);
+      border: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 12px;
+      transition: border-color 0.2s ease, transform 0.2s ease;
+    }
+
+    .ext-card:hover {
+      border-color: var(--border-glow);
+      transform: translateY(-2px);
+    }
+
+    .ext-name { font-weight: 700; font-size: 14px; }
+    .ext-meta { font-size: 12px; color: var(--muted); margin-top: 4px; }
+    .ext-foot { display: flex; align-items: center; justify-content: space-between; font-size: 12px; }
+
+    .demo-pills {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin-top: 12px;
+    }
+
+    .demo-btn {
+      background: rgba(15, 23, 42, 0.85);
+      color: #cbd5e1;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 5px 10px;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .demo-btn:hover { border-color: var(--cyan); color: var(--cyan); }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <div class="brand-icon" aria-hidden="true">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none">
+          <polygon points="12,2 21,7 21,17 12,22 3,17 3,7" stroke="#060913" stroke-width="2.4" fill="none"/>
+          <circle cx="12" cy="12" r="3" fill="#060913"/>
+        </svg>
+      </div>
+      <span>Project Rad OS</span>
+      <span class="version-pill">v0.0.1-alpha</span>
+    </div>
+    <div class="status-strip">
+      <div class="chip"><span class="dot"></span>Zero-Trust Sandbox: Active</div>
+      <div class="chip"><span class="dot pq"></span>Hybrid PQ: WOTS+ / Ed25519</div>
+      <div class="chip"><span class="dot usb"></span>USB Core: &lt; 1 GB (dm-verity)</div>
+    </div>
+  </header>
+
+  <main class="container">
+    <section class="grid-main">
+      <!-- Universal App Launcher -->
+      <div class="card">
+        <div class="card-header">
+          <div>
+            <div class="card-title">Universal Zero-Trust App Launcher</div>
+            <div class="card-sub">Drop any binary to inspect headers locally and generate an isolated launch plan.</div>
+          </div>
+          <span class="badge ok">VM-Free</span>
+        </div>
+
+        <label class="dropzone" id="dropzone">
+          <input type="file" id="fileInput" hidden />
+          <div class="drop-title">Drop any App, Installer, or Package Here</div>
+          <div class="card-sub">Real binary magic inspection runs 100% locally — nothing leaves your device.</div>
+          <div class="drop-formats">
+            <span class="fmt-tag">Linux ELF / AppImage</span>
+            <span class="fmt-tag">Windows .exe / .msi</span>
+            <span class="fmt-tag">macOS .dmg / Mach-O</span>
+            <span class="fmt-tag">Android .apk</span>
+            <span class="fmt-tag">iOS .ipa</span>
+          </div>
+        </label>
+
+        <div class="demo-pills">
+          <span class="card-sub" style="align-self:center;">Simulate:</span>
+          <button class="demo-btn" onclick="simulate('game-setup.exe','Windows PE (.exe/.dll)','x86_64','Wine/Proton + DXVK','rad-win.ext')">.exe</button>
+          <button class="demo-btn" onclick="simulate('studio.dmg','macOS Disk Image (.dmg)','arch-agnostic','DMG Unpacker + Darling','rad-mac.ext')">.dmg</button>
+          <button class="demo-btn" onclick="simulate('signal.apk','Android App Package (.apk)','arch-agnostic','Waydroid / ATL (VM-Free)','rad-android.ext')">.apk</button>
+          <button class="demo-btn" onclick="simulate('retro.ipa','iOS App Archive (.ipa)','arm64','touchHLE / Darling (VM-Free)','rad-ios.ext')">.ipa</button>
+          <button class="demo-btn" onclick="simulate('agent-tool','Linux ELF Executable','x86_64','Native Linux (Sandboxed)','Core Only')">ELF</button>
+        </div>
+
+        <div class="inspect-panel">
+          <div class="kv-grid">
+            <div class="kv">
+              <div class="kv-label">Target File</div>
+              <div class="kv-val" id="resFile">/bin/ls</div>
+            </div>
+            <div class="kv">
+              <div class="kv-label">Detected Format</div>
+              <div class="kv-val" id="resFormat">Linux ELF Executable</div>
+            </div>
+            <div class="kv">
+              <div class="kv-label">Target CPU Arch</div>
+              <div class="kv-val" id="resArch">x86_64</div>
+            </div>
+            <div class="kv">
+              <div class="kv-label">Execution Layer</div>
+              <div class="kv-val" id="resRunner">Native Linux (Sandboxed)</div>
+            </div>
+          </div>
+          <div class="card-sub" id="resExt">Required On-Demand Extension: <strong>Core Only</strong></div>
+        </div>
+
+        <div class="toggle-list">
+          <label class="toggle-row">
+            <div>
+              <strong>Allow Network Access</strong>
+              <span>Off by default (`--unshare-all` blocks C2 beacons &amp; exfiltration)</span>
+            </div>
+            <span class="switch"><input type="checkbox" id="optNet" onchange="updateCmd()" /><span class="slider"></span></span>
+          </label>
+          <label class="toggle-row">
+            <div>
+              <strong>Persistent Isolated App Prefix</strong>
+              <span>Keep isolated `/home/rad` state (default is ephemeral RAM tmpfs)</span>
+            </div>
+            <span class="switch"><input type="checkbox" id="optPersist" onchange="updateCmd()" /><span class="slider"></span></span>
+          </label>
+          <label class="toggle-row">
+            <div>
+              <strong>AI-Agent Strict Sandbox Mode</strong>
+              <span>Mounts workspace read-only at `/workspace` &amp; strips secrets</span>
+            </div>
+            <span class="switch"><input type="checkbox" id="optAi" onchange="updateCmd()" /><span class="slider"></span></span>
+          </label>
+          <label class="toggle-row">
+            <div>
+              <strong>Require Hybrid Post-Quantum Signature</strong>
+              <span>Enforce `WOTS+-SHA256-MERKLE16 + Ed25519` verification before launch</span>
+            </div>
+            <span class="switch"><input type="checkbox" id="optPq" checked onchange="updateCmd()" /><span class="slider"></span></span>
+          </label>
+        </div>
+
+        <div class="cmd-box">
+          <code id="cmdPreview">rad-run run --verify-key os-builder/dist/keys /bin/ls</code>
+          <button class="btn" id="copyBtn" onclick="copyCmd()">Copy CLI</button>
+        </div>
+      </div>
+
+      <!-- Post-Quantum & Anti-AI Security HUD -->
+      <div class="card">
+        <div class="card-header">
+          <div>
+            <div class="card-title">Post-Quantum &amp; Anti-AI Shield</div>
+            <div class="card-sub">Structural containment against quantum &amp; AI-driven threats.</div>
+          </div>
+          <span class="badge pq">NIST PQC</span>
+        </div>
+
+        <div class="sec-list">
+          <div class="sec-item">
+            <div>
+              <strong style="font-size:13px;">Hybrid Extension Signing (`rad-sign`)</strong>
+              <div class="card-sub">Hash-based WOTS+ Merkle (SHA-256) + Ed25519 co-signatures.</div>
+            </div>
+            <span class="badge ok">ACTIVE</span>
+          </div>
+          <div class="sec-item">
+            <div>
+              <strong style="font-size:13px;">Immutable Root (`dm-verity`)</strong>
+              <div class="card-sub">Read-only Zstd SquashFS root verified block-by-block at boot.</div>
+            </div>
+            <span class="badge ok">VERIFIED</span>
+          </div>
+          <div class="sec-item">
+            <div>
+              <strong style="font-size:13px;">Network &amp; Egress Firewall</strong>
+              <div class="card-sub">Per-app network isolation + default-deny `nftables` egress policy.</div>
+            </div>
+            <span class="badge ok">DENY ALL</span>
+          </div>
+          <div class="sec-item">
+            <div>
+              <strong style="font-size:13px;">Hybrid PQ SSH &amp; TLS</strong>
+              <div class="card-sub">`mlkem768x25519-sha256` KEX + FIDO2/Passkey-only auth.</div>
+            </div>
+            <span class="badge pq">HYBRID</span>
+          </div>
+          <div class="sec-item">
+            <div>
+              <strong style="font-size:13px;">Portable USB Persistence</strong>
+              <div class="card-sub">Amnesic Live RAM mode or `LUKS2` AES-256-XTS + Argon2id.</div>
+            </div>
+            <span class="badge ok">256-BIT</span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- On-Demand Signed Extensions -->
+    <section class="card">
+      <div class="card-header">
+        <div>
+          <div class="card-title">Signed On-Demand Runtime Extensions (`.rad-ext`)</div>
+          <div class="card-sub">Keep the USB core under 1 GB — mount compatibility layers only when needed, verified via Hybrid PQ signatures.</div>
+        </div>
+        <span class="badge ok">Zstd + dm-verity</span>
+      </div>
+
+      <div class="ext-grid">
+        <div class="ext-card">
+          <div>
+            <div class="ext-name">rad-win.ext</div>
+            <div class="ext-meta">Windows `.exe` &amp; `.msi` via Wine / Proton + DXVK/VKD3D in isolated prefixes.</div>
+          </div>
+          <div class="ext-foot">
+            <span class="card-sub">~420 MB compressed</span>
+            <span class="badge ok">VM-Free</span>
+          </div>
+        </div>
+        <div class="ext-card">
+          <div>
+            <div class="ext-name">rad-android.ext</div>
+            <div class="ext-meta">Android `.apk` via Waydroid LXC / Android Translation Layer + microG.</div>
+          </div>
+          <div class="ext-foot">
+            <span class="card-sub">~380 MB compressed</span>
+            <span class="badge ok">VM-Free</span>
+          </div>
+        </div>
+        <div class="ext-card">
+          <div>
+            <div class="ext-name">rad-mac.ext</div>
+            <div class="ext-meta">macOS `.dmg` extractor (`7z`/`apfs-fuse`) + Darling Mach-O runtime.</div>
+          </div>
+          <div class="ext-foot">
+            <span class="card-sub">~260 MB compressed</span>
+            <span class="badge warn">CLI / Exp.</span>
+          </div>
+        </div>
+        <div class="ext-card">
+          <div>
+            <div class="ext-name">rad-ios.ext</div>
+            <div class="ext-meta">iOS `.ipa` high-level translator via touchHLE (32-bit UIKit) &amp; Darling.</div>
+          </div>
+          <div class="ext-foot">
+            <span class="card-sub">~140 MB compressed</span>
+            <span class="badge warn">Experimental</span>
+          </div>
+        </div>
+        <div class="ext-card">
+          <div>
+            <div class="ext-name">rad-xcpu.ext</div>
+            <div class="ext-meta">Cross-CPU user-mode translation (`Box64` / `FEX-Emu` / `qemu-user`).</div>
+          </div>
+          <div class="ext-foot">
+            <span class="card-sub">~75 MB compressed</span>
+            <span class="badge pq">Multi-CPU</span>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    let currentFile = "/bin/ls";
+
+    function simulate(name, fmt, arch, runner, ext) {
+      currentFile = name;
+      document.getElementById("resFile").textContent = name;
+      document.getElementById("resFormat").textContent = fmt;
+      document.getElementById("resArch").textContent = arch;
+      document.getElementById("resRunner").textContent = runner;
+      document.getElementById("resExt").innerHTML = `Required On-Demand Extension: <strong>${ext}</strong>`;
+      updateCmd();
+    }
+
+    function updateCmd() {
+      const parts = ["rad-run", "run"];
+      if (document.getElementById("optNet").checked) parts.push("--allow-net");
+      if (document.getElementById("optPersist").checked) parts.push("--persistent");
+      if (document.getElementById("optAi").checked) parts.push("--ai-agent", "--ro-workspace", ".");
+      if (document.getElementById("optPq").checked) parts.push("--verify-key", "os-builder/dist/keys");
+      parts.push(currentFile);
+      document.getElementById("cmdPreview").textContent = parts.join(" ");
+    }
+
+    function copyCmd() {
+      const txt = document.getElementById("cmdPreview").textContent;
+      navigator.clipboard?.writeText(txt);
+      const btn = document.getElementById("copyBtn");
+      btn.textContent = "Copied!";
+      setTimeout(() => (btn.textContent = "Copy CLI"), 1400);
+    }
+
+    function inspectDroppedFile(file) {
+      const reader = new FileReader();
+      reader.onload = (e) => {
+        const bytes = new Uint8Array(e.target.result);
+        const ext = (file.name.split(".").pop() || "").toLowerCase();
+
+        // Mirror rad-run's binary header detection locally in browser
+        if (bytes.length >= 20 && bytes[0] === 0x7f && bytes[1] === 0x45 && bytes[2] === 0x4c && bytes[3] === 0x46) {
+          const machine = bytes[18] | (bytes[19] << 8);
+          const arch = machine === 0x3e ? "x86_64" : machine === 0xb7 ? "arm64" : machine === 0xf3 ? "riscv64" : "x86/other";
+          const isAppImg = bytes[8] === 0x41 && bytes[9] === 0x49 && (bytes[10] === 0x02 || bytes[10] === 0x01);
+          simulate(file.name, isAppImg ? "Linux AppImage" : "Linux ELF Executable", arch, "Native Linux (Sandboxed)", "Core Only");
+        } else if (bytes.length >= 2 && bytes[0] === 0x4d && bytes[1] === 0x5a) {
+          simulate(file.name, "Windows PE (.exe/.dll)", "x86_64 / x86", "Wine/Proton + DXVK", "rad-win.ext");
+        } else if (bytes.length >= 4 && bytes[0] === 0xd0 && bytes[1] === 0xcf && bytes[2] === 0x11 && bytes[3] === 0xe0 && ext === "msi") {
+          simulate(file.name, "Windows Installer (.msi)", "arch-agnostic", "Wine msiexec (Isolated Prefix)", "rad-win.ext");
+        } else if (bytes.length >= 4 && bytes[0] === 0x50 && bytes[1] === 0x4b && bytes[2] === 0x03 && bytes[3] === 0x04) {
+          if (ext === "apk") {
+            simulate(file.name, "Android App Package (.apk)", "arch-agnostic", "Waydroid / ATL (VM-Free)", "rad-android.ext");
+          } else if (ext === "ipa") {
+            simulate(file.name, "iOS App Archive (.ipa)", "arm64", "touchHLE / Darling (VM-Free)", "rad-ios.ext");
+          } else {
+            simulate(file.name, "ZIP Archive", "arch-agnostic", "Blocked (Unknown Executable)", "None");
+          }
+        } else if (ext === "dmg") {
+          simulate(file.name, "macOS Disk Image (.dmg)", "arch-agnostic", "DMG Unpacker + Darling", "rad-mac.ext");
+        } else if (bytes.length >= 2 && bytes[0] === 0x23 && bytes[1] === 0x21) {
+          simulate(file.name, "Executable Script (#!)", "arch-agnostic", "Native Script (Sandboxed)", "Core Only");
+        } else {
+          simulate(file.name, "Unknown Binary Format", "unknown", "Blocked (Zero-Trust Policy)", "None");
+        }
+      };
+      reader.readAsArrayBuffer(file.slice(0, 512));
+    }
+
+    const dz = document.getElementById("dropzone");
+    const fi = document.getElementById("fileInput");
+    dz.addEventListener("dragover", (e) => { e.preventDefault(); dz.classList.add("dragover"); });
+    dz.addEventListener("dragleave", () => dz.classList.remove("dragover"));
+    dz.addEventListener("drop", (e) => {
+      e.preventDefault();
+      dz.classList.remove("dragover");
+      if (e.dataTransfer.files[0]) inspectDroppedFile(e.dataTransfer.files[0]);
+    });
+    fi.addEventListener("change", (e) => {
+      if (e.target.files[0]) inspectDroppedFile(e.target.files[0]);
+    });
+  </script>
+</body>
+</html>

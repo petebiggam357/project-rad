@@ -1,0 +1,12 @@
+/target
+/os-builder/dist
+**/*.rs.bk
+*.img
+*.iso
+*.ext
+*.rad-ext
+*.verity
+*.radsig
+.env
+*.key
+*.pem

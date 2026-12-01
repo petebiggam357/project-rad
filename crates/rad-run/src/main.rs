@@ -1,0 +1,371 @@
+mod ext;
+mod inspector;
+mod profiles;
+mod router;
+mod sandbox;
+
+use ext::cmd_ext;
+use inspector::{host_arch, inspect_file};
+use profiles::{prepare_app_sandbox, scan_extracted_macos_apps};
+use rad_pq::{sha256_file, to_hex, verify_file_hybrid};
+use router::{backend_available, find_in_path, plan_execution};
+use sandbox::{execute_sandboxed, SandboxConfig};
+use std::env;
+use std::path::{Path, PathBuf};
+use std::process;
+
+const VERSION: &str = env!("CARGO_PKG_VERSION");
+
+fn print_usage() {
+    println!(
+        "Project Rad — Universal Zero-Trust App Runtime (v{VERSION})
+
+USAGE:
+  rad-run inspect <file>                      Inspect binary format, CPU arch, SHA-256 & route
+  rad-run run [OPTIONS] <file> [-- <args>...] Run a file inside a Zero-Trust Bubblewrap sandbox
+  rad-run ext <list|verify|mount> ...         Manage Hybrid PQ signed `.rad-ext` runtimes
+  rad-run scan-dmg-dir <extracted-dir>        Inspect extracted macOS .app binaries for Darling
+  rad-run ui                                  Launch the Project Rad Control Center UI
+  rad-run doctor                              Audit host CPU, sandbox & compatibility runtimes
+
+OPTIONS (for `run`):
+  --allow-net             Explicitly permit network access (blocked by default)
+  --persistent            Keep isolated per-app Wine/DMG sandbox state (default: ephemeral)
+  --ai-agent              Enable strict AI-Agent sandbox profile
+  --ro-workspace <dir>    Mount a host directory read-only at /workspace inside the sandbox
+  --verify-key <pub-dir>  Require valid Hybrid PQ + Ed25519 `.radsig` before launching
+  --dry-run               Print the exact sandbox invocation without executing
+"
+    );
+}
+
+fn cmd_doctor() {
+    println!("Project Rad System Doctor (v{VERSION})");
+    println!("--------------------------------------------------");
+    println!("Host CPU Architecture : {}", host_arch());
+    println!(
+        "Sandbox Engine (bwrap): {}",
+        status_badge(find_in_path("bwrap"))
+    );
+    println!(
+        "Windows Runner (wine) : {}",
+        status_badge(find_in_path("wine"))
+    );
+    println!(
+        "macOS Runner (darling): {}",
+        status_badge(find_in_path("darling"))
+    );
+    println!(
+        "DMG Unpacker (7z)     : {}",
+        status_badge(find_in_path("7z"))
+    );
+    println!(
+        "Android (waydroid/ATL): {}",
+        status_badge(find_in_path("waydroid") || find_in_path("android-translation-layer"))
+    );
+    println!(
+        "iOS (touchHLE/darling): {}",
+        status_badge(find_in_path("touchHLE") || find_in_path("darling"))
+    );
+    println!(
+        "Cross-CPU (box64/FEX) : {}",
+        status_badge(find_in_path("box64") || find_in_path("FEXInterpreter"))
+    );
+    println!(
+        "MicroVM (qemu-system) : {}",
+        status_badge(
+            find_in_path("qemu-system-x86_64") || find_in_path("qemu-system-aarch64")
+        )
+    );
+    println!(
+        "Image Tools (squashfs): {}",
+        status_badge(find_in_path("mksquashfs"))
+    );
+    println!(
+        "dm-verity (veritysetup): {}",
+        status_badge(find_in_path("veritysetup") || Path::new("/usr/sbin/veritysetup").exists())
+    );
+    println!("--------------------------------------------------");
+    println!("Security Baseline:");
+    println!("  - Default Network Policy : DENY ALL (--unshare-all)");
+    println!("  - Host $HOME Isolation   : STRICT (ephemeral tmpfs /home/rad)");
+    println!("  - Integrity Hash         : SHA-256 (FIPS 180-4)");
+    println!("  - Hybrid PQ Signing      : WOTS+-SHA256-MERKLE16 + Ed25519 (`rad-sign`)");
+}
+
+fn status_badge(ok: bool) -> &'static str {
+    if ok {
+        "READY"
+    } else {
+        "NOT INSTALLED (on-demand .rad-ext)"
+    }
+}
+
+fn cmd_inspect(path_str: &str) -> i32 {
+    let path = Path::new(path_str);
+    let info = match inspect_file(path) {
+        Ok(i) => i,
+        Err(e) => {
+            eprintln!("error: failed to inspect '{}': {}", path_str, e);
+            return 1;
+        }
+    };
+    let digest = match sha256_file(path) {
+        Ok(d) => to_hex(&d),
+        Err(e) => {
+            eprintln!("error: failed to hash '{}': {}", path_str, e);
+            return 1;
+        }
+    };
+
+    let filename = path
+        .file_name()
+        .and_then(|n| n.to_str())
+        .unwrap_or("target");
+    let sandbox_path = format!("/app/{}", filename);
+    let plan = plan_execution(&info, &sandbox_path, &[]);
+
+    println!("Project Rad Binary Inspection");
+    println!("--------------------------------------------------");
+    println!("File               : {}", path_str);
+    println!("Size               : {} bytes", info.file_size);
+    println!("SHA-256            : {}", digest);
+    println!("Detected Format    : {}", info.format);
+    println!("Target CPU Arch    : {}", info.arch);
+    println!("Host CPU Arch      : {}", plan.host_arch);
+    println!("Execution Runner   : {}", plan.runner_label);
+    if let Some(ext) = plan.required_extension {
+        println!("Required Extension : {}", ext);
+    }
+    if let Some(tr) = plan.translator {
+        println!("CPU Translator     : {}", tr);
+    }
+    println!(
+        "Backend Status     : {}",
+        status_badge(backend_available(&plan))
+    );
+    for note in &plan.notes {
+        println!("Note               : {}", note);
+    }
+    0
+}
+
+fn cmd_scan_dmg_dir(dir_str: &str) -> i32 {
+    let bins = scan_extracted_macos_apps(Path::new(dir_str));
+    if bins.is_empty() {
+        println!("No macOS .app/Contents/MacOS binaries found in '{}'.", dir_str);
+        return 0;
+    }
+    for bin in bins {
+        if let Ok(info) = inspect_file(&bin) {
+            println!("Found macOS App Binary: {} -> {} ({})", bin.display(), info.format, info.arch);
+        }
+    }
+    0
+}
+
+fn cmd_run(args: &[String]) -> i32 {
+    let mut allow_network = false;
+    let mut dry_run = false;
+    let mut persistent = false;
+    let mut ai_agent_mode = false;
+    let mut ro_workspace: Option<PathBuf> = None;
+    let mut verify_key_dir: Option<PathBuf> = None;
+    let mut target: Option<String> = None;
+    let mut app_args: Vec<String> = Vec::new();
+    let mut passthrough = false;
+
+    let mut i = 0;
+    while i < args.len() {
+        let arg = &args[i];
+        if passthrough {
+            app_args.push(arg.clone());
+            i += 1;
+            continue;
+        }
+        match arg.as_str() {
+            "--" => passthrough = true,
+            "--allow-net" => allow_network = true,
+            "--dry-run" => dry_run = true,
+            "--persistent" => persistent = true,
+            "--ai-agent" => ai_agent_mode = true,
+            "--ro-workspace" => {
+                i += 1;
+                if let Some(v) = args.get(i) {
+                    ro_workspace = Some(PathBuf::from(v));
+                } else {
+                    eprintln!("error: --ro-workspace requires a directory path");
+                    return 2;
+                }
+            }
+            "--verify-key" => {
+                i += 1;
+                if let Some(v) = args.get(i) {
+                    verify_key_dir = Some(PathBuf::from(v));
+                } else {
+                    eprintln!("error: --verify-key requires a public key directory");
+                    return 2;
+                }
+            }
+            _ if target.is_none() && !arg.starts_with('-') => target = Some(arg.clone()),
+            _ if target.is_some() => app_args.push(arg.clone()),
+            other => {
+                eprintln!("error: unknown option '{}'", other);
+                return 2;
+            }
+        }
+        i += 1;
+    }
+
+    let Some(path_str) = target else {
+        eprintln!("error: missing target file for `rad-run run`");
+        print_usage();
+        return 2;
+    };
+
+    let path = Path::new(&path_str);
+
+    // Optional Hybrid Post-Quantum signature gate before execution
+    if let Some(ref pub_dir) = verify_key_dir {
+        match verify_file_hybrid(pub_dir, path) {
+            Ok(report) if report.is_valid() => {
+                println!(
+                    "[PQ VERIFIED] {} (SHA-256: {}, PQ: {}, Classical: {})",
+                    path_str,
+                    &report.file_sha256_hex[..16],
+                    report.pq_alg,
+                    report.classical_alg
+                );
+            }
+            Ok(_) => {
+                eprintln!("BLOCKED: Hybrid Post-Quantum signature verification FAILED for '{}'", path_str);
+                return 1;
+            }
+            Err(e) => {
+                eprintln!("BLOCKED: Could not verify signature for '{}': {}", path_str, e);
+                return 1;
+            }
+        }
+    }
+
+    let info = match inspect_file(path) {
+        Ok(i) => i,
+        Err(e) => {
+            eprintln!("error: failed to inspect '{}': {}", path_str, e);
+            return 1;
+        }
+    };
+
+    let digest_hex = match sha256_file(path) {
+        Ok(d) => to_hex(&d),
+        Err(e) => {
+            eprintln!("error: failed to hash '{}': {}", path_str, e);
+            return 1;
+        }
+    };
+
+    let persistent_paths = match prepare_app_sandbox(&info.format, &digest_hex, !persistent) {
+        Ok(p) => p,
+        Err(e) => {
+            eprintln!("error: failed to prepare isolated app sandbox: {}", e);
+            return 1;
+        }
+    };
+
+    let filename = path
+        .file_name()
+        .and_then(|n| n.to_str())
+        .unwrap_or("target");
+    let sandbox_path = format!("/app/{}", filename);
+    let plan = plan_execution(&info, &sandbox_path, &app_args);
+
+    if plan.command.is_empty() {
+        eprintln!("blocked: {}", plan.runner_label);
+        for note in &plan.notes {
+            eprintln!("  - {}", note);
+        }
+        return 1;
+    }
+
+    if !dry_run && !find_in_path("bwrap") {
+        eprintln!("error: Bubblewrap (`bwrap`) is required for Zero-Trust sandboxing.");
+        return 1;
+    }
+
+    if !dry_run && !backend_available(&plan) {
+        eprintln!(
+            "error: required runner '{}' is not installed on this host.",
+            plan.command[0]
+        );
+        if let Some(ext) = plan.required_extension {
+            eprintln!("hint : install or mount the signed '{}' extension.", ext);
+        }
+        return 1;
+    }
+
+    let cfg = SandboxConfig {
+        allow_network,
+        dry_run,
+        ai_agent_mode,
+        ro_workspace,
+        persistent_paths,
+    };
+
+    match execute_sandboxed(path, &sandbox_path, &plan, &cfg) {
+        Ok(status) => status.code().unwrap_or(0),
+        Err(e) => {
+            eprintln!("error: sandbox execution failed: {}", e);
+            1
+        }
+    }
+}
+
+fn main() {
+    let args: Vec<String> = env::args().skip(1).collect();
+    let code = match args.first().map(|s| s.as_str()) {
+        Some("doctor") => {
+            cmd_doctor();
+            0
+        }
+        Some("inspect") => match args.get(1) {
+            Some(path) => cmd_inspect(path),
+            None => {
+                eprintln!("error: missing file path for `rad-run inspect`");
+                2
+            }
+        },
+        Some("scan-dmg-dir") => match args.get(1) {
+            Some(dir) => cmd_scan_dmg_dir(dir),
+            None => {
+                eprintln!("error: missing directory path for `rad-run scan-dmg-dir`");
+                2
+            }
+        },
+        Some("run") => cmd_run(&args[1..]),
+        Some("ext") => cmd_ext(&args[1..]),
+        Some("ui") => {
+            let ui_path = Path::new("ui/index.html");
+            if ui_path.exists() {
+                let abs = ui_path.canonicalize().unwrap_or_else(|_| ui_path.to_path_buf());
+                println!("Project Rad Control Center UI: file://{}", abs.display());
+                if find_in_path("xdg-open") {
+                    let _ = process::Command::new("xdg-open").arg(&abs).spawn();
+                }
+                0
+            } else {
+                eprintln!("error: ui/index.html not found in current directory");
+                1
+            }
+        }
+        Some("-h") | Some("--help") | Some("help") | None => {
+            print_usage();
+            0
+        }
+        Some(other) => {
+            eprintln!("error: unknown subcommand '{}'", other);
+            print_usage();
+            2
+        }
+    };
+    process::exit(code);
+}

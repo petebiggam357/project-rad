@@ -1,0 +1,12 @@
+[workspace]
+resolver = "2"
+members = [
+    "crates/rad-pq",
+    "crates/rad-run",
+]
+
+[workspace.package]
+version = "0.0.1-alpha"
+edition = "2021"
+license = "MIT OR Apache-2.0"
+authors = ["Project Rad Contributors"]
