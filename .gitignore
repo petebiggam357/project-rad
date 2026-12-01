@@ -3,6 +3,8 @@
 **/*.rs.bk
 *.img
 *.iso
+*.vdi
+*.ova
 *.ext
 *.rad-ext
 *.verity

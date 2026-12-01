@@ -138,6 +138,10 @@ cargo build --release --workspace
 
 # 6. Build the full < 1 GB UEFI bootable USB image (requires sudo + internet)
 sudo ./os-builder/build-usb-image.sh --alpine-usb --arch x86_64
+
+# 7. Test in VirtualBox (.vdi) or UEFI QEMU before flashing a USB stick
+./os-builder/build-vbox.sh --create-vm
+./os-builder/test-qemu.sh
 ```
 
 ---
@@ -188,6 +192,8 @@ Project Rad/
 └── os-builder/                     # Tiny (< 1 GB) UEFI USB OS & signed `.rad-ext` image builder
     ├── build-ext.sh                # Zstd SquashFS + dm-verity + Hybrid PQ extension packer
     ├── build-usb-image.sh          # Local demo (`--local-demo`) & bootable GPT USB (`--alpine-usb`)
+    ├── build-vbox.sh               # VirtualBox `.vdi` converter & 1-click UEFI VM creator (`--create-vm`)
+    ├── test-qemu.sh                # 1-command UEFI QEMU live boot tester
     └── configs/                    # `sshd_pq.conf`, `sysctl_hardened.conf`, `nftables_egress.conf`
 ```
 
