@@ -12,7 +12,7 @@ mod server;
 mod usb_wizard;
 
 use agent::cmd_agent;
-use banner::PROJECT_RAD_BBS_BANNER;
+use banner::{play_boot_animation, PROJECT_RAD_BBS_BANNER};
 use compat::recommend_profile;
 use crypto::cmd_crypto;
 use ext::cmd_ext;
@@ -41,6 +41,7 @@ USAGE:
   rad-run agent <doctor|init|policy-check|run> AI-Agent native runtime & capability manifests
   rad-run crypto <status|x402-check>          Crypto-native vault posture & x402 payment guard
   rad-run usb-wizard [--dry-run|--list]       Simple USB setup wizard & built-in image writer
+  rad-run boot-splash [--fast]                Play the retro ANSI BBS Project RAD boot animation
   rad-run scan-dmg-dir <extracted-dir>        Inspect extracted macOS .app binaries for Darling
   rad-run serve [--port 7420]                 Start live loopback Control Center UI & JSON API
   rad-run ui                                  Open the static Control Center UI in your browser
@@ -381,6 +382,11 @@ fn main() {
         Some("agent") => cmd_agent(&args[1..]),
         Some("crypto") => cmd_crypto(&args[1..]),
         Some("usb-wizard") => cmd_usb_wizard(&args[1..]),
+        Some("boot-splash") => {
+            let fast = args.iter().any(|a| a == "--fast");
+            play_boot_animation(fast);
+            0
+        }
         Some("serve") => {
             let port = if args.get(1).map(|s| s.as_str()) == Some("--port") {
                 args.get(2)
