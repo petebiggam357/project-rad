@@ -35,8 +35,10 @@ echo "============================================================"
 echo "  Project RAD OS Builder (v0.0.1-alpha) — Mode: ${MODE} (${ARCH})"
 echo "============================================================"
 
-# Ensure release binaries are built
-(cd "$ROOT_DIR" && cargo build --release)
+# Ensure release binaries are built (skip cargo if already built, e.g., when invoked under sudo)
+if [[ ! -x "${ROOT_DIR}/target/release/rad-run" || ! -x "${ROOT_DIR}/target/release/rad-sign" ]]; then
+  (cd "$ROOT_DIR" && cargo build --release)
+fi
 
 # Generate Hybrid PQ + Ed25519 signing keys if not present
 if [[ ! -f "${KEY_DIR}/rad.pq.key" ]]; then
@@ -185,6 +187,8 @@ if [[ "$MODE" == "--alpine-usb" ]]; then
   parted -s "$USB_IMG" mkpart RAD_CORE 193MiB 959MiB
 
   LOOP_DEV="$(losetup --find --show --partscan "$USB_IMG")"
+  partprobe "$LOOP_DEV" 2>/dev/null || true
+  sleep 1
   cleanup() {
     umount "${DIST_DIR}/mnt-efi" 2>/dev/null || true
     losetup -d "$LOOP_DEV" 2>/dev/null || true
