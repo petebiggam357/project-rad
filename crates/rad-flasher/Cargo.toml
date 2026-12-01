@@ -1,0 +1,14 @@
+[package]
+name = "rad-flasher"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+authors.workspace = true
+description = "Cross-platform (Windows/macOS/Linux) GUI USB Wizard & GitHub Release Flasher for Project RAD OS"
+
+[[bin]]
+name = "rad-flasher"
+path = "src/main.rs"
+
+[dependencies]
+rad-pq = { path = "../rad-pq" }

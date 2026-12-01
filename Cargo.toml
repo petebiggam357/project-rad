@@ -3,6 +3,7 @@ resolver = "2"
 members = [
     "crates/rad-pq",
     "crates/rad-run",
+    "crates/rad-flasher",
 ]
 
 [workspace.package]

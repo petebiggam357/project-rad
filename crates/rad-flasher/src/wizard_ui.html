@@ -1,0 +1,259 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Project RAD — Cross-Platform USB Flasher Wizard</title>
+  <style>
+    :root {
+      --bg: #050811;
+      --glass: rgba(13, 20, 38, 0.78);
+      --border: rgba(56, 189, 248, 0.28);
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --cyan: #22d3ee;
+      --purple: #c084fc;
+      --emerald: #34d399;
+      --rose: #fb7185;
+      --amber: #fbbf24;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+      background:
+        radial-gradient(850px 450px at 10% 0%, rgba(34, 211, 238, 0.16), transparent 60%),
+        radial-gradient(750px 450px at 90% 10%, rgba(192, 132, 252, 0.15), transparent 60%),
+        var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      padding: 24px 18px 48px;
+    }
+    .wrap { max-width: 860px; margin: 0 auto; display: grid; gap: 18px; }
+    .bbs-box {
+      background: #030712;
+      border: 1px solid rgba(34, 211, 238, 0.45);
+      border-radius: 16px;
+      padding: 16px 20px;
+      box-shadow: 0 0 36px rgba(34, 211, 238, 0.12);
+      overflow-x: auto;
+    }
+    .bbs-box pre {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 11.5px;
+      line-height: 1.18;
+      color: #38bdf8;
+      text-shadow: 0 0 10px rgba(56, 189, 248, 0.45);
+    }
+    .meta-row {
+      display: flex; justify-content: space-between; flex-wrap: wrap; gap: 8px;
+      margin-top: 10px; font-size: 12px; color: var(--muted);
+    }
+    .card {
+      background: var(--glass);
+      backdrop-filter: blur(16px);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 20px 22px;
+      display: grid;
+      gap: 12px;
+    }
+    .step-head {
+      display: flex; align-items: center; justify-content: space-between; gap: 12px;
+    }
+    .step-num {
+      display: inline-flex; align-items: center; gap: 8px;
+      font-weight: 800; font-size: 15px;
+    }
+    .pill {
+      font-size: 11px; font-weight: 700; padding: 3px 10px; border-radius: 999px;
+      background: rgba(34, 211, 238, 0.14); color: var(--cyan);
+      border: 1px solid rgba(34, 211, 238, 0.35);
+    }
+    .pill.ok { background: rgba(52, 211, 153, 0.14); color: var(--emerald); border-color: rgba(52, 211, 153, 0.35); }
+    .pill.warn { background: rgba(251, 191, 36, 0.14); color: var(--amber); border-color: rgba(251, 191, 36, 0.35); }
+    .row { display: flex; gap: 10px; flex-wrap: wrap; }
+    input, select {
+      flex: 1; min-width: 220px;
+      background: #030712; color: var(--text);
+      border: 1px solid rgba(148, 163, 184, 0.25);
+      border-radius: 10px; padding: 10px 12px; font-size: 13px;
+    }
+    input:focus, select:focus { outline: none; border-color: var(--cyan); }
+    .btn {
+      border: none; border-radius: 10px; padding: 10px 16px;
+      font-weight: 700; font-size: 13px; cursor: pointer;
+      color: #050811; background: linear-gradient(135deg, var(--cyan), #60a5fa);
+      transition: transform 0.15s ease, box-shadow 0.2s ease;
+    }
+    .btn:hover { transform: translateY(-1px); box-shadow: 0 6px 20px rgba(34, 211, 238, 0.35); }
+    .btn.secondary {
+      background: rgba(15, 23, 42, 0.9); color: #e2e8f0;
+      border: 1px solid rgba(148, 163, 184, 0.28);
+    }
+    .btn.danger {
+      background: linear-gradient(135deg, var(--rose), #f97316); color: #fff;
+    }
+    .log-box {
+      background: #030712;
+      border: 1px solid rgba(148, 163, 184, 0.2);
+      border-radius: 12px;
+      padding: 12px 14px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 12px;
+      color: #a5f3fc;
+      white-space: pre-wrap;
+      min-height: 64px;
+    }
+    .hint { font-size: 12px; color: var(--muted); }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="bbs-box">
+      <pre>╔══════════════════════════════════════════════════════════════════════╗
+║  ██████╗ ██████╗  ██████╗      ██╗███████╗ ██████╗████████╗         ║
+║  ██╔══██╗██╔══██╗██╔═══██╗     ██║██╔════╝██╔════╝╚══██╔══╝         ║
+║  ██████╔╝██████╔╝██║   ██║     ██║█████╗  ██║        ██║            ║
+║  ██╔═══╝ ██╔══██╗██║   ██║██   ██║██╔══╝  ██║        ██║            ║
+║  ██║     ██║  ██║╚██████╔╝╚█████╔╝███████╗╚██████╗   ██║            ║
+║  ╚═╝     ╚═╝  ╚═╝ ╚═════╝  ╚════╝ ╚══════╝ ╚═════╝   ╚═╝            ║
+║             ██████╗  █████╗ ██████╗   [ USB FLASHER WIZARD ]        ║
+╚══════════════════════════════════════════════════════════════════════╝</pre>
+      <div class="meta-row">
+        <span id="hostMeta">Detecting OS &amp; architecture…</span>
+        <span id="modeMeta" class="pill ok">Safe Mode</span>
+      </div>
+    </div>
+
+    <!-- Step 1: Pull Latest GitHub Release or Local Image -->
+    <section class="card">
+      <div class="step-head">
+        <div class="step-num">Step 1 — Select Project RAD OS Image</div>
+        <span class="pill">GitHub Releases + Local</span>
+      </div>
+      <div class="row">
+        <input id="repoInput" type="text" placeholder="owner/repo (e.g. your-org/project-rad)" />
+        <button class="btn" onclick="fetchGithubRelease()">Pull Latest GitHub Release</button>
+      </div>
+      <div class="row">
+        <select id="assetSelect">
+          <option value="local:os-builder/dist/project-rad-0.0.1-alpha-x86_64.img">Local Build: os-builder/dist/project-rad-0.0.1-alpha-x86_64.img</option>
+        </select>
+      </div>
+      <div class="hint" id="releaseHint">Pulls the latest `.img` release directly from GitHub, or lets you flash a local `.img` file.</div>
+    </section>
+
+    <!-- Step 2: Select Removable USB Key -->
+    <section class="card">
+      <div class="step-head">
+        <div class="step-num">Step 2 — Select Target USB Key</div>
+        <span class="pill ok">Internal Drives Hidden</span>
+      </div>
+      <div class="row">
+        <select id="driveSelect">
+          <option value="">Scanning removable USB drives…</option>
+        </select>
+        <button class="btn secondary" onclick="refreshDrives()">Rescan USBs</button>
+      </div>
+      <div class="hint">Cross-platform safety filter: Windows `Get-Disk (USB)`, macOS `diskutil external physical`, Linux `lsblk (usb + removable)`.</div>
+    </section>
+
+    <!-- Step 3: Confirm & Flash -->
+    <section class="card">
+      <div class="step-head">
+        <div class="step-num">Step 3 — Verify SHA-256 &amp; Flash USB</div>
+        <span class="pill warn">Erases Selected USB</span>
+      </div>
+      <div class="row">
+        <input id="confirmInput" type="text" placeholder="Type FLASH in all caps to confirm" />
+        <button class="btn danger" onclick="startFlash()">Flash Project RAD USB</button>
+      </div>
+      <div class="log-box" id="logBox">Ready. Select an OS image and a removable USB drive above.</div>
+    </section>
+  </div>
+
+  <script>
+    function log(msg) {
+      document.getElementById("logBox").textContent = msg;
+    }
+
+    async function init() {
+      const st = await fetch("/api/status").then((r) => r.json());
+      document.getElementById("hostMeta").textContent =
+        `Host: ${st.os} (${st.arch}) • Flasher v${st.version}`;
+      document.getElementById("repoInput").value = st.default_repo;
+      document.getElementById("modeMeta").textContent = st.dry_run
+        ? "DRY-RUN PREVIEW (NO DISK WRITES)"
+        : "LIVE WRITER READY";
+      await refreshDrives();
+    }
+
+    async function refreshDrives() {
+      const sel = document.getElementById("driveSelect");
+      const data = await fetch("/api/drives").then((r) => r.json());
+      if (!data.drives || data.drives.length === 0) {
+        sel.innerHTML = `<option value="">(No removable USB drives detected — plug in a USB &amp; click Rescan)</option>`;
+        return;
+      }
+      sel.innerHTML = data.drives
+        .map((d) => `<option value="${d.device}">${d.device} — ${d.size} (${d.model})</option>`)
+        .join("");
+    }
+
+    async function fetchGithubRelease() {
+      const repo = document.getElementById("repoInput").value.trim();
+      const hint = document.getElementById("releaseHint");
+      hint.textContent = `Fetching latest GitHub release for ${repo}…`;
+      const res = await fetch("/api/github-release", {
+        method: "POST",
+        headers: { "X-Rad-Token": window.__RAD_TOKEN__ || "" },
+        body: repo,
+      }).then((r) => r.json());
+
+      if (res.error) {
+        hint.textContent = `GitHub fetch notice: ${res.error}`;
+        return;
+      }
+      const sel = document.getElementById("assetSelect");
+      if (res.assets && res.assets.length > 0) {
+        sel.innerHTML = res.assets
+          .map((a) => `<option value="url:${a.download_url}">${res.tag} — ${a.name} (${Math.round(a.size_bytes / 1048576)} MB)</option>`)
+          .join("");
+        hint.textContent = `Loaded GitHub release ${res.tag} (${res.assets.length} image asset(s) found).`;
+      } else {
+        hint.textContent = `Release ${res.tag} found, but no .img/.iso assets are attached yet.`;
+      }
+    }
+
+    async function startFlash() {
+      const confirm = document.getElementById("confirmInput").value.trim();
+      if (confirm !== "FLASH") {
+        log("BLOCKED: Type FLASH in all caps to confirm erasing the selected USB key.");
+        return;
+      }
+      const source = document.getElementById("assetSelect").value;
+      const device = document.getElementById("driveSelect").value;
+      if (!device) {
+        log("BLOCKED: No removable USB drive selected.");
+        return;
+      }
+      log(`Preparing image & verifying SHA-256 before writing to ${device}…`);
+      const res = await fetch("/api/flash", {
+        method: "POST",
+        headers: { "X-Rad-Token": window.__RAD_TOKEN__ || "" },
+        body: `${source}\n${device}`,
+      }).then((r) => r.json());
+
+      if (res.error) {
+        log(`ERROR: ${res.error}`);
+      } else {
+        log(
+          `${res.message}\nSHA-256 : ${res.sha256}\nCommand : ${res.command_preview}`
+        );
+      }
+    }
+
+    init();
+  </script>
+</body>
+</html>

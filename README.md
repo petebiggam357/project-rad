@@ -47,6 +47,13 @@ Project Rad/
 ├── ROADMAP.md                      # Phased milestones (Phase 1 -> Phase 4)
 ├── docs/banner.svg                 # Project hero banner
 ├── crates/
+│   ├── rad-flasher/                # Cross-Platform (Win/Mac/Linux) GUI USB Flasher & GitHub Release Puller
+│   │   └── src/
+│   │       ├── drives.rs           # Safe removable-USB detection (Linux lsblk, macOS diskutil, Windows Get-Disk)
+│   │       ├── github.rs           # Latest GitHub Release fetcher & asset downloader
+│   │       ├── writer.rs           # Cross-platform SHA-256 verified USB image writer
+│   │       ├── wizard_ui.html      # Embedded BBS ASCII 3-step GUI Wizard
+│   │       └── main.rs             # `rad-flasher` loopback GUI launcher
 │   ├── rad-pq/                     # Zero-dependency SHA-256 + Hybrid PQ (WOTS+ Merkle + Ed25519)
 │   │   └── src/
 │   │       ├── sha256.rs           # Pure-Rust FIPS 180-4 SHA-256
@@ -81,7 +88,7 @@ Project Rad/
 
 ## Quickstart
 
-Build, test (17 unit tests), and run the end-to-end signed OS core pipeline locally on Linux:
+Build, test (19 unit tests), and run the end-to-end signed OS core pipeline locally on Linux:
 
 ```bash
 # Run all unit tests (ELF, AppImage, PE, MSI, Mach-O, DMG, SHA-256, WOTS+ Merkle PQ)
@@ -112,7 +119,10 @@ cargo build --release
 ./target/release/rad-run crypto status
 ./target/release/rad-run crypto x402-check --amount-cents 25 --allowlisted
 
-# Build the bootable UEFI USB image (with BOOTX64.EFI + Project RAD BBS boot screen) & flash safely
+# Launch the Cross-Platform (Win/Mac/Linux) GUI USB Flasher Wizard (pulls latest GitHub release & flashes USB)
+./target/release/rad-flasher --dry-run
+
+# Or build the bootable UEFI USB image locally & flash via terminal wizard
 sudo ./os-builder/build-usb-image.sh --alpine-usb --arch x86_64
 sudo ./target/release/rad-run usb-wizard
 
