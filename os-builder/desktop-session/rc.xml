@@ -1,0 +1,36 @@
+<?xml version="1.0"?>
+<labwc_config>
+  <theme>
+    <name>ProjectRAD</name>
+    <cornerRadius>10</cornerRadius>
+    <font name="DejaVu Sans" size="10" />
+  </theme>
+
+  <keyboard>
+    <!-- COSMIC-style Power-Terminal & Launcher Keybindings -->
+    <keybind key="W-Return">
+      <action name="Execute" command="foot" />
+    </keybind>
+    <keybind key="W-space">
+      <action name="Execute" command="fuzzel" />
+    </keybind>
+    <keybind key="W-e">
+      <action name="Execute" command="pcmanfm" />
+    </keybind>
+    <keybind key="W-q">
+      <action name="Close" />
+    </keybind>
+    <keybind key="A-Tab">
+      <action name="NextWindow" />
+    </keybind>
+    <keybind key="W-Left">
+      <action name="SnapToEdge" direction="left" />
+    </keybind>
+    <keybind key="W-Right">
+      <action name="SnapToEdge" direction="right" />
+    </keybind>
+    <keybind key="W-Up">
+      <action name="ToggleMaximize" />
+    </keybind>
+  </keyboard>
+</labwc_config>

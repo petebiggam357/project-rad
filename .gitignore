@@ -5,6 +5,10 @@
 *.iso
 *.vdi
 *.ova
+*.vbox
+*.vbox-prev
+*.nvram
+/PR/
 *.ext
 *.rad-ext
 *.verity

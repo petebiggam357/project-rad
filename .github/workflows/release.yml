@@ -50,7 +50,7 @@ jobs:
       - name: Install OS image & VirtualBox conversion tools
         run: |
           sudo apt-get update
-          sudo apt-get install -y bubblewrap squashfs-tools cryptsetup-bin openssl parted dosfstools qemu-utils musl-tools
+          sudo apt-get install -y bubblewrap squashfs-tools cryptsetup-bin openssl parted dosfstools qemu-utils musl-tools debootstrap
       - run: cargo test --workspace
       - name: Build static musl rad-run & rad-sign (zero shared library dependencies)
         run: |
@@ -59,9 +59,9 @@ jobs:
           cp target/x86_64-unknown-linux-musl/release/rad-run target/release/rad-run
           cp target/x86_64-unknown-linux-musl/release/rad-sign target/release/rad-sign
       - run: ./os-builder/build-usb-image.sh --local-demo
-      - name: Build bootable UEFI USB image (.img) and VirtualBox image (.vdi)
+      - name: Build Debian + COSMIC-Style Wayland Desktop USB (.img) and VirtualBox (.vdi)
         run: |
-          sudo ./os-builder/build-usb-image.sh --alpine-usb --arch x86_64
+          sudo ./os-builder/build-debian-usb.sh --arch x86_64
           sudo chown -R "$(id -u):$(id -g)" os-builder/dist
           ./os-builder/build-vbox.sh os-builder/dist/project-rad-0.0.1-alpha-x86_64.img
       - name: Stage core binaries, signed extension, USB .img & VirtualBox .vdi

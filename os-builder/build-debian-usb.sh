@@ -1,0 +1,265 @@
+#!/usr/bin/env bash
+# Project RAD OS — Debian 12 (Bookworm) Minimal + COSMIC-Style Dual-First Wayland Desktop Builder
+#
+# Builds a bootable UEFI GPT USB `.img` (ready for real PCs, Intel Macs, VirtualBox, and QEMU)
+# featuring:
+#   - Debian 12 (Bookworm) native glibc base (full Wine, Waydroid, Flatpak, GPU driver ecosystem)
+#   - COSMIC-inspired Wayland Desktop (`labwc` + `waybar` + `fuzzel` + `pcmanfm` + Control Center UI)
+#   - First-class Power-Terminal (`foot` on Super+Enter, raw TTY2 on Ctrl+Alt+F2, GRUB CLI-Only mode)
+#   - Zero-Trust Bubblewrap, Landlock, nftables egress firewall, Hybrid PQ `rad-run` & `rad-sign`
+#
+# Usage:
+#   sudo ./os-builder/build-debian-usb.sh [--arch x86_64]
+
+set -euo pipefail
+
+ARCH="x86_64"
+if [[ "${1:-}" == "--arch" && -n "${2:-}" ]]; then
+  ARCH="$2"
+fi
+
+if [[ "$EUID" -ne 0 ]]; then
+  echo "error: build-debian-usb.sh requires root (sudo) for debootstrap, chroot, and loop mounting."
+  exit 1
+fi
+
+for cmd in debootstrap parted mkfs.vfat mkfs.ext4 losetup chroot; do
+  if ! command -v "$cmd" >/dev/null 2>&1; then
+    echo "error: required host tool '${cmd}' is not installed (install via: sudo apt install debootstrap parted dosfstools e2fsprogs)."
+    exit 1
+  fi
+done
+
+ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+DIST_DIR="${ROOT_DIR}/os-builder/dist"
+KEY_DIR="${DIST_DIR}/keys"
+ROOTFS_DIR="${DIST_DIR}/debian-rootfs-${ARCH}"
+USB_IMG="${DIST_DIR}/project-rad-0.0.1-alpha-${ARCH}.img"
+DEB_ARCH="amd64"
+EFI_BIN="BOOTX64.EFI"
+GRUB_FMT="x86_64-efi"
+
+mkdir -p "$DIST_DIR"
+
+echo "======================================================================"
+echo "  Project RAD OS — Debian 12 + COSMIC-Style Wayland Desktop Builder"
+echo "======================================================================"
+
+if [[ ! -x "${ROOT_DIR}/target/release/rad-run" || ! -x "${ROOT_DIR}/target/release/rad-sign" ]]; then
+  (cd "$ROOT_DIR" && cargo build --release)
+fi
+
+if [[ ! -f "${KEY_DIR}/rad.pq.key" ]]; then
+  "${ROOT_DIR}/target/release/rad-sign" keygen "$KEY_DIR"
+fi
+
+echo "[1/6] Bootstrapping minimal Debian 12 (bookworm) rootfs..."
+rm -rf "$ROOTFS_DIR"
+debootstrap --variant=minbase --arch="$DEB_ARCH" bookworm "$ROOTFS_DIR" http://deb.debian.org/debian
+
+# Configure apt sources (main + non-free-firmware for real laptop/Mac Wi-Fi & GPU firmware)
+cat > "${ROOTFS_DIR}/etc/apt/sources.list" <<'EOF'
+deb http://deb.debian.org/debian bookworm main contrib non-free-firmware
+deb http://deb.debian.org/debian bookworm-updates main contrib non-free-firmware
+deb http://security.debian.org/debian-security bookworm-security main contrib non-free-firmware
+EOF
+
+mount --bind /dev "${ROOTFS_DIR}/dev"
+mount --bind /proc "${ROOTFS_DIR}/proc"
+mount --bind /sys "${ROOTFS_DIR}/sys"
+LOOP_DEV=""
+cleanup() {
+  umount "${DIST_DIR}/mnt-efi" 2>/dev/null || true
+  umount "${DIST_DIR}/mnt-root" 2>/dev/null || true
+  if [[ -n "$LOOP_DEV" ]]; then
+    losetup -d "$LOOP_DEV" 2>/dev/null || true
+  fi
+  umount "${ROOTFS_DIR}/sys" 2>/dev/null || true
+  umount "${ROOTFS_DIR}/proc" 2>/dev/null || true
+  umount "${ROOTFS_DIR}/dev" 2>/dev/null || true
+}
+trap cleanup EXIT
+
+echo "[2/6] Installing Linux kernel, Wayland Desktop (labwc/waybar/fuzzel/foot/epiphany) & security tools..."
+DEBIAN_FRONTEND=noninteractive chroot "$ROOTFS_DIR" apt-get update
+DEBIAN_FRONTEND=noninteractive chroot "$ROOTFS_DIR" apt-get install -y --no-install-recommends \
+  linux-image-amd64 systemd-sysv dbus udev initramfs-tools \
+  grub-efi-amd64-bin grub2-common dosfstools e2fsprogs \
+  network-manager ca-certificates curl sudo bash-completion \
+  bubblewrap nftables openssh-server cryptsetup-bin squashfs-tools \
+  seatd labwc waybar fuzzel foot pcmanfm epiphany-browser \
+  libgl1-mesa-dri mesa-vulkan-drivers fonts-dejavu-core xwayland
+
+echo "[3/6] Installing Project RAD runtime, BBS splash, COSMIC-style desktop configs & user 'rad'..."
+mkdir -p \
+  "${ROOTFS_DIR}/usr/bin" \
+  "${ROOTFS_DIR}/usr/share/project-rad/ui" \
+  "${ROOTFS_DIR}/etc/project-rad/keys" \
+  "${ROOTFS_DIR}/etc/project-rad/extensions" \
+  "${ROOTFS_DIR}/etc/xdg/labwc" \
+  "${ROOTFS_DIR}/etc/xdg/waybar" \
+  "${ROOTFS_DIR}/etc/xdg/foot" \
+  "${ROOTFS_DIR}/etc/ssh/sshd_config.d" \
+  "${ROOTFS_DIR}/etc/sysctl.d" \
+  "${ROOTFS_DIR}/etc/nftables.d" \
+  "${ROOTFS_DIR}/etc/binfmt.d"
+
+cp "${ROOT_DIR}/target/release/rad-run" "${ROOTFS_DIR}/usr/bin/rad-run"
+cp "${ROOT_DIR}/target/release/rad-sign" "${ROOTFS_DIR}/usr/bin/rad-sign"
+cp "${ROOT_DIR}/ui/index.html" "${ROOTFS_DIR}/usr/share/project-rad/ui/index.html"
+cp "${KEY_DIR}/rad.pq.pub" "${ROOTFS_DIR}/etc/project-rad/keys/rad.pq.pub"
+[[ -f "${KEY_DIR}/rad.ed25519.pub" ]] && cp "${KEY_DIR}/rad.ed25519.pub" "${ROOTFS_DIR}/etc/project-rad/keys/rad.ed25519.pub"
+
+cp "${ROOT_DIR}/os-builder/configs/sshd_pq.conf" "${ROOTFS_DIR}/etc/ssh/sshd_config.d/99-rad-pq.conf"
+cp "${ROOT_DIR}/os-builder/configs/sysctl_hardened.conf" "${ROOTFS_DIR}/etc/sysctl.d/99-rad-hardened.conf"
+cp "${ROOT_DIR}/os-builder/configs/nftables_egress.conf" "${ROOTFS_DIR}/etc/nftables.d/99-rad-egress.conf"
+cp "${ROOT_DIR}/desktop/rad-binfmt.conf" "${ROOTFS_DIR}/etc/binfmt.d/99-rad-run.conf"
+
+cp "${ROOT_DIR}/os-builder/desktop-session/autostart" "${ROOTFS_DIR}/etc/xdg/labwc/autostart"
+cp "${ROOT_DIR}/os-builder/desktop-session/rc.xml" "${ROOTFS_DIR}/etc/xdg/labwc/rc.xml"
+cp "${ROOT_DIR}/os-builder/desktop-session/themerc" "${ROOTFS_DIR}/etc/xdg/labwc/themerc"
+cp "${ROOT_DIR}/os-builder/desktop-session/waybar-config.json" "${ROOTFS_DIR}/etc/xdg/waybar/config.jsonc"
+cp "${ROOT_DIR}/os-builder/desktop-session/waybar-style.css" "${ROOTFS_DIR}/etc/xdg/waybar/style.css"
+cp "${ROOT_DIR}/os-builder/desktop-session/foot.ini" "${ROOTFS_DIR}/etc/xdg/foot/foot.ini"
+chmod +x "${ROOTFS_DIR}/etc/xdg/labwc/autostart"
+
+echo "project-rad" > "${ROOTFS_DIR}/etc/hostname"
+cat > "${ROOTFS_DIR}/etc/os-release" <<'EOF'
+NAME="Project RAD OS"
+ID=project-rad
+ID_LIKE=debian
+VERSION="0.0.1-alpha"
+PRETTY_NAME="Project RAD OS 0.0.1-alpha (Debian + COSMIC-Style Wayland)"
+HOME_URL="https://github.com/petebiggam357/project-rad"
+EOF
+
+cat > "${ROOTFS_DIR}/etc/fstab" <<'EOF'
+LABEL=RAD_CORE  /          ext4  defaults,noatime  0 1
+LABEL=RAD_EFI   /boot/efi  vfat  defaults          0 2
+EOF
+
+# Create non-root desktop user 'rad' (password: rad) with seat/video/sudo permissions
+chroot "$ROOTFS_DIR" useradd -m -s /bin/bash -G sudo,video,render,input,netdev rad
+echo "rad:rad" | chroot "$ROOTFS_DIR" chpasswd
+echo "root:rad" | chroot "$ROOTFS_DIR" chpasswd
+echo "rad ALL=(ALL) NOPASSWD: ALL" > "${ROOTFS_DIR}/etc/sudoers.d/rad"
+chmod 0440 "${ROOTFS_DIR}/etc/sudoers.d/rad"
+
+# Auto-login user 'rad' on tty1 -> launches COSMIC-style Wayland desktop (or pure CLI if rad.mode=cli)
+mkdir -p "${ROOTFS_DIR}/etc/systemd/system/getty@tty1.service.d"
+cat > "${ROOTFS_DIR}/etc/systemd/system/getty@tty1.service.d/autologin.conf" <<'EOF'
+[Service]
+ExecStart=
+ExecStart=-/sbin/agetty --autologin rad --noclear %I $TERM
+EOF
+
+cat > "${ROOTFS_DIR}/home/rad/.bash_profile" <<'EOF'
+if [ "$(tty)" = "/dev/tty1" ]; then
+  if grep -q "rad.mode=cli" /proc/cmdline 2>/dev/null; then
+    /usr/bin/rad-run boot-splash --fast || true
+    exec bash
+  fi
+  export XDG_RUNTIME_DIR="/run/user/$(id -u)"
+  mkdir -p "$XDG_RUNTIME_DIR" && chmod 700 "$XDG_RUNTIME_DIR"
+  export XDG_CONFIG_HOME="/etc/xdg"
+  # Safe software-renderer fallback for VirtualBox/QEMU without 3D acceleration
+  if grep -qiE "virtualbox|qemu|vmware" /sys/class/dmi/id/product_name 2>/dev/null; then
+    export WLR_RENDERER=pixman
+    export WLR_NO_HARDWARE_CURSORS=1
+  fi
+  exec seatd-launch -- labwc -C /etc/xdg/labwc
+fi
+EOF
+chroot "$ROOTFS_DIR" chown -R rad:rad /home/rad
+chroot "$ROOTFS_DIR" systemctl enable NetworkManager seatd 2>/dev/null || true
+
+# Clean apt caches to keep USB/VDI image compact
+chroot "$ROOTFS_DIR" apt-get clean
+rm -rf "${ROOTFS_DIR}/var/lib/apt/lists/"*
+
+echo "[4/6] Building standalone UEFI GRUB (${EFI_BIN}) with Desktop & CLI-Only modes..."
+mkdir -p "${DIST_DIR}/efi-stage/EFI/BOOT" "${DIST_DIR}/efi-stage/boot/grub"
+VMLINUZ="$(ls "${ROOTFS_DIR}"/boot/vmlinuz-* | head -n 1)"
+INITRD="$(ls "${ROOTFS_DIR}"/boot/initrd.img-* | head -n 1)"
+cp "$VMLINUZ" "${DIST_DIR}/efi-stage/boot/vmlinuz"
+cp "$INITRD" "${DIST_DIR}/efi-stage/boot/initrd.img"
+
+cat > "${DIST_DIR}/efi-stage/boot/grub/grub.cfg" <<'EOF'
+insmod part_gpt
+insmod fat
+insmod ext2
+insmod all_video
+search --no-floppy --file /boot/vmlinuz --set=root
+set timeout=5
+set default=0
+set menu_color_normal=light-cyan/black
+set menu_color_highlight=black/light-cyan
+
+menuentry "Project RAD OS 0.0.1-alpha — Graphical Wayland Desktop (Debian)" {
+    linux /boot/vmlinuz root=LABEL=RAD_CORE rw rootwait quiet
+    initrd /boot/initrd.img
+}
+
+menuentry "Project RAD OS 0.0.1-alpha — Terminal-Only Mode (Zero-Overhead CLI)" {
+    linux /boot/vmlinuz root=LABEL=RAD_CORE rw rootwait rad.mode=cli
+    initrd /boot/initrd.img
+}
+
+menuentry "Project RAD OS 0.0.1-alpha — Verbose Debug Boot" {
+    linux /boot/vmlinuz root=LABEL=RAD_CORE rw rootwait console=tty0
+    initrd /boot/initrd.img
+}
+EOF
+
+cat > "${ROOTFS_DIR}/tmp/grub-early.cfg" <<'EOF'
+insmod part_gpt
+insmod fat
+insmod search
+insmod search_fs_file
+search --no-floppy --file /boot/vmlinuz --set=root
+set prefix=($root)/boot/grub
+configfile /boot/grub/grub.cfg
+EOF
+
+chroot "$ROOTFS_DIR" /usr/bin/grub-mkstandalone \
+  -O "$GRUB_FMT" \
+  --modules="part_gpt fat ext2 search search_fs_file normal linux configfile echo all_video" \
+  -o "/tmp/${EFI_BIN}" \
+  "boot/grub/grub.cfg=/tmp/grub-early.cfg"
+mv "${ROOTFS_DIR}/tmp/${EFI_BIN}" "${DIST_DIR}/efi-stage/EFI/BOOT/${EFI_BIN}"
+rm -f "${ROOTFS_DIR}/tmp/grub-early.cfg"
+
+# Unmount chroot pseudo-filesystems before copying rootfs
+umount "${ROOTFS_DIR}/sys"
+umount "${ROOTFS_DIR}/proc"
+umount "${ROOTFS_DIR}/dev"
+
+echo "[5/6] Creating 2600 MB GPT USB disk image (${USB_IMG})..."
+rm -f "$USB_IMG"
+truncate -s 2600M "$USB_IMG"
+parted -s "$USB_IMG" mklabel gpt
+parted -s "$USB_IMG" mkpart ESP fat32 1MiB 193MiB
+parted -s "$USB_IMG" set 1 esp on
+parted -s "$USB_IMG" mkpart RAD_CORE ext4 193MiB 2599MiB
+
+LOOP_DEV="$(losetup --find --show --partscan "$USB_IMG")"
+partprobe "$LOOP_DEV" 2>/dev/null || true
+sleep 1
+
+mkfs.vfat -F 32 -n "RAD_EFI" "${LOOP_DEV}p1" >/dev/null
+mkfs.ext4 -q -m 0 -L "RAD_CORE" "${LOOP_DEV}p2"
+
+echo "[6/6] Copying UEFI bootloader, kernel & Debian Wayland rootfs into image..."
+mkdir -p "${DIST_DIR}/mnt-efi" "${DIST_DIR}/mnt-root"
+mount "${LOOP_DEV}p1" "${DIST_DIR}/mnt-efi"
+mount "${LOOP_DEV}p2" "${DIST_DIR}/mnt-root"
+cp -a "${DIST_DIR}/efi-stage/." "${DIST_DIR}/mnt-efi/"
+cp -a "${ROOTFS_DIR}/." "${DIST_DIR}/mnt-root/"
+mkdir -p "${DIST_DIR}/mnt-root/boot/efi"
+sync
+
+echo "======================================================================"
+echo "Built Debian + COSMIC-Style Wayland Desktop Image: ${USB_IMG}"
+echo "Default User : rad (password: rad, passwordless sudo)"
+echo "Shortcuts    : Super+Enter (Terminal) | Super+Space (Apps) | Super+E (Files)"
+echo "======================================================================"

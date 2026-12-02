@@ -1,0 +1,53 @@
+{
+  "layer": "top",
+  "position": "top",
+  "height": 34,
+  "spacing": 8,
+  "modules-left": ["custom/rad", "custom/terminal", "custom/files", "custom/apps"],
+  "modules-center": ["clock"],
+  "modules-right": ["custom/pq", "cpu", "memory", "network", "custom/power"],
+
+  "custom/rad": {
+    "format": "◈ PROJECT RAD",
+    "on-click": "fuzzel",
+    "tooltip": "Open App Launcher (Super+Space)"
+  },
+  "custom/terminal": {
+    "format": ">_ Terminal",
+    "on-click": "foot",
+    "tooltip": "Open Power Terminal (Super+Enter)"
+  },
+  "custom/files": {
+    "format": "Files",
+    "on-click": "pcmanfm",
+    "tooltip": "Open File Manager (Super+E)"
+  },
+  "custom/apps": {
+    "format": "Control Center",
+    "on-click": "sh -c 'for b in firefox-esr chromium epiphany; do command -v $b >/dev/null && exec $b http://127.0.0.1:7420; done'",
+    "tooltip": "Open Project RAD Control Center"
+  },
+  "clock": {
+    "format": "{:%a %b %d  %H:%M}"
+  },
+  "custom/pq": {
+    "format": "PQ • ZERO-TRUST",
+    "tooltip": "Hybrid Post-Quantum & Bubblewrap Sandbox Active"
+  },
+  "cpu": {
+    "format": "CPU {usage}%"
+  },
+  "memory": {
+    "format": "RAM {percentage}%"
+  },
+  "network": {
+    "format-ethernet": "NET OK",
+    "format-wifi": "WIFI {essid}",
+    "format-disconnected": "OFFLINE"
+  },
+  "custom/power": {
+    "format": "⏻",
+    "on-click": "systemctl poweroff",
+    "tooltip": "Shut Down Project RAD OS"
+  }
+}

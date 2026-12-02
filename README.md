@@ -105,10 +105,14 @@ flowchart TD
 ### Option A: Test in VirtualBox (No USB Stick Needed — `.vdi`)
 1. Download **`project-rad-0.0.1-alpha-x86_64.vdi`** from the [Releases](https://github.com/petebiggam357/project-rad/releases) page.
 2. Open **VirtualBox** and click **New**.
-3. Set **Name:** `Project RAD OS`, **Type:** `Linux`, **Version:** `Other Linux (64-bit)` → **Next**.
+3. Set **Name:** `Project RAD OS`, **Type:** `Linux`, **Version:** `Debian (64-bit)` → **Next**.
 4. Set **Memory:** `2048 MB`, **Processors:** `2`, and **check `Enable EFI (special OSes only)`** *(required for UEFI boot)* → **Next**.
 5. Select **`Use an Existing Virtual Hard Disk File`**, click the **folder icon** → **Add** → pick `project-rad-0.0.1-alpha-x86_64.vdi` → **Choose** → **Finish**.
-6. Click **Start** to boot into the **Project RAD** 3-mode UEFI menu!
+6. Click **Start** — boots automatically into the **COSMIC-Style Wayland Desktop** (user `rad`, password `rad`), with **Project RAD Control Center** + **`foot` Power Terminal**!
+
+**Dual-First Desktop & Terminal Shortcuts:**
+- `Super + Enter` → Instant `foot` Power Terminal | `Super + Space` → Spotlight App Launcher (`fuzzel`) | `Super + E` → File Manager (`pcmanfm`)
+- `Super + Left / Right / Up` → Window Snapping & Maximize | `Alt + Tab` → Switch Windows | `Ctrl + Alt + F2` → Raw TTY Console (or pick **Terminal-Only Mode** in GRUB)
 
 > **Shortcut (1-command auto-setup):** If you cloned this repo and have VirtualBox installed, run `./os-builder/build-vbox.sh --create-vm` to create and attach the UEFI VM automatically.
 
