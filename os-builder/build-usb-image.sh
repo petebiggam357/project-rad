@@ -204,7 +204,11 @@ EOF
   cp "${ROOTFS_DIR}/boot/initramfs-lts" "${DIST_DIR}/efi-stage/boot/initramfs-lts"
 
   cat > "${DIST_DIR}/efi-stage/boot/grub/grub.cfg" <<EOF
-search --no-floppy --label RAD_EFI --set=root
+insmod part_gpt
+insmod fat
+insmod ext2
+insmod all_video
+search --no-floppy --file /boot/vmlinuz-lts --set=root
 set timeout=5
 set default=0
 set menu_color_normal=light-cyan/black
@@ -226,15 +230,20 @@ menuentry "Project RAD OS 0.0.1-alpha — Verbose Debug Boot" {
 }
 EOF
 
-  # Embed a bootstrap config inside BOOTX64.EFI that locates RAD_EFI and loads /boot/grub/grub.cfg
+  # Embed a bulletproof bootstrap config inside BOOTX64.EFI that loads GPT/FAT drivers and finds /boot/vmlinuz-lts
   cat > "${ROOTFS_DIR}/tmp/grub-early.cfg" <<'EOF'
-search --no-floppy --label RAD_EFI --set=root
+insmod part_gpt
+insmod fat
+insmod search
+insmod search_fs_file
+search --no-floppy --file /boot/vmlinuz-lts --set=root
 set prefix=($root)/boot/grub
 configfile /boot/grub/grub.cfg
 EOF
 
   chroot "$ROOTFS_DIR" /usr/bin/grub-mkstandalone \
     -O "$GRUB_FMT" \
+    --modules="part_gpt fat ext2 search search_fs_file normal linux configfile echo all_video" \
     -o "/tmp/${EFI_BIN}" \
     "boot/grub/grub.cfg=/tmp/grub-early.cfg"
   mv "${ROOTFS_DIR}/tmp/${EFI_BIN}" "${DIST_DIR}/efi-stage/EFI/BOOT/${EFI_BIN}"
