@@ -4,7 +4,7 @@
 
 <p align="center">
   <a href="ROADMAP.md"><img src="https://img.shields.io/badge/Version-0.0.1--alpha-22D3EE?style=for-the-badge" alt="Version 0.0.1-alpha" /></a>
-  <a href="https://github.com/petebiggam357/project-rad/actions/workflows/ci.yml"><img src="https://img.shields.io/github/actions/workflow/status/petebiggam357/project-rad/ci.yml?style=for-the-badge&label=CI%20Multi--Arch" alt="GitHub Actions CI Status" /></a>
+  <a href="https://github.com/petebiggam357/project-rad/actions/workflows/ci.yml"><img src="https://img.shields.io/github/actions/workflow/status/petebiggam357/project-rad/ci.yml?style=for-the-badge&label=CI%20Multi-Arch" alt="GitHub Actions CI Status" /></a>
   <a href="ARCHITECTURE.md"><img src="https://img.shields.io/badge/Platforms-x86__64%20%7C%20ARM64%20%7C%20RISC--V-6366F1?style=for-the-badge" alt="Platforms x86_64 ARM64 RISC-V" /></a>
   <a href="#threat-model-quantum--ai-attacks"><img src="https://img.shields.io/badge/Security-Hybrid%20PQ%20%2B%20Zero--Trust-E879F9?style=for-the-badge" alt="Hybrid Post-Quantum and Zero-Trust Security" /></a>
   <a href="#how-to-install--boot-project-rad"><img src="https://img.shields.io/badge/USB%20Core-%3C%201%20GB%20Live%20%2B%20LUKS2-34D399?style=for-the-badge" alt="Under 1 GB USB Bootable" /></a>
