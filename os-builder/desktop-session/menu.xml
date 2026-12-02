@@ -28,11 +28,11 @@
         <action name="Execute" command="bleachbit" />
       </item>
       <item label="🕵️ Rootkit Hunter Scan">
-        <action name="Execute" command="foot -e sh -c 'sudo rkhunter --check --sk; read -p \"Press Enter...\" _'" />
+        <action name="Execute" command="tubular -e sh -c 'sudo rkhunter --check --sk; read -p \"Press Enter...\" _'" />
       </item>
     </menu>
-    <item label=">_ Power Terminal">
-      <action name="Execute" command="foot" />
+    <item label=">_ Tubular Terminal">
+      <action name="Execute" command="tubular" />
     </item>
     <item label="📁 File Manager">
       <action name="Execute" command="pcmanfm" />

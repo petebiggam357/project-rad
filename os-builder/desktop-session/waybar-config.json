@@ -28,9 +28,9 @@
     "tooltip": "Open RAD Post-Quantum & Anti-AI Security Suite"
   },
   "custom/terminal": {
-    "format": ">_ Terminal",
-    "on-click": "foot",
-    "tooltip": "Open Power Terminal (Super+Enter)"
+    "format": ">_ Tubular",
+    "on-click": "tubular",
+    "tooltip": "Open Tubular Power Terminal (Super+Enter)"
   },
   "custom/files": {
     "format": "📁 Files",
@@ -56,7 +56,7 @@
     "format-disconnected": "OFFLINE"
   },
   "custom/power": {
-    "format": "⏻",
+    "format": "OFF",
     "on-click": "systemctl poweroff",
     "tooltip": "Shut Down Project RAD OS"
   }

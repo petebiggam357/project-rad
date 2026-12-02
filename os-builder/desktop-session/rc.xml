@@ -9,7 +9,7 @@
   <keyboard>
     <!-- COSMIC-style Power-Terminal & Launcher Keybindings -->
     <keybind key="W-Return">
-      <action name="Execute" command="foot" />
+      <action name="Execute" command="tubular" />
     </keybind>
     <keybind key="W-space">
       <action name="Execute" command="fuzzel" />

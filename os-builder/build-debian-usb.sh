@@ -141,6 +141,11 @@ cp "${ROOT_DIR}/os-builder/desktop-session/waybar-config.json" "${ROOTFS_DIR}/et
 cp "${ROOT_DIR}/os-builder/desktop-session/waybar-style.css" "${ROOTFS_DIR}/etc/xdg/waybar/style.css"
 cp "${ROOT_DIR}/os-builder/desktop-session/fuzzel.ini" "${ROOTFS_DIR}/etc/xdg/fuzzel/fuzzel.ini"
 cp "${ROOT_DIR}/os-builder/desktop-session/foot.ini" "${ROOTFS_DIR}/etc/xdg/foot/foot.ini"
+cat > "${ROOTFS_DIR}/usr/bin/tubular" <<'EOF'
+#!/bin/sh
+exec /usr/bin/foot --title="Tubular" -c /etc/xdg/foot/foot.ini "$@"
+EOF
+chmod +x "${ROOTFS_DIR}/usr/bin/tubular"
 cp "${ROOT_DIR}/os-builder/desktop-session/rad-wallpaper.svg" "${ROOTFS_DIR}/usr/share/project-rad/wallpaper.svg"
 chroot "$ROOTFS_DIR" /usr/bin/rsvg-convert -w 1920 -h 1080 /usr/share/project-rad/wallpaper.svg -o /usr/share/project-rad/wallpaper.png || true
 chmod +x "${ROOTFS_DIR}/etc/xdg/labwc/autostart"
