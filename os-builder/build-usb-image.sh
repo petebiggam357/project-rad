@@ -239,14 +239,17 @@ EOF
     "boot/grub/grub.cfg=/tmp/grub-early.cfg"
   mv "${ROOTFS_DIR}/tmp/${EFI_BIN}" "${DIST_DIR}/efi-stage/EFI/BOOT/${EFI_BIN}"
   rm -f "${ROOTFS_DIR}/tmp/grub-early.cfg" "${ROOTFS_DIR}/etc/resolv.conf"
+  # Free ~100 MB in rootfs now that kernel/initramfs/EFI binary are staged on RAD_EFI
+  rm -f "${ROOTFS_DIR}/boot/vmlinuz-lts" "${ROOTFS_DIR}/boot/initramfs-lts"
+  chroot "$ROOTFS_DIR" /sbin/apk del --no-cache "$GRUB_PKG" 2>/dev/null || true
 
-  echo "[4/6] Creating compact 960 MB GPT USB disk image (${USB_IMG})..."
+  echo "[4/6] Creating compact 1150 MB GPT USB disk image (${USB_IMG})..."
   rm -f "$USB_IMG"
-  truncate -s 960M "$USB_IMG"
+  truncate -s 1150M "$USB_IMG"
   parted -s "$USB_IMG" mklabel gpt
-  parted -s "$USB_IMG" mkpart ESP fat32 1MiB 193MiB
+  parted -s "$USB_IMG" mkpart ESP fat32 1MiB 129MiB
   parted -s "$USB_IMG" set 1 esp on
-  parted -s "$USB_IMG" mkpart RAD_CORE ext4 193MiB 959MiB
+  parted -s "$USB_IMG" mkpart RAD_CORE ext4 129MiB 1149MiB
 
   LOOP_DEV="$(losetup --find --show --partscan "$USB_IMG")"
   partprobe "$LOOP_DEV" 2>/dev/null || true
@@ -260,7 +263,7 @@ EOF
 
   echo "[5/6] Formatting EFI (FAT32) & RAD_CORE (ext4) partitions..."
   mkfs.vfat -F 32 -n "RAD_EFI" "${LOOP_DEV}p1" >/dev/null
-  mkfs.ext4 -q -L "RAD_CORE" "${LOOP_DEV}p2"
+  mkfs.ext4 -q -m 0 -L "RAD_CORE" "${LOOP_DEV}p2"
 
   echo "[6/6] Installing UEFI bootloader, kernel & Project RAD OS rootfs..."
   mkdir -p "${DIST_DIR}/mnt-efi" "${DIST_DIR}/mnt-root"
