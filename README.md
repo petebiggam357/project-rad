@@ -108,25 +108,25 @@ flowchart TD
 3. Set **Name:** `Project RAD OS`, **Type:** `Linux`, **Version:** `Debian (64-bit)` → **Next**.
 4. Set **Memory:** `2048 MB`, **Processors:** `2`, and **check `Enable EFI (special OSes only)`** *(required for UEFI boot)* → **Next**.
 5. Select **`Use an Existing Virtual Hard Disk File`**, click the **folder icon** → **Add** → pick `project-rad-0.0.1-alpha-x86_64.vdi` → **Choose** → **Finish**.
-6. Click **Start** — boots automatically into the **Flagship Obsidian + Synthwave Wayland Desktop** (user `rad`, password `rad`), with **Brave Browser**, **`💎 RAD Vault` Multi-Chain Encrypted Wallet** (`/wallet`), **`🛡️ RAD Security Suite`** (`/security` — ClamTk, OpenSnitch, KeePassXC, rkhunter, BleachBit, WireGuard/Tor, Hybrid PQ), and **`foot` Power Terminal**!
+6. Click **Start** — boots automatically into the **Flagship Obsidian + Synthwave Wayland Desktop** (user `rad`, password `rad`), with **Brave Browser** (default browser with Retro theme), **`💎 RAD Vault ATM`** (`/wallet` — interactive pixel-art Crypto ATM with real `secp256k1`/`Ed25519` key derivation for `$XRP`, `$XAH`, `$BTC`, `$ETH`, `$SOL`, `$XMR`, `$ZEC`, `AES-256-CBC + PBKDF2-600k + HKDF-HMAC-SHA256`, live mainnet RPC balances & native DEX rails), **`🛡️ RAD Security Suite`** (`/security` — 1-click Install/Launch/Uninstall for ClamTk, OpenSnitch, KeePassXC, rkhunter, BleachBit, WireGuard/Tor, Hybrid PQ), **`🕹️ RAD Game Room`** (`/gameroom` — interactive 1980s pixel-art CRT bedroom with recursive ROM folder scanner & RetroArch), and **`Tubular` Power Terminal**!
 
 **Dual-First Desktop & Terminal Shortcuts:**
-- `Super + Enter` → Instant `foot` Power Terminal | `Super + Space` → Spotlight App Launcher (`fuzzel`) | `Super + E` → File Manager (`pcmanfm`)
+- `Super + Enter` → Instant `Tubular` Power Terminal (`104×32`) | `Super + Space` → Top-Left Neon Glass App Menu (`fuzzel`) | `Super + E` → File Manager (`pcmanfm`)
 - `Super + Left / Right / Up` → Window Snapping & Maximize | `Alt + Tab` → Switch Windows | `Ctrl + Alt + F2` → Raw TTY Console (or pick **Terminal-Only Mode** in GRUB)
 
 > **Shortcut (1-command auto-setup):** If you cloned this repo and have VirtualBox installed, run `./os-builder/build-vbox.sh --create-vm` to create and attach the UEFI VM automatically.
 
 ---
 
-### Option B: Flash a Bootable USB Key (Windows, macOS, or Linux)
+### Option B: Flash a Bootable USB Key with **USB RADIZER** (Windows, macOS, or Linux)
 
-**`rad-flasher`** is a single **601 KB** cross-platform GUI wizard that pulls the latest Project RAD release directly from GitHub, verifies its SHA-256 digest, and flashes it safely to any removable USB key (internal drives are automatically hidden).
+**USB RADIZER (`rad-flasher`)** is a single **601 KB** 80s Outrun retro-neon cross-platform GUI wizard that pulls the latest Project RAD release directly from GitHub, verifies its SHA-256 digest, and flashes it safely to any removable USB key (internal drives are automatically hidden).
 
-1. Download **`rad-flasher`** (`rad-flasher-windows-x86_64.exe` or `rad-flasher-linux-x86_64`) from [Releases](https://github.com/petebiggam357/project-rad/releases) and launch it (auto-opens the 3-step BBS GUI Wizard in your browser):
+1. Download **`usb-radizer`** (`usb-radizer-windows-x86_64.exe` or `usb-radizer-linux-x86_64`) from [Releases](https://github.com/petebiggam357/project-rad/releases) and launch it (auto-opens the 3-step Outrun GUI Wizard in your browser):
    ```bash
-   ./rad-flasher-linux-x86_64
+   ./usb-radizer-linux-x86_64
    # Safe preview mode (no disk writes):
-   ./rad-flasher-linux-x86_64 --dry-run
+   ./usb-radizer-linux-x86_64 --dry-run
    ```
 2. Click **Pull Latest GitHub Release** (select `project-rad-0.0.1-alpha-x86_64.img`) and choose your removable USB stick.
 3. Type **`FLASH`** to verify SHA-256 and write — then reboot any PC or Mac into the **Project RAD** 3-mode UEFI boot menu (**Amnesic Live RAM**, **Encrypted LUKS2 Persistence**, or **SSD Installer**).
@@ -147,10 +147,10 @@ rad-run serve                              # Opens the live Control Center UI at
 
 ## Developer Quickstart
 
-Zero external crates — builds offline in under 1 second and runs **22 unit tests** across all three workspace crates:
+Zero external crates — builds offline in under 1 second and runs **26 unit tests** across all three workspace crates:
 
 ```bash
-# 1. Run all 22 workspace tests (binary parsers, SHA-256, WOTS+ PQ, AES-256 vault, x402 hash-chain, USB drive filters)
+# 1. Run all 26 workspace tests (binary parsers, SHA-256, RIPEMD-160, Keccak-256, EIP-55, Bech32, WOTS+ PQ, 7-chain AES-256 vault, x402 hash-chain, USB drive filters)
 cargo test --workspace
 
 # 2. Build release binaries (`rad-run`, `rad-sign`, `rad-flasher`)

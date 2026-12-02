@@ -3,151 +3,192 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Project RAD — Cross-Platform USB Flasher Wizard</title>
+  <title>USB RADIZER — Project RAD Cross-Platform OS Flasher</title>
   <style>
     :root {
-      --bg: #050811;
-      --glass: rgba(13, 20, 38, 0.78);
-      --border: rgba(56, 189, 248, 0.28);
+      --bg: #04060e;
+      --glass: rgba(10, 15, 32, 0.82);
+      --border: rgba(34, 211, 238, 0.38);
       --text: #f8fafc;
       --muted: #94a3b8;
       --cyan: #22d3ee;
+      --pink: #f472b6;
       --purple: #c084fc;
       --emerald: #34d399;
+      --gold: #fbbf24;
       --rose: #fb7185;
-      --amber: #fbbf24;
     }
     * { box-sizing: border-box; margin: 0; padding: 0; }
     body {
       font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
       background:
-        radial-gradient(850px 450px at 10% 0%, rgba(34, 211, 238, 0.16), transparent 60%),
-        radial-gradient(750px 450px at 90% 10%, rgba(192, 132, 252, 0.15), transparent 60%),
-        var(--bg);
+        radial-gradient(900px 460px at 15% -10%, rgba(34, 211, 238, 0.24), transparent 60%),
+        radial-gradient(800px 480px at 85% 5%, rgba(244, 114, 182, 0.22), transparent 60%),
+        radial-gradient(700px 400px at 50% 105%, rgba(251, 191, 36, 0.14), transparent 60%),
+        linear-gradient(180deg, #04060e 0%, #090d20 55%, #16092b 100%);
       color: var(--text);
       min-height: 100vh;
-      padding: 24px 18px 48px;
+      padding: 26px 18px 60px;
+      position: relative;
+      overflow-x: hidden;
     }
-    .wrap { max-width: 860px; margin: 0 auto; display: grid; gap: 18px; }
-    .bbs-box {
-      background: #030712;
-      border: 1px solid rgba(34, 211, 238, 0.45);
-      border-radius: 16px;
-      padding: 16px 20px;
-      box-shadow: 0 0 36px rgba(34, 211, 238, 0.12);
-      overflow-x: auto;
+    /* Subtle 80s CRT scanlines overlay */
+    body::after {
+      content: "";
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      background: repeating-linear-gradient(
+        0deg,
+        rgba(255, 255, 255, 0.018) 0px,
+        rgba(255, 255, 255, 0.018) 1px,
+        transparent 1px,
+        transparent 3px
+      );
+      z-index: 100;
     }
-    .bbs-box pre {
-      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
-      font-size: 11px;
-      line-height: 1.18;
-      font-weight: 800;
-      background: linear-gradient(90deg, #22d3ee, #60a5fa, #e879f9, #fbbf24);
-      -webkit-background-clip: text;
-      background-clip: text;
-      color: transparent;
-      filter: drop-shadow(0 0 10px rgba(232, 121, 249, 0.38));
-    }
-    .meta-row {
-      display: flex; justify-content: space-between; flex-wrap: wrap; gap: 8px;
-      margin-top: 10px; font-size: 12px; color: var(--muted);
-    }
-    .card {
-      background: var(--glass);
-      backdrop-filter: blur(16px);
-      border: 1px solid var(--border);
-      border-radius: 16px;
-      padding: 20px 22px;
+    .wrap { max-width: 900px; margin: 0 auto; display: grid; gap: 20px; position: relative; z-index: 1; }
+    .hero {
+      background: linear-gradient(135deg, rgba(4, 7, 18, 0.94), rgba(20, 10, 42, 0.88));
+      border: 2px solid transparent;
+      background-clip: padding-box;
+      border-radius: 22px;
+      padding: 24px 26px;
+      box-shadow: 0 0 0 1.5px rgba(34, 211, 238, 0.55), 0 0 46px rgba(244, 114, 182, 0.22);
       display: grid;
       gap: 12px;
     }
-    .step-head {
-      display: flex; align-items: center; justify-content: space-between; gap: 12px;
+    .rad-title {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 40px;
+      font-weight: 900;
+      font-style: italic;
+      letter-spacing: 3px;
+      background: linear-gradient(90deg, #22d3ee 0%, #60a5fa 30%, #f472b6 65%, #fbbf24 100%);
+      -webkit-background-clip: text;
+      background-clip: text;
+      color: transparent;
+      filter: drop-shadow(0 0 18px rgba(34, 211, 238, 0.45));
+      line-height: 1.05;
     }
-    .step-num {
-      display: inline-flex; align-items: center; gap: 8px;
-      font-weight: 800; font-size: 15px;
+    .rad-sub {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 13px;
+      color: #cbd5e1;
+      letter-spacing: 0.8px;
     }
+    .meta-row {
+      display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px;
+      padding-top: 8px; border-top: 1px solid rgba(148, 163, 184, 0.16);
+      font-size: 12px; color: var(--muted);
+    }
+    .stepper {
+      display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px;
+    }
+    .step-badge {
+      padding: 10px 14px; border-radius: 12px;
+      background: rgba(6, 10, 24, 0.82); border: 1px solid rgba(34, 211, 238, 0.28);
+      font-family: ui-monospace, monospace; font-size: 12px; font-weight: 800; color: #7dd3fc;
+      text-align: center;
+    }
+    .step-badge span { color: var(--pink); }
+    .card {
+      background: var(--glass);
+      backdrop-filter: blur(18px);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      padding: 22px 24px;
+      display: grid;
+      gap: 13px;
+      box-shadow: 0 12px 34px rgba(0, 0, 0, 0.4);
+    }
+    .card:hover { border-color: rgba(244, 114, 182, 0.55); }
+    .step-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+    .step-num { font-weight: 800; font-size: 16px; letter-spacing: -0.01em; }
     .pill {
-      font-size: 11px; font-weight: 700; padding: 3px 10px; border-radius: 999px;
+      font-size: 11px; font-weight: 800; padding: 4px 11px; border-radius: 999px;
       background: rgba(34, 211, 238, 0.14); color: var(--cyan);
-      border: 1px solid rgba(34, 211, 238, 0.35);
+      border: 1px solid rgba(34, 211, 238, 0.42);
     }
-    .pill.ok { background: rgba(52, 211, 153, 0.14); color: var(--emerald); border-color: rgba(52, 211, 153, 0.35); }
-    .pill.warn { background: rgba(251, 191, 36, 0.14); color: var(--amber); border-color: rgba(251, 191, 36, 0.35); }
+    .pill.ok { background: rgba(52, 211, 153, 0.14); color: var(--emerald); border-color: rgba(52, 211, 153, 0.42); }
+    .pill.warn { background: rgba(251, 191, 36, 0.14); color: var(--gold); border-color: rgba(251, 191, 36, 0.42); }
     .row { display: flex; gap: 10px; flex-wrap: wrap; }
     input, select {
       flex: 1; min-width: 220px;
-      background: #030712; color: var(--text);
-      border: 1px solid rgba(148, 163, 184, 0.25);
-      border-radius: 10px; padding: 10px 12px; font-size: 13px;
+      background: #030612; color: var(--text);
+      border: 1px solid rgba(148, 163, 184, 0.28);
+      border-radius: 12px; padding: 11px 14px; font-size: 13.5px;
     }
-    input:focus, select:focus { outline: none; border-color: var(--cyan); }
+    input:focus, select:focus { outline: none; border-color: var(--cyan); box-shadow: 0 0 16px rgba(34, 211, 238, 0.25); }
     .btn {
-      border: none; border-radius: 10px; padding: 10px 16px;
-      font-weight: 700; font-size: 13px; cursor: pointer;
-      color: #050811; background: linear-gradient(135deg, var(--cyan), #60a5fa);
+      border: none; border-radius: 12px; padding: 11px 18px;
+      font-weight: 800; font-size: 13px; cursor: pointer;
+      color: #04060e; background: linear-gradient(135deg, #22d3ee, #818cf8);
       transition: transform 0.15s ease, box-shadow 0.2s ease;
     }
-    .btn:hover { transform: translateY(-1px); box-shadow: 0 6px 20px rgba(34, 211, 238, 0.35); }
+    .btn:hover { transform: translateY(-2px); box-shadow: 0 8px 24px rgba(34, 211, 238, 0.4); }
     .btn.secondary {
-      background: rgba(15, 23, 42, 0.9); color: #e2e8f0;
-      border: 1px solid rgba(148, 163, 184, 0.28);
+      background: rgba(15, 23, 42, 0.92); color: #f8fafc;
+      border: 1px solid rgba(148, 163, 184, 0.3);
     }
-    .btn.danger {
-      background: linear-gradient(135deg, var(--rose), #f97316); color: #fff;
+    .btn.radize {
+      background: linear-gradient(135deg, #f472b6, #fb923c, #fbbf24);
+      color: #04060e; letter-spacing: 0.5px;
+      box-shadow: 0 0 24px rgba(244, 114, 182, 0.35);
     }
     .log-box {
-      background: #030712;
-      border: 1px solid rgba(148, 163, 184, 0.2);
+      background: #020510;
+      border: 1px solid rgba(34, 211, 238, 0.32);
       border-radius: 12px;
-      padding: 12px 14px;
+      padding: 14px 16px;
       font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
-      font-size: 12px;
-      color: #a5f3fc;
+      font-size: 12.5px;
+      color: #67e8f9;
       white-space: pre-wrap;
-      min-height: 64px;
+      min-height: 70px;
     }
     .hint { font-size: 12px; color: var(--muted); }
   </style>
 </head>
 <body>
   <div class="wrap">
-    <div class="bbs-box">
-      <pre style="font-size: 9.5px;">██████╗ ██████╗  ██████╗      ██╗███████╗ ██████╗████████╗    ██████╗  █████╗ ██████╗ 
-██╔══██╗██╔══██╗██╔═══██╗     ██║██╔════╝██╔════╝╚══██╔══╝    ██╔══██╗██╔══██╗██╔══██╗
-██████╔╝██████╔╝██║   ██║     ██║█████╗  ██║        ██║       ██████╔╝███████║██║  ██║
-██╔═══╝ ██╔══██╗██║   ██║██   ██║██╔══╝  ██║        ██║       ██╔══██╗██╔══██║██║  ██║
-██║     ██║  ██║╚██████╔╝╚█████╔╝███████╗╚██████╗   ██║       ██║  ██║██║  ██║██████╔╝
-╚═╝     ╚═╝  ╚═╝ ╚═════╝  ╚════╝ ╚══════╝ ╚═════╝   ╚═╝       ╚═╝  ╚═╝╚═╝  ╚═╝╚═════╝ </pre>
+    <header class="hero">
+      <div class="rad-title">⚡ USB RADIZER</div>
+      <div class="rad-sub">░░▒▒▓▓  TOTALLY RADICAL CROSS-PLATFORM OS FLASHER  •  WIN / MAC / LINUX  ▓▓▒▒░░</div>
       <div class="meta-row">
-        <span id="hostMeta">Detecting OS &amp; architecture…</span>
+        <span id="hostMeta">Detecting host OS &amp; CPU architecture…</span>
         <span id="modeMeta" class="pill ok">Safe Mode</span>
       </div>
+    </header>
+
+    <div class="stepper">
+      <div class="step-badge"><span>01</span> PULL GITHUB RELEASE</div>
+      <div class="step-badge"><span>02</span> SELECT USB KEY</div>
+      <div class="step-badge"><span>03</span> VERIFY &amp; RADIZE</div>
     </div>
 
-    <!-- Step 1: Pull Latest GitHub Release or Local Image -->
+    <!-- Step 1 -->
     <section class="card">
       <div class="step-head">
-        <div class="step-num">Step 1 — Select Project RAD OS Image</div>
+        <div class="step-num">01 — Grab Project RAD OS Image</div>
         <span class="pill">GitHub Releases + Local</span>
       </div>
       <div class="row">
-        <input id="repoInput" type="text" placeholder="owner/repo (e.g. your-org/project-rad)" />
-        <button class="btn" onclick="fetchGithubRelease()">Pull Latest GitHub Release</button>
+        <input id="repoInput" type="text" placeholder="owner/repo (e.g. petebiggam357/project-rad)" />
+        <button class="btn" onclick="fetchGithubRelease()">Pull Latest Release</button>
       </div>
       <div class="row">
         <select id="assetSelect">
           <option value="local:os-builder/dist/project-rad-0.0.1-alpha-x86_64.img">Local Build: os-builder/dist/project-rad-0.0.1-alpha-x86_64.img</option>
         </select>
       </div>
-      <div class="hint" id="releaseHint">Pulls the latest `.img` release directly from GitHub, or lets you flash a local `.img` file.</div>
+      <div class="hint" id="releaseHint">Pulls the latest `.img` / `.img.zst` release straight from GitHub, or flashes a local build.</div>
     </section>
 
-    <!-- Step 2: Select Removable USB Key -->
+    <!-- Step 2 -->
     <section class="card">
       <div class="step-head">
-        <div class="step-num">Step 2 — Select Target USB Key</div>
+        <div class="step-num">02 — Pick Your Removable USB Key</div>
         <span class="pill ok">Internal Drives Hidden</span>
       </div>
       <div class="row">
@@ -156,36 +197,34 @@
         </select>
         <button class="btn secondary" onclick="refreshDrives()">Rescan USBs</button>
       </div>
-      <div class="hint">Cross-platform safety filter: Windows `Get-Disk (USB)`, macOS `diskutil external physical`, Linux `lsblk (usb + removable)`.</div>
+      <div class="hint">Hardware safety shield: Windows `Get-Disk (USB)`, macOS `diskutil external physical`, Linux `lsblk (usb + removable)`.</div>
     </section>
 
-    <!-- Step 3: Confirm & Flash -->
+    <!-- Step 3 -->
     <section class="card">
       <div class="step-head">
-        <div class="step-num">Step 3 — Verify SHA-256 &amp; Flash USB</div>
+        <div class="step-num">03 — Verify SHA-256 &amp; RADIZE USB</div>
         <span class="pill warn">Erases Selected USB</span>
       </div>
       <div class="row">
-        <input id="confirmInput" type="text" placeholder="Type FLASH in all caps to confirm" />
-        <button class="btn danger" onclick="startFlash()">Flash Project RAD USB</button>
+        <input id="confirmInput" type="text" placeholder="Type FLASH in all caps to arm the writer" />
+        <button class="btn radize" onclick="startFlash()">⚡ RADIZE THIS USB</button>
       </div>
-      <div class="log-box" id="logBox">Ready. Select an OS image and a removable USB drive above.</div>
+      <div class="log-box" id="logBox">USB RADIZER armed and ready. Pull a release and pick a removable USB drive above!</div>
     </section>
   </div>
 
   <script>
-    function log(msg) {
-      document.getElementById("logBox").textContent = msg;
-    }
+    function log(msg) { document.getElementById("logBox").textContent = msg; }
 
     async function init() {
       const st = await fetch("/api/status").then((r) => r.json());
       document.getElementById("hostMeta").textContent =
-        `Host: ${st.os} (${st.arch}) • Flasher v${st.version}`;
+        `Host: ${st.os} (${st.arch}) • USB RADIZER v${st.version}`;
       document.getElementById("repoInput").value = st.default_repo;
       document.getElementById("modeMeta").textContent = st.dry_run
         ? "DRY-RUN PREVIEW (NO DISK WRITES)"
-        : "LIVE WRITER READY";
+        : "LIVE WRITER ARMED";
       await refreshDrives();
     }
 
@@ -204,7 +243,7 @@
     async function fetchGithubRelease() {
       const repo = document.getElementById("repoInput").value.trim();
       const hint = document.getElementById("releaseHint");
-      hint.textContent = `Fetching latest GitHub release for ${repo}…`;
+      hint.textContent = `Pulling latest GitHub release from ${repo}…`;
       const res = await fetch("/api/github-release", {
         method: "POST",
         headers: { "X-Rad-Token": window.__RAD_TOKEN__ || "" },
@@ -220,7 +259,7 @@
         sel.innerHTML = res.assets
           .map((a) => `<option value="url:${a.download_url}">${res.tag} — ${a.name} (${Math.round(a.size_bytes / 1048576)} MB)</option>`)
           .join("");
-        hint.textContent = `Loaded GitHub release ${res.tag} (${res.assets.length} image asset(s) found).`;
+        hint.textContent = `Loaded GitHub release ${res.tag} (${res.assets.length} image asset(s) ready).`;
       } else {
         hint.textContent = `Release ${res.tag} found, but no .img/.iso assets are attached yet.`;
       }
@@ -248,9 +287,7 @@
       if (res.error) {
         log(`ERROR: ${res.error}`);
       } else {
-        log(
-          `${res.message}\nSHA-256 : ${res.sha256}\nCommand : ${res.command_preview}`
-        );
+        log(`${res.message}\nSHA-256 : ${res.sha256}\nCommand : ${res.command_preview}`);
       }
     }
 

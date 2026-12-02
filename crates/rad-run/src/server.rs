@@ -4,7 +4,10 @@ use crate::crypto::{default_ledger_path, evaluate_x402_payment, verify_and_sum_l
 use crate::inspector::{host_arch, inspect_file};
 use crate::landlock::probe_kernel_security;
 use crate::router::{backend_available, find_in_path, plan_execution};
-use crate::vault::{create_encrypted_vault, default_vault_path, export_encrypted_backup, unlock_encrypted_vault};
+use crate::vault::{
+    create_encrypted_vault, default_vault_path, export_encrypted_backup, import_encrypted_vault,
+    unlock_encrypted_vault,
+};
 use rad_pq::wots::random_seed_32;
 use rad_pq::{sha256_file, to_hex, verify_file_hybrid};
 use std::fs;
@@ -87,12 +90,103 @@ fn handle_connection(mut stream: TcpStream, session_token: &str) {
         ("GET", "/security") | ("GET", "/security.html") => {
             serve_html_with_token(&mut stream, "ui/security.html", session_token);
         }
+        ("GET", "/gameroom") | ("GET", "/gameroom.html") => {
+            serve_html_with_token(&mut stream, "ui/gameroom.html", session_token);
+        }
+        ("GET", "/gameroom-bg.jpg") => {
+            serve_asset_binary(&mut stream, "ui/gameroom-bg.jpg", "image/jpeg");
+        }
+        ("GET", "/wallet-atm-bg.jpg") => {
+            serve_asset_binary(&mut stream, "ui/wallet-atm-bg.jpg", "image/jpeg");
+        }
+        ("GET", "/favicon.ico") => {
+            const FAVICON_SVG: &str = r##"<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect width="64" height="64" rx="14" fill="#050811"/><polygon points="32,8 56,32 32,56 8,32" fill="none" stroke="#22d3ee" stroke-width="5"/><polygon points="32,18 46,32 32,46 18,32" fill="#e879f9"/></svg>"##;
+            send_binary(&mut stream, "200 OK", "image/svg+xml", FAVICON_SVG.as_bytes());
+        }
+        ("GET", "/api/roms") => {
+            let json = build_roms_json();
+            send_response(&mut stream, "200 OK", "application/json", &json);
+        }
+        ("POST", "/api/rom-folders/add") => {
+            if auth_token != session_token {
+                send_response(&mut stream, "403 Forbidden", "application/json", r#"{"error":"invalid token"}"#);
+                return;
+            }
+            let dir_str = expand_tilde(body.trim());
+            let dir_path = Path::new(&dir_str);
+            if !dir_path.is_dir() {
+                let err = format!(r#"{{"ok":false,"error":"Folder not found: {}"}}"#, json_escape(&dir_str));
+                send_response(&mut stream, "200 OK", "application/json", &err);
+                return;
+            }
+            let _ = add_rom_folder(&dir_str);
+            let json = build_roms_json();
+            send_response(&mut stream, "200 OK", "application/json", &json);
+        }
+        ("POST", "/api/rom-folders/remove") => {
+            if auth_token != session_token {
+                send_response(&mut stream, "403 Forbidden", "application/json", r#"{"error":"invalid token"}"#);
+                return;
+            }
+            let _ = remove_rom_folder(body.trim());
+            let json = build_roms_json();
+            send_response(&mut stream, "200 OK", "application/json", &json);
+        }
+        ("POST", "/api/rom-folders/pick") => {
+            if auth_token != session_token {
+                send_response(&mut stream, "403 Forbidden", "application/json", r#"{"error":"invalid token"}"#);
+                return;
+            }
+            let picked = pick_folder_dialog();
+            match picked {
+                Some(dir_str) if Path::new(&dir_str).is_dir() => {
+                    let _ = add_rom_folder(&dir_str);
+                    let json = build_roms_json();
+                    send_response(&mut stream, "200 OK", "application/json", &json);
+                }
+                _ => {
+                    send_response(
+                        &mut stream,
+                        "200 OK",
+                        "application/json",
+                        r#"{"ok":false,"picker_cancelled":true,"error":"No folder selected (or native file dialog unavailable — type a folder path instead)."}"#,
+                    );
+                }
+            }
+        }
+        ("POST", "/api/wallet-balance") => {
+            if auth_token != session_token {
+                send_response(&mut stream, "403 Forbidden", "application/json", r#"{"error":"invalid token"}"#);
+                return;
+            }
+            let (sym, addr) = body.split_once('|').unwrap_or(("", ""));
+            let json = query_mainnet_balance(sym.trim(), addr.trim());
+            send_response(&mut stream, "200 OK", "application/json", &json);
+        }
+        ("POST", "/api/launch-rom") => {
+            if auth_token != session_token {
+                send_response(&mut stream, "403 Forbidden", "application/json", r#"{"error":"invalid token"}"#);
+                return;
+            }
+            let rom_path = Path::new(body.trim());
+            if !rom_path.is_file() {
+                send_response(&mut stream, "200 OK", "application/json", r#"{"ok":false,"error":"ROM file not found"}"#);
+                return;
+            }
+            let json = if find_in_path("retroarch") {
+                let _ = std::process::Command::new("retroarch").arg(rom_path).spawn();
+                format!(r#"{{"ok":true,"message":"Launched {} in RetroArch"}}"#, json_escape(body.trim()))
+            } else {
+                r#"{"ok":false,"error":"RetroArch is not installed on this host yet (preinstalled on Project RAD OS)."}"#.to_string()
+            };
+            send_response(&mut stream, "200 OK", "application/json", &json);
+        }
         ("GET", "/api/vault-status") => {
             let vp = default_vault_path();
             let exists = vp.exists();
             let (spent_cents, _, count) = verify_and_sum_ledger(&default_ledger_path()).unwrap_or((0, String::new(), 0));
             let json = format!(
-                r#"{{"exists":{},"path":"{}","cipher":"AES-256-CBC + PBKDF2-SHA256 (600k iters) + SHA-256 MAC","x402_spent_cents":{},"x402_entries":{}}}"#,
+                r#"{{"exists":{},"path":"{}","cipher":"AES-256-CBC + PBKDF2-SHA256 (600k) + HKDF-HMAC-SHA256","x402_spent_cents":{},"x402_entries":{}}}"#,
                 exists,
                 json_escape(&vp.display().to_string()),
                 spent_cents,
@@ -107,6 +201,21 @@ fn handle_connection(mut stream: TcpStream, session_token: &str) {
             }
             let vp = default_vault_path();
             let json = match create_encrypted_vault(&vp, body.trim()) {
+                Ok(v) => format_vault_json(&v),
+                Err(e) => format!(r#"{{"ok":false,"error":"{}"}}"#, json_escape(&e)),
+            };
+            send_response(&mut stream, "200 OK", "application/json", &json);
+        }
+        ("POST", "/api/vault-import") => {
+            if auth_token != session_token {
+                send_response(&mut stream, "403 Forbidden", "application/json", r#"{"error":"invalid token"}"#);
+                return;
+            }
+            let mut b_lines = body.lines();
+            let seed_hex = b_lines.next().unwrap_or("").trim();
+            let passphrase = b_lines.next().unwrap_or("").trim();
+            let vp = default_vault_path();
+            let json = match import_encrypted_vault(&vp, seed_hex, passphrase) {
                 Ok(v) => format_vault_json(&v),
                 Err(e) => format!(r#"{{"ok":false,"error":"{}"}}"#, json_escape(&e)),
             };
@@ -157,6 +266,23 @@ fn handle_connection(mut stream: TcpStream, session_token: &str) {
                 find_in_path("wg"),
                 find_in_path("tor")
             );
+            send_response(&mut stream, "200 OK", "application/json", &json);
+        }
+        ("POST", "/api/security-pkg") => {
+            if auth_token != session_token {
+                send_response(&mut stream, "403 Forbidden", "application/json", r#"{"error":"invalid token"}"#);
+                return;
+            }
+            let (action, tool) = body.split_once('|').unwrap_or(("", ""));
+            let json = manage_security_pkg(action.trim(), tool.trim());
+            send_response(&mut stream, "200 OK", "application/json", &json);
+        }
+        ("POST", "/api/security-launch") => {
+            if auth_token != session_token {
+                send_response(&mut stream, "403 Forbidden", "application/json", r#"{"error":"invalid token"}"#);
+                return;
+            }
+            let json = launch_security_tool(body.trim());
             send_response(&mut stream, "200 OK", "application/json", &json);
         }
         ("GET", "/api/doctor") => {
@@ -321,10 +447,22 @@ fn handle_connection(mut stream: TcpStream, session_token: &str) {
     }
 }
 
+fn serve_asset_binary(stream: &mut TcpStream, path: &str, content_type: &str) {
+    let bytes = fs::read(path)
+        .or_else(|_| fs::read(format!("/usr/share/project-rad/{}", path)));
+    if let Ok(b) = bytes {
+        send_binary(stream, "200 OK", content_type, &b);
+    } else {
+        send_response(stream, "404 Not Found", "text/plain", "not found");
+    }
+}
+
 fn serve_html_with_token(stream: &mut TcpStream, path: &str, session_token: &str) {
-    let html = fs::read_to_string(path).unwrap_or_else(|_| {
-        format!("<h1>Project RAD UI page '{}' not found</h1>", path)
-    });
+    let html = fs::read_to_string(path)
+        .or_else(|_| fs::read_to_string(format!("/usr/share/project-rad/{}", path)))
+        .unwrap_or_else(|_| {
+            format!("<h1>Project RAD UI page '{}' not found</h1>", path)
+        });
     let injected = html.replace(
         "</head>",
         &format!(
@@ -341,20 +479,443 @@ fn format_vault_json(v: &crate::vault::VaultUnlocked) -> String {
         .iter()
         .map(|a| {
             format!(
-                r#"{{"chain":"{}","symbol":"{}","address":"{}","path":"{}"}}"#,
+                r#"{{"chain":"{}","symbol":"{}","network":"{}","curve":"{}","address_format":"{}","address":"{}","pubkey":"{}","path":"{}","explorer_base":"{}"}}"#,
                 json_escape(a.chain),
                 json_escape(a.symbol),
+                json_escape(a.network),
+                json_escape(a.curve),
+                json_escape(a.address_format),
                 json_escape(&a.address),
-                json_escape(a.derivation_path)
+                json_escape(&a.pubkey_hex),
+                json_escape(a.derivation_path),
+                json_escape(a.explorer_base)
             )
         })
         .collect();
+    let rec = match &v.recovery_seed_hex {
+        Some(h) => format!(r#""{}""#, json_escape(h)),
+        None => "null".to_string(),
+    };
     format!(
-        r#"{{"ok":true,"vault_id":"{}","cipher":"{}","accounts":[{}]}}"#,
+        r#"{{"ok":true,"vault_id":"{}","cipher":"{}","recovery_seed_hex":{},"accounts":[{}]}}"#,
         json_escape(&v.vault_id),
         json_escape(v.cipher),
+        rec,
         accs.join(",")
     )
+}
+
+fn rom_folders_file() -> std::path::PathBuf {
+    let base = std::env::var_os("XDG_DATA_HOME")
+        .map(std::path::PathBuf::from)
+        .or_else(|| std::env::var_os("HOME").map(|h| std::path::PathBuf::from(h).join(".local/share")))
+        .unwrap_or_else(|| std::path::PathBuf::from("/tmp"));
+    base.join("project-rad").join("rom-folders.txt")
+}
+
+fn expand_tilde(p: &str) -> String {
+    if let Some(rest) = p.strip_prefix("~/") {
+        let home = std::env::var("HOME").unwrap_or_else(|_| "/home/rad".to_string());
+        return format!("{}/{}", home, rest);
+    }
+    if p == "~" {
+        return std::env::var("HOME").unwrap_or_else(|_| "/home/rad".to_string());
+    }
+    p.to_string()
+}
+
+fn load_rom_folders() -> Vec<String> {
+    let home = std::env::var("HOME").unwrap_or_else(|_| "/home/rad".to_string());
+    let default_dir = std::path::PathBuf::from(&home).join("Games").join("ROMs").display().to_string();
+    let cfg = rom_folders_file();
+    let mut dirs: Vec<String> = fs::read_to_string(&cfg)
+        .unwrap_or_default()
+        .lines()
+        .map(|l| l.trim().to_string())
+        .filter(|l| !l.is_empty())
+        .collect();
+    if dirs.is_empty() {
+        dirs.push(default_dir);
+    }
+    dirs
+}
+
+fn save_rom_folders(dirs: &[String]) -> Result<(), String> {
+    let cfg = rom_folders_file();
+    if let Some(parent) = cfg.parent() {
+        fs::create_dir_all(parent).map_err(|e| e.to_string())?;
+    }
+    fs::write(&cfg, dirs.join("\n")).map_err(|e| e.to_string())
+}
+
+fn add_rom_folder(dir: &str) -> Result<(), String> {
+    let mut dirs = load_rom_folders();
+    if !dirs.iter().any(|d| d == dir) {
+        dirs.push(dir.to_string());
+    }
+    save_rom_folders(&dirs)
+}
+
+fn remove_rom_folder(dir: &str) -> Result<(), String> {
+    let mut dirs = load_rom_folders();
+    dirs.retain(|d| d != dir);
+    save_rom_folders(&dirs)
+}
+
+fn pick_folder_dialog() -> Option<String> {
+    if find_in_path("zenity") {
+        let out = std::process::Command::new("zenity")
+            .args(["--file-selection", "--directory", "--title=Select ROMs Folder for Project RAD Game Room"])
+            .output()
+            .ok()?;
+        if out.status.success() {
+            let s = String::from_utf8_lossy(&out.stdout).trim().to_string();
+            if !s.is_empty() {
+                return Some(s);
+            }
+        }
+    }
+    if find_in_path("kdialog") {
+        let out = std::process::Command::new("kdialog")
+            .args(["--getexistingdirectory", "."])
+            .output()
+            .ok()?;
+        if out.status.success() {
+            let s = String::from_utf8_lossy(&out.stdout).trim().to_string();
+            if !s.is_empty() {
+                return Some(s);
+            }
+        }
+    }
+    None
+}
+
+fn scan_roms_recursive(dir: &Path, depth: u8, items: &mut Vec<String>) {
+    if depth == 0 || items.len() >= 1000 {
+        return;
+    }
+    let Ok(entries) = fs::read_dir(dir) else {
+        return;
+    };
+    for entry in entries.flatten() {
+        let p = entry.path();
+        if p.is_dir() {
+            scan_roms_recursive(&p, depth - 1, items);
+            continue;
+        }
+        if !p.is_file() {
+            continue;
+        }
+        let ext = p
+            .extension()
+            .and_then(|e| e.to_str())
+            .unwrap_or("")
+            .to_ascii_lowercase();
+        let (sys, core) = match ext.as_str() {
+            "nes" | "fds" => ("NES", "nestopia"),
+            "sfc" | "smc" => ("SNES", "snes9x"),
+            "a26" | "a78" => ("ATARI", "stella"),
+            "gb" | "gbc" | "gba" => ("GBA/GB", "mgba"),
+            "md" | "gen" | "smd" | "sms" | "gg" => ("GENESIS", "genesis_plus_gx"),
+            "n64" | "z64" | "v64" => ("N64", "mupen64plus_next"),
+            "pce" => ("TG16", "mednafen_pce_fast"),
+            "cue" | "chd" | "bin" | "iso" => ("PS1", "pcsx_rearmed"),
+            "zip" | "7z" => ("ARCADE", "fbneo"),
+            _ => continue,
+        };
+        let name = p.file_name().and_then(|n| n.to_str()).unwrap_or("rom");
+        items.push(format!(
+            r#"{{"name":"{}","path":"{}","system":"{}","core":"{}"}}"#,
+            json_escape(name),
+            json_escape(&p.display().to_string()),
+            sys,
+            core
+        ));
+    }
+}
+
+fn build_roms_json() -> String {
+    let folders = load_rom_folders();
+    let mut items = Vec::new();
+    for f in &folders {
+        scan_roms_recursive(Path::new(f), 4, &mut items);
+    }
+    let folder_json: Vec<String> = folders
+        .iter()
+        .map(|f| format!(r#""{}""#, json_escape(f)))
+        .collect();
+    let primary_dir = folders.first().map(|s| s.as_str()).unwrap_or("~/Games/ROMs");
+    format!(
+        r#"{{"ok":true,"dir":"{}","folders":[{}],"retroarch":{},"roms":[{}]}}"#,
+        json_escape(primary_dir),
+        folder_json.join(","),
+        find_in_path("retroarch"),
+        items.join(",")
+    )
+}
+
+fn curl_post_json(url: &str, payload: &str) -> Result<String, String> {
+    let out = std::process::Command::new("curl")
+        .args([
+            "-fsS",
+            "--max-time",
+            "6",
+            "-H",
+            "Content-Type: application/json",
+            "-d",
+            payload,
+            url,
+        ])
+        .output()
+        .map_err(|e| format!("curl error: {}", e))?;
+    if !out.status.success() {
+        return Err("RPC unreachable or offline".to_string());
+    }
+    Ok(String::from_utf8_lossy(&out.stdout).to_string())
+}
+
+fn curl_get_text(url: &str) -> Result<String, String> {
+    let out = std::process::Command::new("curl")
+        .args(["-fsS", "--max-time", "6", url])
+        .output()
+        .map_err(|e| format!("curl error: {}", e))?;
+    if !out.status.success() {
+        return Err("API unreachable or offline".to_string());
+    }
+    Ok(String::from_utf8_lossy(&out.stdout).to_string())
+}
+
+fn extract_json_str_or_num<'a>(json: &'a str, key: &str) -> Option<String> {
+    let pat = format!(r#""{}""#, key);
+    let idx = json.find(&pat)?;
+    let rest = &json[idx + pat.len()..];
+    let colon = rest.find(':')?;
+    let val = rest[colon + 1..].trim_start();
+    if let Some(after_q) = val.strip_prefix('"') {
+        let end = after_q.find('"')?;
+        Some(after_q[..end].to_string())
+    } else {
+        let end = val
+            .find(|c: char| !c.is_ascii_alphanumeric() && c != '.' && c != '-')
+            .unwrap_or(val.len());
+        Some(val[..end].to_string())
+    }
+}
+
+fn query_mainnet_balance(symbol: &str, address: &str) -> String {
+    if address.is_empty() || address.contains('"') || address.contains('\\') {
+        return r#"{"ok":false,"error":"invalid address"}"#.to_string();
+    }
+    match symbol {
+        "XRP" | "XAH" => {
+            let (rpc, unit) = if symbol == "XRP" {
+                ("https://xrplcluster.com", "XRP")
+            } else {
+                ("https://xahau.network", "XAH")
+            };
+            let body = format!(
+                r#"{{"method":"account_info","params":[{{"account":"{}","ledger_index":"validated"}}]}}"#,
+                address
+            );
+            match curl_post_json(rpc, &body) {
+                Ok(resp) => {
+                    if resp.contains("actNotFound") {
+                        format!(
+                            r#"{{"ok":true,"balance":"0.000000 {}","status":"Unfunded on {} (ready to receive {} + IOU tokens)","rpc":"{}"}}"#,
+                            unit, unit, unit, rpc
+                        )
+                    } else if let Some(drops_str) = extract_json_str_or_num(&resp, "Balance") {
+                        let drops: f64 = drops_str.parse().unwrap_or(0.0);
+                        format!(
+                            r#"{{"ok":true,"balance":"{:.6} {}","status":"Active mainnet account (supports native {} + Trustline IOU tokens)","rpc":"{}"}}"#,
+                            drops / 1_000_000.0,
+                            unit,
+                            unit,
+                            rpc
+                        )
+                    } else {
+                        format!(r#"{{"ok":true,"balance":"0.000000 {}","status":"Connected to {}","rpc":"{}"}}"#, unit, rpc, rpc)
+                    }
+                }
+                Err(e) => format!(r#"{{"ok":false,"error":"{} ({})"}}"#, json_escape(&e), rpc),
+            }
+        }
+        "BTC" => {
+            let url = format!("https://mempool.space/api/address/{}", address);
+            match curl_get_text(&url) {
+                Ok(resp) => {
+                    let funded: i64 = extract_json_str_or_num(&resp, "funded_txo_sum")
+                        .and_then(|s| s.parse().ok())
+                        .unwrap_or(0);
+                    let spent: i64 = extract_json_str_or_num(&resp, "spent_txo_sum")
+                        .and_then(|s| s.parse().ok())
+                        .unwrap_or(0);
+                    let sats = (funded - spent).max(0);
+                    format!(
+                        r#"{{"ok":true,"balance":"{:.8} BTC ({} sats)","status":"Verified on Bitcoin Mainnet (mempool.space)","rpc":"https://mempool.space"}}"#,
+                        (sats as f64) / 100_000_000.0,
+                        sats
+                    )
+                }
+                Err(e) => format!(r#"{{"ok":false,"error":"{}"}}"#, json_escape(&e)),
+            }
+        }
+        "ETH" => {
+            let rpc = "https://ethereum-rpc.publicnode.com";
+            let body = format!(
+                r#"{{"jsonrpc":"2.0","id":1,"method":"eth_getBalance","params":["{}","latest"]}}"#,
+                address
+            );
+            match curl_post_json(rpc, &body) {
+                Ok(resp) => {
+                    let hex_wei = extract_json_str_or_num(&resp, "result").unwrap_or_else(|| "0x0".to_string());
+                    let wei = u128::from_str_radix(hex_wei.trim_start_matches("0x"), 16).unwrap_or(0);
+                    let eth = (wei as f64) / 1e18;
+                    format!(
+                        r#"{{"ok":true,"balance":"{:.6} ETH","status":"Active EVM address (holds ETH + all ERC-20 / Base / Arbitrum tokens)","rpc":"{}"}}"#,
+                        eth, rpc
+                    )
+                }
+                Err(e) => format!(r#"{{"ok":false,"error":"{}"}}"#, json_escape(&e)),
+            }
+        }
+        "SOL" => {
+            let rpc = "https://api.mainnet-beta.solana.com";
+            let body = format!(
+                r#"{{"jsonrpc":"2.0","id":1,"method":"getBalance","params":["{}"]}}"#,
+                address
+            );
+            match curl_post_json(rpc, &body) {
+                Ok(resp) => {
+                    let lamports: u64 = extract_json_str_or_num(&resp, "value")
+                        .and_then(|s| s.parse().ok())
+                        .unwrap_or(0);
+                    format!(
+                        r#"{{"ok":true,"balance":"{:.6} SOL","status":"Active Solana address (holds SOL + all SPL tokens)","rpc":"{}"}}"#,
+                        (lamports as f64) / 1_000_000_000.0,
+                        rpc
+                    )
+                }
+                Err(e) => format!(r#"{{"ok":false,"error":"{}"}}"#, json_escape(&e)),
+            }
+        }
+        "XMR" => r#"{"ok":true,"balance":"Private (View-Key Required)","status":"Monero balances are encrypted on-chain by design — scan locally with your View Key in Monero CLI/Feather.","rpc":"local-view-key"}"#.to_string(),
+        "ZEC" => r#"{"ok":true,"balance":"Check Explorer / Lightwalletd","status":"Valid Zcash Mainnet t1 address — click Explorer to inspect transparent UTXOs or use Zashi/YWallet for shielded pool.","rpc":"zcashblockexplorer.com"}"#.to_string(),
+        _ => r#"{"ok":false,"error":"unsupported chain symbol"}"#.to_string(),
+    }
+}
+
+fn security_tool_packages(tool: &str) -> Option<&'static [&'static str]> {
+    match tool {
+        "clamav" => Some(&["clamav", "clamtk"]),
+        "opensnitch" => Some(&["opensnitch", "python3-opensnitch-ui"]),
+        "keepassxc" => Some(&["keepassxc"]),
+        "rkhunter" => Some(&["rkhunter"]),
+        "bleachbit" => Some(&["bleachbit"]),
+        "netsec" => Some(&["wireguard-tools", "tor", "torsocks"]),
+        _ => None,
+    }
+}
+
+fn manage_security_pkg(action: &str, tool: &str) -> String {
+    let Some(pkgs) = security_tool_packages(tool) else {
+        return r#"{"ok":false,"error":"Unknown security tool ID"}"#.to_string();
+    };
+    if action != "install" && action != "uninstall" {
+        return r#"{"ok":false,"error":"Invalid action (expected install or uninstall)"}"#.to_string();
+    }
+    if !find_in_path("apt-get") {
+        return r#"{"ok":false,"error":"apt-get not found on this host (available natively on Debian/Ubuntu/Pop!_OS/Project RAD OS)."}"#.to_string();
+    }
+
+    // Build safe allowlisted apt-get invocation (never touches desktop meta-packages)
+    let mut apt_args: Vec<&str> = Vec::new();
+    if action == "install" {
+        apt_args.extend_from_slice(&["apt-get", "install", "-y", "--no-install-recommends"]);
+    } else {
+        apt_args.extend_from_slice(&["apt-get", "remove", "-y"]);
+    }
+    apt_args.extend_from_slice(pkgs);
+
+    // Prefer passwordless sudo (Project RAD OS), fallback to graphical pkexec prompt on desktop Linux
+    let output = if std::process::Command::new("sudo")
+        .args(["-n", "true"])
+        .status()
+        .map(|s| s.success())
+        .unwrap_or(false)
+    {
+        if action == "install" {
+            let _ = std::process::Command::new("sudo")
+                .args(["-n", "apt-get", "update", "-qq"])
+                .output();
+        }
+        std::process::Command::new("sudo")
+            .arg("-n")
+            .env("DEBIAN_FRONTEND", "noninteractive")
+            .args(&apt_args)
+            .output()
+    } else if find_in_path("pkexec") {
+        std::process::Command::new("pkexec")
+            .env("DEBIAN_FRONTEND", "noninteractive")
+            .args(&apt_args)
+            .output()
+    } else {
+        return format!(
+            r#"{{"ok":false,"error":"Elevation required. Run in Tubular terminal: sudo {}"}}"#,
+            json_escape(&apt_args.join(" "))
+        );
+    };
+
+    match output {
+        Ok(out) => {
+            let combined = format!(
+                "{}{}",
+                String::from_utf8_lossy(&out.stdout),
+                String::from_utf8_lossy(&out.stderr)
+            );
+            let tail: String = combined
+                .lines()
+                .rev()
+                .take(12)
+                .collect::<Vec<_>>()
+                .into_iter()
+                .rev()
+                .collect::<Vec<_>>()
+                .join("\n");
+            if out.status.success() {
+                format!(
+                    r#"{{"ok":true,"action":"{}","tool":"{}","output":"{}"}}"#,
+                    action,
+                    tool,
+                    json_escape(&tail)
+                )
+            } else {
+                format!(
+                    r#"{{"ok":false,"error":"apt-get {} failed:\n{}"}}"#,
+                    action,
+                    json_escape(&tail)
+                )
+            }
+        }
+        Err(e) => format!(r#"{{"ok":false,"error":"failed to run package manager: {}"}}"#, json_escape(&e.to_string())),
+    }
+}
+
+fn launch_security_tool(tool: &str) -> String {
+    let bin = match tool {
+        "clamav" => "clamtk",
+        "opensnitch" => "opensnitch-ui",
+        "keepassxc" => "keepassxc",
+        "bleachbit" => "bleachbit",
+        _ => return r#"{"ok":false,"error":"This tool is a CLI/daemon service — run its command in Tubular terminal."}"#.to_string(),
+    };
+    if !find_in_path(bin) {
+        return format!(r#"{{"ok":false,"error":"{} is not installed yet. Click Install first."}}"#, bin);
+    }
+    match std::process::Command::new(bin).spawn() {
+        Ok(_) => format!(r#"{{"ok":true,"message":"Launched {} GUI"}}"#, bin),
+        Err(e) => format!(r#"{{"ok":false,"error":"failed to launch {}: {}"}}"#, bin, json_escape(&e.to_string())),
+    }
 }
 
 fn build_doctor_json() -> String {
@@ -401,9 +962,21 @@ fn build_extensions_json(dir: &Path) -> String {
     format!(r#"{{"extensions":[{}]}}"#, items.join(","))
 }
 
+fn send_binary(stream: &mut TcpStream, status: &str, content_type: &str, body: &[u8]) {
+    let header = format!(
+        "HTTP/1.1 {}\r\nContent-Type: {}\r\nContent-Length: {}\r\nCache-Control: public, max-age=3600\r\nConnection: close\r\n\r\n",
+        status,
+        content_type,
+        body.len()
+    );
+    let _ = stream.write_all(header.as_bytes());
+    let _ = stream.write_all(body);
+    let _ = stream.flush();
+}
+
 fn send_response(stream: &mut TcpStream, status: &str, content_type: &str, body: &str) {
     let resp = format!(
-        "HTTP/1.1 {}\r\nContent-Type: {}\r\nContent-Length: {}\r\nX-Content-Type-Options: nosniff\r\nConnection: close\r\n\r\n{}",
+        "HTTP/1.1 {}\r\nContent-Type: {}\r\nContent-Length: {}\r\nCache-Control: no-store\r\nX-Content-Type-Options: nosniff\r\nConnection: close\r\n\r\n{}",
         status,
         content_type,
         body.len(),

@@ -19,11 +19,11 @@ jobs:
           - os: ubuntu-latest
             target_name: linux-x86_64
             bin_name: rad-flasher
-            asset_name: rad-flasher-linux-x86_64
+            asset_name: usb-radizer-linux-x86_64
           - os: windows-latest
             target_name: windows-x86_64
             bin_name: rad-flasher.exe
-            asset_name: rad-flasher-windows-x86_64.exe
+            asset_name: usb-radizer-windows-x86_64.exe
     runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v4

@@ -101,6 +101,13 @@ echo "deb [signed-by=/usr/share/keyrings/brave-browser-archive-keyring.gpg] http
   > "${ROOTFS_DIR}/etc/apt/sources.list.d/brave-browser-release.list"
 DEBIAN_FRONTEND=noninteractive chroot "$ROOTFS_DIR" apt-get update
 DEBIAN_FRONTEND=noninteractive chroot "$ROOTFS_DIR" apt-get install -y --no-install-recommends brave-browser
+# Make Brave Browser the OS-wide default browser
+chroot "$ROOTFS_DIR" update-alternatives --set x-www-browser /usr/bin/brave-browser-stable 2>/dev/null || true
+
+# Install RetroArch & open-source libretro cores for Game Room (optional cores won't fail build)
+DEBIAN_FRONTEND=noninteractive chroot "$ROOTFS_DIR" apt-get install -y --no-install-recommends retroarch || true
+DEBIAN_FRONTEND=noninteractive chroot "$ROOTFS_DIR" apt-get install -y --no-install-recommends \
+  libretro-nestopia libretro-snes9x libretro-mgba libretro-genesisplusgx libretro-mupen64plus-next || true
 
 echo "[3/6] Installing Project RAD runtime, Wallet & Security GUIs, Brave policy, Wallpaper & user 'rad'..."
 mkdir -p \
@@ -123,7 +130,10 @@ ln -sf /usr/bin/rad-run "${ROOTFS_DIR}/usr/bin/rad"
 cp "${ROOT_DIR}/target/release/rad-sign" "${ROOTFS_DIR}/usr/bin/rad-sign"
 cp "${ROOT_DIR}/ui/index.html" "${ROOTFS_DIR}/usr/share/project-rad/ui/index.html"
 cp "${ROOT_DIR}/ui/wallet.html" "${ROOTFS_DIR}/usr/share/project-rad/ui/wallet.html"
+cp "${ROOT_DIR}/ui/wallet-atm-bg.jpg" "${ROOTFS_DIR}/usr/share/project-rad/ui/wallet-atm-bg.jpg"
 cp "${ROOT_DIR}/ui/security.html" "${ROOTFS_DIR}/usr/share/project-rad/ui/security.html"
+cp "${ROOT_DIR}/ui/gameroom.html" "${ROOTFS_DIR}/usr/share/project-rad/ui/gameroom.html"
+cp "${ROOT_DIR}/ui/gameroom-bg.jpg" "${ROOTFS_DIR}/usr/share/project-rad/ui/gameroom-bg.jpg"
 cp "${ROOT_DIR}/os-builder/configs/rad-brave-policy.json" "${ROOTFS_DIR}/etc/brave/policies/managed/rad-policy.json"
 cp "${KEY_DIR}/rad.pq.pub" "${ROOTFS_DIR}/etc/project-rad/keys/rad.pq.pub"
 [[ -f "${KEY_DIR}/rad.ed25519.pub" ]] && cp "${KEY_DIR}/rad.ed25519.pub" "${ROOTFS_DIR}/etc/project-rad/keys/rad.ed25519.pub"
@@ -143,9 +153,65 @@ cp "${ROOT_DIR}/os-builder/desktop-session/fuzzel.ini" "${ROOTFS_DIR}/etc/xdg/fu
 cp "${ROOT_DIR}/os-builder/desktop-session/foot.ini" "${ROOTFS_DIR}/etc/xdg/foot/foot.ini"
 cat > "${ROOTFS_DIR}/usr/bin/tubular" <<'EOF'
 #!/bin/sh
+export LANG=C.UTF-8
+export LC_ALL=C.UTF-8
 exec /usr/bin/foot --title="Tubular" -c /etc/xdg/foot/foot.ini "$@"
 EOF
 chmod +x "${ROOTFS_DIR}/usr/bin/tubular"
+
+# Clean desktop entries for the top-left RAD drop-down menu (and hide raw foot clutter)
+mkdir -p "${ROOTFS_DIR}/usr/share/applications"
+cat > "${ROOTFS_DIR}/usr/share/applications/rad-wallet.desktop" <<'EOF'
+[Desktop Entry]
+Name=RAD Vault (Multi-Chain Wallet)
+Comment=Encrypted Multi-Chain Crypto Wallet (BTC, ETH, SOL, XRP, USDC)
+Exec=brave-browser --app=http://127.0.0.1:7420/wallet
+Icon=security-high
+Type=Application
+Categories=Finance;Utility;
+EOF
+cat > "${ROOTFS_DIR}/usr/share/applications/rad-security.desktop" <<'EOF'
+[Desktop Entry]
+Name=RAD Security Suite
+Comment=Post-Quantum, Anti-Malware & Anti-AI Defense Center
+Exec=brave-browser --app=http://127.0.0.1:7420/security
+Icon=security-high
+Type=Application
+Categories=System;Security;
+EOF
+cat > "${ROOTFS_DIR}/usr/share/applications/rad-control.desktop" <<'EOF'
+[Desktop Entry]
+Name=RAD Control Center
+Comment=Universal Zero-Trust App Launcher & AI Copilot
+Exec=brave-browser --app=http://127.0.0.1:7420/
+Icon=preferences-system
+Type=Application
+Categories=System;
+EOF
+cat > "${ROOTFS_DIR}/usr/share/applications/rad-tubular.desktop" <<'EOF'
+[Desktop Entry]
+Name=Tubular Terminal
+Comment=Retro 80s Power Terminal
+Exec=tubular
+Icon=utilities-terminal
+Type=Application
+Categories=System;TerminalEmulator;
+EOF
+cat > "${ROOTFS_DIR}/usr/share/applications/rad-gameroom.desktop" <<'EOF'
+[Desktop Entry]
+Name=Game Room (Retro Arcade)
+Comment=Play retro ROMs from NES, SNES, GBA, Genesis, N64, PS1 & Arcade
+Exec=brave-browser --app=http://127.0.0.1:7420/gameroom
+Icon=applications-games
+Type=Application
+Categories=Game;Emulator;
+EOF
+for hide_app in foot.desktop foot-server.desktop footclient.desktop; do
+  if [[ -f "${ROOTFS_DIR}/usr/share/applications/${hide_app}" ]]; then
+    echo "NoDisplay=true" >> "${ROOTFS_DIR}/usr/share/applications/${hide_app}"
+  fi
+done
+echo "LANG=C.UTF-8" > "${ROOTFS_DIR}/etc/default/locale"
 cp "${ROOT_DIR}/os-builder/desktop-session/rad-wallpaper.svg" "${ROOTFS_DIR}/usr/share/project-rad/wallpaper.svg"
 chroot "$ROOTFS_DIR" /usr/bin/rsvg-convert -w 1920 -h 1080 /usr/share/project-rad/wallpaper.svg -o /usr/share/project-rad/wallpaper.png || true
 chmod +x "${ROOTFS_DIR}/etc/xdg/labwc/autostart"
@@ -167,6 +233,13 @@ EOF
 
 # Create non-root desktop user 'rad' (password: rad) with seat/video/sudo permissions
 chroot "$ROOTFS_DIR" useradd -m -s /bin/bash -G sudo,video,render,input,netdev rad
+mkdir -p "${ROOTFS_DIR}/home/rad/Games/ROMs" "${ROOTFS_DIR}/home/rad/.config"
+cat > "${ROOTFS_DIR}/home/rad/.config/mimeapps.list" <<'EOF'
+[Default Applications]
+text/html=brave-browser.desktop
+x-scheme-handler/http=brave-browser.desktop
+x-scheme-handler/https=brave-browser.desktop
+EOF
 echo "rad:rad" | chroot "$ROOTFS_DIR" chpasswd
 echo "root:rad" | chroot "$ROOTFS_DIR" chpasswd
 echo "rad ALL=(ALL) NOPASSWD: ALL" > "${ROOTFS_DIR}/etc/sudoers.d/rad"
@@ -181,6 +254,8 @@ ExecStart=-/sbin/agetty --autologin rad --noclear %I $TERM
 EOF
 
 cat > "${ROOTFS_DIR}/home/rad/.bash_profile" <<'EOF'
+export LANG=C.UTF-8
+export LC_ALL=C.UTF-8
 if [ "$(tty)" = "/dev/tty1" ]; then
   if grep -q "rad.mode=cli" /proc/cmdline 2>/dev/null; then
     /usr/bin/rad-run boot-splash --fast || true

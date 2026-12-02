@@ -31,6 +31,14 @@
         <action name="Execute" command="tubular -e sh -c 'sudo rkhunter --check --sk; read -p \"Press Enter...\" _'" />
       </item>
     </menu>
+    <menu id="games-menu" label="🕹️ Games">
+      <item label="🕹️ Game Room (Retro Multi-System Arcade)">
+        <action name="Execute" command="brave-browser --app=http://127.0.0.1:7420/gameroom" />
+      </item>
+      <item label="🎮 RetroArch Direct">
+        <action name="Execute" command="retroarch" />
+      </item>
+    </menu>
     <item label=">_ Tubular Terminal">
       <action name="Execute" command="tubular" />
     </item>

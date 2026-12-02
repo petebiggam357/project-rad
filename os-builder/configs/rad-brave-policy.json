@@ -3,6 +3,15 @@
   "HomepageIsNewTabPage": false,
   "RestoreOnStartup": 4,
   "RestoreOnStartupURLs": ["http://127.0.0.1:7420/"],
+  "BrowserThemeColor": "#140926",
+  "BookmarkBarEnabled": true,
+  "ManagedBookmarks": [
+    { "toplevel_name": "Project RAD" },
+    { "name": "🚀 Control Center", "url": "http://127.0.0.1:7420/" },
+    { "name": "💎 RAD Vault Wallet", "url": "http://127.0.0.1:7420/wallet" },
+    { "name": "🛡️ Security Suite", "url": "http://127.0.0.1:7420/security" },
+    { "name": "🕹️ Game Room", "url": "http://127.0.0.1:7420/gameroom" }
+  ],
   "BraveRewardsDisabled": true,
   "BraveNewsDisabled": true,
   "BraveVPNDisabled": true,

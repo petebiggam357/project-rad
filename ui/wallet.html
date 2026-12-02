@@ -3,15 +3,16 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>RAD Vault — Multi-Chain Encrypted Wallet</title>
+  <title>RAD Vault ATM — Production Multi-Chain Encrypted Wallet</title>
   <style>
     :root {
       --bg: #050811;
-      --glass: rgba(13, 20, 38, 0.78);
-      --border: rgba(56, 189, 248, 0.28);
+      --glass: rgba(10, 16, 32, 0.86);
+      --border: rgba(56, 189, 248, 0.30);
       --text: #f8fafc;
       --muted: #94a3b8;
       --cyan: #22d3ee;
+      --magenta: #f472b6;
       --purple: #e879f9;
       --emerald: #34d399;
       --amber: #fbbf24;
@@ -21,120 +22,498 @@
     body {
       font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
       background:
-        radial-gradient(850px 450px at 12% 0%, rgba(34, 211, 238, 0.18), transparent 60%),
-        radial-gradient(750px 450px at 88% 10%, rgba(232, 121, 249, 0.16), transparent 60%),
-        var(--bg);
+        radial-gradient(900px 450px at 15% 0%, rgba(34, 211, 238, 0.16), transparent 60%),
+        radial-gradient(800px 450px at 85% 10%, rgba(232, 121, 249, 0.15), transparent 60%),
+        #050811;
       color: var(--text);
       min-height: 100vh;
-      padding: 20px 20px 64px;
+      padding: 16px 18px 56px;
     }
     .topbar {
-      max-width: 1060px; margin: 0 auto 20px;
+      max-width: 1120px; margin: 0 auto 16px;
       display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 12px;
-      padding: 14px 20px; border-radius: 16px;
+      padding: 12px 18px; border-radius: 16px;
       background: var(--glass); border: 1px solid var(--border); backdrop-filter: blur(18px);
     }
-    .brand { display: flex; align-items: center; gap: 10px; font-weight: 800; font-size: 18px; }
-    .nav { display: flex; gap: 8px; }
-    .nav a {
-      text-decoration: none; color: #cbd5e1; font-size: 12.5px; font-weight: 700;
-      padding: 7px 13px; border-radius: 999px; background: rgba(15, 23, 42, 0.85);
-      border: 1px solid rgba(148, 163, 184, 0.22);
-    }
-    .nav a.active, .nav a:hover { border-color: var(--cyan); color: var(--cyan); }
-    .wrap { max-width: 1060px; margin: 0 auto; display: grid; gap: 18px; }
-    .card {
-      background: var(--glass); border: 1px solid var(--border);
-      border-radius: 18px; padding: 22px; backdrop-filter: blur(18px);
-      display: grid; gap: 14px;
-    }
-    .head { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 10px; }
-    .title { font-size: 16px; font-weight: 800; }
-    .sub { font-size: 12.5px; color: var(--muted); }
+    .brand { display: flex; align-items: center; gap: 10px; font-weight: 800; font-size: 17px; }
     .pill {
       font-size: 11px; font-weight: 700; padding: 4px 10px; border-radius: 999px;
       background: rgba(52, 211, 153, 0.14); color: var(--emerald);
       border: 1px solid rgba(52, 211, 153, 0.35);
     }
     .pill.pq { background: rgba(232, 121, 249, 0.14); color: var(--purple); border-color: rgba(232, 121, 249, 0.35); }
-    .row { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
-    input {
-      flex: 1; min-width: 240px;
-      background: #030712; color: var(--text);
-      border: 1px solid rgba(148, 163, 184, 0.28);
-      border-radius: 10px; padding: 11px 14px; font-size: 13.5px;
+    .pill.cyan { background: rgba(34, 211, 238, 0.14); color: var(--cyan); border-color: rgba(34, 211, 238, 0.35); }
+    .nav { display: flex; gap: 8px; flex-wrap: wrap; }
+    .nav a {
+      text-decoration: none; color: #cbd5e1; font-size: 12.5px; font-weight: 700;
+      padding: 7px 13px; border-radius: 999px; background: rgba(15, 23, 42, 0.85);
+      border: 1px solid rgba(148, 163, 184, 0.22);
     }
-    input:focus { outline: none; border-color: var(--cyan); }
+    .nav a.active, .nav a:hover { border-color: var(--cyan); color: var(--cyan); }
+
+    /* Interactive 1024x571 Pixel-Art Crypto ATM Stage */
+    .atm-wrap {
+      max-width: 1120px;
+      margin: 0 auto 18px;
+      border-radius: 20px;
+      overflow: hidden;
+      border: 2px solid rgba(34, 211, 238, 0.42);
+      box-shadow: 0 24px 70px rgba(0, 0, 0, 0.78), 0 0 42px rgba(34, 211, 238, 0.18);
+      background: #090c16;
+    }
+    .atm-stage {
+      position: relative;
+      width: 100%;
+      aspect-ratio: 1024 / 571;
+      background-image: url('/wallet-atm-bg.jpg');
+      background-size: 100% 100%;
+      background-repeat: no-repeat;
+      user-select: none;
+    }
+
+    /* Interactive ATM Hardware Buttons */
+    .atm-btn {
+      position: absolute;
+      background: transparent;
+      border: 2px solid transparent;
+      border-radius: 8px;
+      cursor: pointer;
+      transition: border-color 0.14s ease, box-shadow 0.14s ease, background 0.14s ease, transform 0.08s ease;
+      padding: 0;
+      z-index: 10;
+    }
+    .atm-btn:hover {
+      border-color: rgba(34, 211, 238, 0.85);
+      background: rgba(34, 211, 238, 0.10);
+      box-shadow: 0 0 18px rgba(34, 211, 238, 0.45), inset 0 0 12px rgba(34, 211, 238, 0.22);
+    }
+    .atm-btn:active { transform: scale(0.985); }
+    .atm-btn.selected {
+      border-color: #22d3ee;
+      background: rgba(34, 211, 238, 0.16);
+      box-shadow: 0 0 22px rgba(34, 211, 238, 0.65), inset 0 0 14px rgba(34, 211, 238, 0.28);
+    }
+    .atm-btn.cancel:hover {
+      border-color: rgba(251, 113, 133, 0.92);
+      background: rgba(251, 113, 133, 0.14);
+      box-shadow: 0 0 20px rgba(251, 113, 133, 0.55);
+    }
+    .atm-slot {
+      position: absolute;
+      background: transparent;
+      border: 2px dashed transparent;
+      border-radius: 6px;
+      cursor: pointer;
+      z-index: 10;
+      transition: all 0.15s ease;
+    }
+    .atm-slot:hover {
+      border-color: rgba(52, 211, 153, 0.85);
+      background: rgba(52, 211, 153, 0.10);
+      box-shadow: 0 0 16px rgba(52, 211, 153, 0.4);
+    }
+
+    /* Pixel-Aligned ATM Button Coordinates (measured from 1024x571 artwork) */
+    .btn-xrp    { left: 6.2%;  top: 18.4%; width: 20.5%; height: 11.6%; }
+    .btn-xah    { left: 6.2%;  top: 33.4%; width: 20.5%; height: 11.4%; }
+    .btn-btc    { left: 6.2%;  top: 46.6%; width: 20.5%; height: 12.8%; }
+    .btn-eth    { left: 6.2%;  top: 61.1%; width: 20.5%; height: 12.8%; }
+    .btn-sol    { left: 73.6%; top: 18.4%; width: 20.5%; height: 11.6%; }
+    .btn-xmr    { left: 73.6%; top: 33.4%; width: 20.5%; height: 11.4%; }
+    .btn-zec    { left: 73.6%; top: 46.6%; width: 20.5%; height: 12.8%; }
+    .btn-cancel { left: 73.6%; top: 61.1%; width: 20.5%; height: 12.8%; }
+    .slot-card    { left: 43.2%; top: 63.8%; width: 13.8%; height: 12.8%; }
+    .slot-receipt { left: 58.2%; top: 63.8%; width: 11.2%; height: 16.5%; }
+
+    /* Live Interactive CRT Display locked inside the ATM Bezel (x=351..687, y=109..349) */
+    .crt-screen {
+      position: absolute;
+      left: 34.4%;
+      top: 19.3%;
+      width: 32.4%;
+      height: 41.6%;
+      border-radius: 14px / 18px;
+      overflow: hidden;
+      z-index: 8;
+      display: flex;
+      flex-direction: column;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      color: #a5f3fc;
+      transition: background 0.18s ease;
+    }
+    .crt-screen.idle {
+      background: transparent;
+      justify-content: flex-end;
+      pointer-events: none;
+    }
+    .crt-screen.active {
+      background:
+        radial-gradient(ellipse at center, rgba(16, 42, 68, 0.96) 0%, rgba(7, 18, 34, 0.99) 100%);
+      box-shadow: inset 0 0 28px rgba(0, 0, 0, 0.85);
+      padding: 10px 12px;
+      justify-content: space-between;
+      pointer-events: auto;
+    }
+    .crt-screen::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      background: repeating-linear-gradient(
+        0deg,
+        rgba(0, 0, 0, 0.16) 0px,
+        rgba(0, 0, 0, 0.16) 1px,
+        transparent 1px,
+        transparent 3px
+      );
+      z-index: 20;
+    }
+    .crt-idle-footer {
+      text-align: center;
+      font-size: clamp(9px, 1.0vw, 11.5px);
+      font-weight: 700;
+      letter-spacing: 0.06em;
+      padding: 5px 8px;
+      background: rgba(5, 14, 28, 0.82);
+      color: #67e8f9;
+      border-top: 1px solid rgba(34, 211, 238, 0.3);
+    }
+    .crt-hdr {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      border-bottom: 1px solid rgba(34, 211, 238, 0.32);
+      padding-bottom: 5px;
+      margin-bottom: 6px;
+      font-size: clamp(10px, 1.15vw, 13px);
+      font-weight: 800;
+      color: #22d3ee;
+    }
+    .crt-body {
+      flex: 1;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      font-size: clamp(9.5px, 1.0vw, 11.5px);
+      line-height: 1.35;
+      scrollbar-width: thin;
+      scrollbar-color: rgba(34,211,238,0.4) transparent;
+    }
+    .crt-input {
+      width: 100%;
+      background: rgba(2, 8, 20, 0.92);
+      border: 1px solid rgba(34, 211, 238, 0.45);
+      border-radius: 5px;
+      color: #ecfeff;
+      padding: 5px 7px;
+      font-family: inherit;
+      font-size: clamp(9.5px, 1.0vw, 11.5px);
+    }
+    .crt-input:focus { outline: none; border-color: #67e8f9; box-shadow: 0 0 8px rgba(34,211,238,0.4); }
+    .crt-btn-row { display: flex; gap: 5px; flex-wrap: wrap; }
+    .crt-btn {
+      flex: 1;
+      min-width: 72px;
+      border: 1px solid rgba(34, 211, 238, 0.55);
+      background: rgba(34, 211, 238, 0.16);
+      color: #ecfeff;
+      border-radius: 5px;
+      padding: 5px 7px;
+      font-family: inherit;
+      font-size: clamp(9px, 0.95vw, 11px);
+      font-weight: 800;
+      cursor: pointer;
+      text-align: center;
+      text-decoration: none;
+    }
+    .crt-btn:hover { background: rgba(34, 211, 238, 0.34); }
+    .crt-btn.primary { background: #22d3ee; color: #04101f; border-color: #22d3ee; }
+    .crt-btn.gold { background: rgba(251, 191, 36, 0.22); border-color: #fbbf24; color: #fde68a; }
+    .crt-addr-box {
+      background: rgba(2, 8, 20, 0.92);
+      border: 1px solid rgba(52, 211, 153, 0.45);
+      border-radius: 5px;
+      padding: 5px 7px;
+      color: #6ee7b7;
+      word-break: break-all;
+      font-size: clamp(8.5px, 0.92vw, 10.5px);
+      user-select: text;
+    }
+    .crt-meta { color: #94a3b8; font-size: clamp(8.5px, 0.88vw, 10px); }
+    .crt-err { color: #fb7185; font-weight: 700; }
+    .crt-ok { color: #34d399; font-weight: 700; }
+
+    /* Below-ATM Full Production Inspector & Storage Drawer */
+    .drawer {
+      max-width: 1120px;
+      margin: 0 auto;
+      display: grid;
+      gap: 16px;
+    }
+    .card {
+      background: var(--glass);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      padding: 18px 22px;
+      backdrop-filter: blur(18px);
+      display: grid;
+      gap: 12px;
+    }
+    .head { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 10px; }
+    .title { font-size: 15.5px; font-weight: 800; }
+    .sub { font-size: 12.5px; color: var(--muted); }
+    .mono-box {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 12px;
+      background: #020617;
+      border: 1px solid rgba(56, 189, 248, 0.28);
+      border-radius: 10px;
+      padding: 11px 14px;
+      color: #7dd3fc;
+      word-break: break-all;
+      user-select: text;
+    }
+    .recovery-alert {
+      background: rgba(251, 191, 36, 0.12);
+      border: 1px solid rgba(251, 191, 36, 0.55);
+      border-radius: 12px;
+      padding: 14px 16px;
+      display: none;
+      gap: 8px;
+    }
+    .kv-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 10px;
+    }
+    .kv {
+      background: rgba(3, 7, 18, 0.72);
+      border: 1px solid rgba(148, 163, 184, 0.18);
+      border-radius: 10px;
+      padding: 10px 12px;
+    }
+    .kv label { display: block; font-size: 10.5px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.06em; margin-bottom: 3px; }
+    .kv span { font-size: 12.5px; font-weight: 700; color: #e2e8f0; word-break: break-all; }
     .btn {
-      border: none; border-radius: 10px; padding: 11px 16px;
-      font-weight: 800; font-size: 12.5px; cursor: pointer;
+      border: none; border-radius: 10px; padding: 9px 14px;
+      font-weight: 800; font-size: 12px; cursor: pointer;
       color: #050811; background: linear-gradient(135deg, var(--cyan), #60a5fa);
+      text-decoration: none; display: inline-flex; align-items: center; gap: 6px;
     }
     .btn.secondary { background: rgba(15, 23, 42, 0.9); color: #f8fafc; border: 1px solid rgba(148, 163, 184, 0.3); }
     .btn.gold { background: linear-gradient(135deg, var(--amber), #f97316); color: #050811; }
-    .chain-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(290px, 1fr)); gap: 14px; }
-    .chain-card {
-      background: rgba(3, 7, 18, 0.72); border: 1px solid rgba(148, 163, 184, 0.2);
-      border-radius: 14px; padding: 16px; display: grid; gap: 8px;
-    }
-    .chain-card:hover { border-color: var(--cyan); }
-    .addr {
-      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
-      font-size: 12px; color: #7dd3fc; background: #020617;
-      padding: 8px 10px; border-radius: 8px; word-break: break-all;
-      border: 1px solid rgba(56, 189, 248, 0.22);
-    }
-    .status-box {
+    .btn.danger { background: rgba(251, 113, 133, 0.18); color: #fda4af; border: 1px solid rgba(251, 113, 133, 0.45); }
+    .status-log {
       font-family: ui-monospace, monospace; font-size: 12px; color: #6ee7b7;
-      background: #030712; padding: 12px 14px; border-radius: 10px;
+      background: #030712; padding: 11px 14px; border-radius: 10px;
       border: 1px solid rgba(52, 211, 153, 0.28); white-space: pre-wrap;
     }
   </style>
 </head>
 <body>
   <header class="topbar">
-    <div class="brand">💎 RAD Vault <span class="pill pq">Multi-Chain • AES-256 + PBKDF2-600k</span></div>
+    <div class="brand">
+      💎 RAD Vault ATM
+      <span class="pill pq">AES-256 • PBKDF2-600k • HKDF-HMAC-SHA256</span>
+      <span class="pill cyan" id="lockPill">LOCKED</span>
+    </div>
     <nav class="nav">
       <a href="/">🚀 Control Center</a>
       <a href="/wallet" class="active">💎 RAD Vault</a>
       <a href="/security">🛡️ Security Suite</a>
+      <a href="/gameroom">🕹️ Game Room</a>
     </nav>
   </header>
 
-  <main class="wrap">
+  <section class="atm-wrap">
+    <div class="atm-stage" id="atmStage">
+      <!-- Left ATM Token Buttons -->
+      <button class="atm-btn btn-xrp" data-sym="XRP" title="Select $XRP — XRP Ledger Mainnet" onclick="selectToken('XRP')"></button>
+      <button class="atm-btn btn-xah" data-sym="XAH" title="Select $XAH — Xahau Network Mainnet" onclick="selectToken('XAH')"></button>
+      <button class="atm-btn btn-btc" data-sym="BTC" title="Select $BTC — Bitcoin Native SegWit" onclick="selectToken('BTC')"></button>
+      <button class="atm-btn btn-eth" data-sym="ETH" title="Select $ETH — Ethereum & EVM L2s" onclick="selectToken('ETH')"></button>
+
+      <!-- Right ATM Token Buttons + Cancel/Exit -->
+      <button class="atm-btn btn-sol" data-sym="SOL" title="Select $SOL — Solana Ed25519 Mainnet" onclick="selectToken('SOL')"></button>
+      <button class="atm-btn btn-xmr" data-sym="XMR" title="Select $XMR — Monero Privacy Mainnet" onclick="selectToken('XMR')"></button>
+      <button class="atm-btn btn-zec" data-sym="ZEC" title="Select $ZEC — Zcash Mainnet" onclick="selectToken('ZEC')"></button>
+      <button class="atm-btn cancel btn-cancel" title="CANCEL / EXIT — Lock Vault & Clear Screen" onclick="cancelExit()"></button>
+
+      <!-- Hardware Card Slot (Unlock / Import Seed) & Receipt Slot (Export Encrypted Backup) -->
+      <button class="atm-slot slot-card" title="INSERT CARD — Unlock or Import 256-Bit Vault Seed" onclick="openCardSlot()"></button>
+      <button class="atm-slot slot-receipt" title="RECEIPT — Export Encrypted .radbak Backup" onclick="exportBackup()"></button>
+
+      <!-- Live Interactive CRT Display -->
+      <div class="crt-screen idle" id="crtScreen">
+        <div class="crt-idle-footer" id="crtIdleStatus">SELECT ANY TOKEN BUTTON OR INSERT CARD</div>
+      </div>
+    </div>
+  </section>
+
+  <main class="drawer">
+    <!-- One-Time Recovery Seed Banner (shown ONLY on brand-new vault creation) -->
+    <section class="recovery-alert" id="recoveryAlert">
+      <div class="head">
+        <strong style="color:#fde68a;">⚠️ WRITE DOWN YOUR 256-BIT MASTER RECOVERY SEED (SHOWN ONCE)</strong>
+        <div style="display:flex; gap:8px;">
+          <button class="btn gold" onclick="copyRecoverySeed()">Copy Seed</button>
+          <button class="btn secondary" onclick="dismissRecovery()">I Saved It — Hide</button>
+        </div>
+      </div>
+      <div class="mono-box" id="recoverySeedBox" style="color:#fde68a; border-color:rgba(251,191,36,0.5);"></div>
+      <div class="sub" style="color:#fef3c7;">This single 256-bit seed deterministically restores all 7 chains ($XRP, $XAH, $BTC, $ETH, $SOL, $XMR, $ZEC). Store offline; never share it.</div>
+    </section>
+
+    <!-- Full-Width Token Storage Inspector (expands when a token is unlocked & selected) -->
+    <section class="card" id="tokenInspector" style="display:none;">
+      <div class="head">
+        <div>
+          <div class="title" id="inspTitle">$BTC — Bitcoin Wallet Storage</div>
+          <div class="sub" id="inspSub">Real cryptographic key derivation • Encrypted at rest (chmod 0600)</div>
+        </div>
+        <div style="display:flex; gap:8px; flex-wrap:wrap;">
+          <button class="btn" onclick="copyActiveAddress()">📋 Copy Address</button>
+          <button class="btn secondary" onclick="fetchLiveBalance()">🔄 Live Mainnet Balance</button>
+          <a class="btn secondary" id="inspExplorer" href="#" target="_blank" rel="noopener">🔍 Explorer</a>
+          <button class="btn gold" onclick="exportBackup()">🧾 Export .radbak</button>
+          <button class="btn danger" onclick="cancelExit()">🔒 Lock Vault</button>
+        </div>
+      </div>
+
+      <!-- Live On-Chain Balance & Token Holdings Strip -->
+      <div class="kv-grid">
+        <div class="kv" style="border-color:rgba(52,211,153,0.4);">
+          <label>Live Mainnet Balance</label>
+          <span id="inspBalance" style="color:#34d399;">Click "Live Mainnet Balance" to query RPC…</span>
+        </div>
+        <div class="kv" style="border-color:rgba(34,211,238,0.35);">
+          <label>Tokens Supported On This Address</label>
+          <span id="inspTokens">-</span>
+        </div>
+      </div>
+
+      <div>
+        <div class="sub" style="margin-bottom:4px;">RECEIVE ADDRESS (MAINNET)</div>
+        <div class="mono-box" id="inspAddress"></div>
+      </div>
+
+      <div class="kv-grid">
+        <div class="kv"><label>Network</label><span id="inspNetwork">-</span></div>
+        <div class="kv"><label>Elliptic Curve</label><span id="inspCurve">-</span></div>
+        <div class="kv"><label>Address Format</label><span id="inspFormat">-</span></div>
+        <div class="kv"><label>Derivation Path</label><span id="inspPath">-</span></div>
+      </div>
+
+      <!-- Built-In Native DEX & Cross-Chain Swap Rails -->
+      <div class="kv" style="border-color:rgba(232,121,249,0.4); display:grid; gap:8px;">
+        <div class="head">
+          <div>
+            <label style="margin:0; color:#e879f9;">🔄 Native DEX &amp; Non-Custodial Swap Rails</label>
+            <div class="sub" id="inspDexDesc">Direct non-custodial swap venues for this chain</div>
+          </div>
+          <div id="inspDexLinks" style="display:flex; gap:8px; flex-wrap:wrap;"></div>
+        </div>
+      </div>
+
+      <div>
+        <div class="sub" style="margin-bottom:4px;">DERIVED PUBLIC KEY (HEX)</div>
+        <div class="mono-box" id="inspPubkey" style="color:#c4b5fd; font-size:11px;"></div>
+      </div>
+    </section>
+
+    <!-- Vault Storage & Security Telemetry -->
     <section class="card">
       <div class="head">
         <div>
-          <div class="title">Zero-Custody Encrypted Multi-Chain Vault</div>
+          <div class="title">Encrypted Storage & Zero-Custody Security Log</div>
           <div class="sub" id="vaultMeta">Checking local encrypted vault status…</div>
         </div>
-        <span class="pill" id="vaultBadge">AES-256-CBC • 600,000 PBKDF2 • SHA-256 MAC</span>
-      </div>
-
-      <div class="row">
-        <input id="passInput" type="password" placeholder="Enter strong vault passphrase (min 8 chars)…" />
-        <button class="btn" onclick="createVault()">Create New Multi-Chain Vault</button>
-        <button class="btn secondary" onclick="unlockVault()">Unlock Vault</button>
-        <button class="btn gold" onclick="exportBackup()">Export Encrypted Backup (.radbak)</button>
-      </div>
-
-      <div class="status-box" id="vaultLog">Ready. Create a new encrypted vault or unlock your existing multi-chain vault. Keys stay encrypted on disk — never exposed to browser extensions.</div>
-      <div class="sub">Note: RAD Vault v0.0.1-alpha is a pre-release development vault with native hardware-wallet USB-HID support. Use audited hardware signers (Ledger/Trezor/Coldcard) for large mainnet holdings.</div>
-    </section>
-
-    <section class="card" id="accountsSection" style="display:none;">
-      <div class="head">
-        <div>
-          <div class="title">Active Multi-Chain Accounts (<span id="vaultIdLabel"></span>)</div>
-          <div class="sub">All major chains derived from one encrypted 256-bit master vault.</div>
+        <div style="display:flex; gap:8px; flex-wrap:wrap;">
+          <button class="btn secondary" onclick="openCardSlot()">💳 Insert Card / Unlock</button>
+          <button class="btn gold" onclick="exportBackup()">🧾 Export Encrypted Backup (.radbak)</button>
         </div>
-        <span class="pill pq">5 Chains Ready</span>
       </div>
-      <div class="chain-grid" id="chainGrid"></div>
+      <div class="status-log" id="vaultLog">RAD ATM Ready. Click any token ($XRP, $XAH, $BTC, $ETH, $SOL, $XMR, $ZEC) on the ATM to create or unlock your production multi-chain vault.</div>
     </section>
   </main>
 
   <script>
+    const TOKEN_INFO = {
+      XRP: {
+        name: "XRP Ledger", network: "XRPL Mainnet", curve: "secp256k1", fmt: "XRPL Classic Base58Check (r...)", path: "m/44'/144'/0'/0/0",
+        tokens: "XRP + all XRPL Trustline IOU tokens (RLUSD, SOLO, CORE, etc.) & XLS-20 NFTs",
+        dexDesc: "XRPL has a built-in Layer-1 Native Orderbook DEX + AMM right on the ledger.",
+        dex: [
+          { label: "Sologenic DEX", url: "https://sologenic.org/trade" },
+          { label: "XPMarket AMM/DEX", url: "https://xpmarket.com/dex" },
+          { label: "First Ledger", url: "https://firstledger.net" }
+        ]
+      },
+      XAH: {
+        name: "Xahau", network: "Xahau Mainnet (Hooks)", curve: "secp256k1", fmt: "Xahau Classic Base58Check (r...)", path: "m/44'/144'/1'/0/0",
+        tokens: "XAH + all Xahau Trustline IOU tokens (EVR, etc.) & Smart Hooks",
+        dexDesc: "Xahau features a native Layer-1 DEX + Hooks smart-contract ecosystem.",
+        dex: [
+          { label: "Xahau DEX / Explorer", url: "https://xahau.xrplwin.com" },
+          { label: "Magnetic Xahau DEX", url: "https://xmagnetic.org" }
+        ]
+      },
+      BTC: {
+        name: "Bitcoin", network: "Bitcoin Mainnet", curve: "secp256k1", fmt: "Native SegWit P2WPKH (bc1q...)", path: "m/84'/0'/0'/0/0",
+        tokens: "Native L1 Bitcoin (BTC) UTXOs on SegWit Bech32",
+        dexDesc: "Swap native L1 BTC without centralized exchanges via THORChain / Maya.",
+        dex: [
+          { label: "THORSwap (Native BTC)", url: "https://app.thorswap.finance/swap" },
+          { label: "Maya Protocol", url: "https://www.mayaprotocol.com" }
+        ]
+      },
+      ETH: {
+        name: "Ethereum & L2s", network: "ETH / Base / Arb", curve: "secp256k1", fmt: "EIP-55 Keccak-256 (0x...)", path: "m/44'/60'/0'/0/0",
+        tokens: "ETH + ALL ERC-20 tokens (USDC, USDT, WBTC, etc.) across Ethereum, Base, Arbitrum, Optimism & Polygon",
+        dexDesc: "Swap any ERC-20 token across Ethereum & L2s via top non-custodial DEXs.",
+        dex: [
+          { label: "Uniswap", url: "https://app.uniswap.org/swap" },
+          { label: "CoW Swap (MEV-Safe)", url: "https://swap.cow.fi" },
+          { label: "1inch Aggregator", url: "https://app.1inch.io" }
+        ]
+      },
+      SOL: {
+        name: "Solana", network: "Solana Mainnet-Beta", curve: "Ed25519", fmt: "Ed25519 Base58 Public Key", path: "m/44'/501'/0'/0'",
+        tokens: "SOL + ALL SPL & Token-2022 tokens (USDC, JUP, BONK, RAY, etc.)",
+        dexDesc: "Swap any SPL token with best-route aggregation on Solana's premier DEXs.",
+        dex: [
+          { label: "Jupiter (jup.ag)", url: "https://jup.ag" },
+          { label: "Raydium DEX", url: "https://raydium.io/swap" }
+        ]
+      },
+      XMR: {
+        name: "Monero", network: "Monero Mainnet", curve: "Ed25519 (Spend+View)", fmt: "CryptoNote Base58 Standard (4...)", path: "m/44'/128'/0'",
+        tokens: "Native private Monero (XMR) with separate Spend & View keys",
+        dexDesc: "Non-custodial peer-to-peer atomic/multisig privacy swaps for XMR.",
+        dex: [
+          { label: "Haveno DEX", url: "https://haveno.exchange" },
+          { label: "BasicSwap DEX", url: "https://basicswapdex.com" },
+          { label: "Trocador", url: "https://trocador.app" }
+        ]
+      },
+      ZEC: {
+        name: "Zcash", network: "Zcash Mainnet", curve: "secp256k1", fmt: "Transparent P2PKH (t1...)", path: "m/44'/133'/0'/0/0",
+        tokens: "Native Zcash (ZEC) transparent pool (t1...)",
+        dexDesc: "Swap native ZEC non-custodially via cross-chain liquidity protocols.",
+        dex: [
+          { label: "Maya Protocol DEX", url: "https://www.mayaprotocol.com" },
+          { label: "THORSwap", url: "https://app.thorswap.finance/swap" }
+        ]
+      },
+    };
+
+    let vaultExists = false;
+    let vaultData = null;        // Unlocked { vault_id, cipher, accounts }
+    let selectedSymbol = null;   // 'XRP' | 'XAH' | 'BTC' | 'ETH' | 'SOL' | 'XMR' | 'ZEC' | 'CARD'
+    let crtMode = "main";        // 'main' | 'import'
+    let lastRecoverySeed = null;
+
     function log(msg, isErr = false) {
       const el = document.getElementById("vaultLog");
       el.style.color = isErr ? "#fb7185" : "#6ee7b7";
@@ -142,61 +521,262 @@
     }
 
     async function refreshStatus() {
-      if (!window.__RAD_TOKEN__) return;
       const st = await fetch("/api/vault-status").then((r) => r.json());
+      vaultExists = !!st.exists;
       document.getElementById("vaultMeta").textContent = st.exists
-        ? `Encrypted Vault Found: ${st.path} • x402 Spend: ${(st.x402_spent_cents / 100).toFixed(2)} USD (${st.x402_entries} tx)`
-        : `No vault created yet. Target path: ${st.path}`;
+        ? `Vault File (chmod 0600): ${st.path} • x402 Spend: $${(st.x402_spent_cents / 100).toFixed(2)} (${st.x402_entries} tx)`
+        : `No encrypted vault created yet • Target path: ${st.path}`;
+      const idleEl = document.getElementById("crtIdleStatus");
+      if (idleEl) {
+        idleEl.textContent = vaultData
+          ? `VAULT ${vaultData.vault_id.toUpperCase()} UNLOCKED • SELECT TOKEN`
+          : st.exists
+          ? "ENCRYPTED VAULT DETECTED • SELECT TOKEN OR INSERT CARD"
+          : "NO VAULT YET • SELECT ANY TOKEN TO CREATE";
+      }
     }
 
-    function renderAccounts(data) {
-      document.getElementById("accountsSection").style.display = "grid";
-      document.getElementById("vaultIdLabel").textContent = "ID: " + data.vault_id;
-      document.getElementById("chainGrid").innerHTML = data.accounts
-        .map(
-          (a) => `
-        <div class="chain-card">
-          <div class="head">
-            <strong>${a.chain}</strong>
-            <span class="pill pq">${a.symbol}</span>
+    function highlightButton(sym) {
+      document.querySelectorAll(".atm-btn[data-sym]").forEach((b) => {
+        b.classList.toggle("selected", b.dataset.sym === sym);
+      });
+    }
+
+    function selectToken(sym) {
+      selectedSymbol = sym;
+      crtMode = "main";
+      highlightButton(sym);
+      renderCRT();
+      renderInspector();
+    }
+
+    function openCardSlot() {
+      selectedSymbol = selectedSymbol && selectedSymbol !== "CARD" ? selectedSymbol : "BTC";
+      crtMode = "main";
+      highlightButton(selectedSymbol);
+      renderCRT();
+    }
+
+    function cancelExit() {
+      vaultData = null;
+      selectedSymbol = null;
+      lastRecoverySeed = null;
+      crtMode = "main";
+      highlightButton(null);
+      document.getElementById("recoveryAlert").style.display = "none";
+      document.getElementById("recoverySeedBox").textContent = "";
+      document.getElementById("tokenInspector").style.display = "none";
+      const pill = document.getElementById("lockPill");
+      pill.textContent = "LOCKED";
+      pill.style.color = "#fb7185";
+      const crt = document.getElementById("crtScreen");
+      crt.className = "crt-screen idle";
+      crt.innerHTML = `<div class="crt-idle-footer" id="crtIdleStatus">SESSION LOCKED • SELECT TOKEN OR INSERT CARD</div>`;
+      log("Vault session locked & sensitive memory cleared from UI.");
+    }
+
+    function renderCRT() {
+      const crt = document.getElementById("crtScreen");
+      if (!selectedSymbol) {
+        cancelExit();
+        return;
+      }
+      const info = TOKEN_INFO[selectedSymbol];
+      crt.className = "crt-screen active";
+
+      // Case 1: Vault is unlocked -> show selected token's production wallet & storage view!
+      if (vaultData) {
+        const acc = vaultData.accounts.find((a) => a.symbol === selectedSymbol);
+        if (!acc) return;
+        crt.innerHTML = `
+          <div class="crt-hdr">
+            <span>$${acc.symbol} • ${acc.chain.toUpperCase()}</span>
+            <span style="color:#34d399;">UNLOCKED</span>
           </div>
-          <div class="addr">${a.address}</div>
-          <div class="head">
-            <span class="sub">Path: ${a.path}</span>
-            <button class="btn secondary" style="padding:5px 10px; font-size:11px;" onclick="navigator.clipboard?.writeText('${a.address}')">Copy</button>
+          <div class="crt-body">
+            <div class="crt-meta">${acc.network} • ${acc.curve}</div>
+            <div class="crt-meta">PATH: ${acc.path}</div>
+            <div class="crt-addr-box" title="Receive Address">${acc.address}</div>
+            <div class="crt-meta">FORMAT: ${acc.address_format}</div>
           </div>
-        </div>`
-        )
+          <div class="crt-btn-row">
+            <button class="crt-btn primary" onclick="copyActiveAddress()">COPY ADDR</button>
+            <button class="crt-btn gold" onclick="exportBackup()">BACKUP</button>
+            <button class="crt-btn" onclick="cancelExit()">LOCK</button>
+          </div>
+        `;
+        return;
+      }
+
+      // Case 2: Import existing 256-bit seed mode
+      if (crtMode === "import") {
+        crt.innerHTML = `
+          <div class="crt-hdr">
+            <span>RESTORE 256-BIT SEED</span>
+            <span>$${selectedSymbol}</span>
+          </div>
+          <div class="crt-body">
+            <div class="crt-meta">Enter 64-hex-char master seed + new vault passphrase:</div>
+            <input id="crtSeed" class="crt-input" type="password" placeholder="64-hex-char master seed…" autocomplete="off" />
+            <input id="crtPass" class="crt-input" type="password" placeholder="New passphrase (min 8 chars)…" autocomplete="off" />
+            <div id="crtMsg" class="crt-meta">Re-derives all 7 ATM chains deterministically.</div>
+          </div>
+          <div class="crt-btn-row">
+            <button class="crt-btn primary" onclick="doImportVault()">IMPORT & ENCRYPT</button>
+            <button class="crt-btn" onclick="crtMode='main'; renderCRT();">BACK</button>
+          </div>
+        `;
+        return;
+      }
+
+      // Case 3: Vault locked or not created yet -> show token-specific Create / Unlock screen
+      crt.innerHTML = `
+        <div class="crt-hdr">
+          <span>$${selectedSymbol} • ${info.name.toUpperCase()}</span>
+          <span style="color:#fbbf24;">${vaultExists ? "LOCKED" : "NEW"}</span>
+        </div>
+        <div class="crt-body">
+          <div class="crt-meta">${info.network} • ${info.curve}</div>
+          <div class="crt-meta">${info.fmt}</div>
+          <input id="crtPass" class="crt-input" type="password" placeholder="${vaultExists ? "Enter vault passphrase…" : "Set strong passphrase (8+ chars)…"}" autocomplete="off" onkeydown="if(event.key==='Enter'){ ${vaultExists ? "doUnlockVault()" : "doCreateVault()"} }" />
+          <div id="crtMsg" class="crt-meta">AES-256-CBC • 600k PBKDF2 • HKDF-HMAC-SHA256</div>
+        </div>
+        <div class="crt-btn-row">
+          ${vaultExists
+            ? `<button class="crt-btn primary" onclick="doUnlockVault()">UNLOCK</button>
+               <button class="crt-btn gold" onclick="doCreateVault()">NEW VAULT</button>`
+            : `<button class="crt-btn primary" onclick="doCreateVault()">CREATE VAULT</button>`
+          }
+          <button class="crt-btn" onclick="crtMode='import'; renderCRT();">IMPORT</button>
+        </div>
+      `;
+      setTimeout(() => document.getElementById("crtPass")?.focus(), 40);
+    }
+
+    function renderInspector() {
+      const box = document.getElementById("tokenInspector");
+      if (!vaultData || !selectedSymbol) {
+        box.style.display = "none";
+        return;
+      }
+      const acc = vaultData.accounts.find((a) => a.symbol === selectedSymbol);
+      const info = TOKEN_INFO[selectedSymbol];
+      if (!acc || !info) return;
+      box.style.display = "grid";
+      document.getElementById("inspTitle").textContent = `$${acc.symbol} — ${acc.chain} Production Vault Storage`;
+      document.getElementById("inspSub").textContent = `Vault ID: ${vaultData.vault_id} • ${vaultData.cipher}`;
+      document.getElementById("inspAddress").textContent = acc.address;
+      document.getElementById("inspNetwork").textContent = acc.network;
+      document.getElementById("inspCurve").textContent = acc.curve;
+      document.getElementById("inspFormat").textContent = acc.address_format;
+      document.getElementById("inspPath").textContent = acc.path;
+      document.getElementById("inspPubkey").textContent = acc.pubkey;
+      document.getElementById("inspTokens").textContent = info.tokens;
+      document.getElementById("inspDexDesc").textContent = info.dexDesc;
+      document.getElementById("inspDexLinks").innerHTML = info.dex
+        .map((d) => `<a class="btn secondary" href="${d.url}" target="_blank" rel="noopener">🔄 ${d.label}</a>`)
         .join("");
+      document.getElementById("inspExplorer").href = acc.explorer_base + (acc.symbol === "XMR" ? "" : acc.address);
+      document.getElementById("inspBalance").textContent = "Querying live mainnet RPC…";
+      fetchLiveBalance();
     }
 
-    async function createVault() {
-      const pass = document.getElementById("passInput").value;
-      if (pass.length < 8) return log("Passphrase must be at least 8 characters.", true);
-      log("Generating 256-bit entropy & encrypting vault with AES-256 + 600,000 PBKDF2 iterations…");
+    async function fetchLiveBalance() {
+      if (!vaultData || !selectedSymbol) return;
+      const acc = vaultData.accounts.find((a) => a.symbol === selectedSymbol);
+      if (!acc) return;
+      const balEl = document.getElementById("inspBalance");
+      balEl.style.color = "#94a3b8";
+      balEl.textContent = `Querying ${acc.network} RPC…`;
+      try {
+        const res = await fetch("/api/wallet-balance", {
+          method: "POST",
+          headers: { "X-Rad-Token": window.__RAD_TOKEN__ || "" },
+          body: `${acc.symbol}|${acc.address}`,
+        }).then((r) => r.json());
+        if (res.ok) {
+          balEl.style.color = "#34d399";
+          balEl.textContent = `${res.balance} — ${res.status}`;
+        } else {
+          balEl.style.color = "#fbbf24";
+          balEl.textContent = `Offline / RPC unavailable: ${res.error}`;
+        }
+      } catch (e) {
+        balEl.style.color = "#fbbf24";
+        balEl.textContent = "Offline mode — balance query skipped.";
+      }
+    }
+
+    function setCrtMsg(text, isErr = false) {
+      const m = document.getElementById("crtMsg");
+      if (m) {
+        m.className = isErr ? "crt-err" : "crt-ok";
+        m.textContent = text;
+      }
+    }
+
+    function onVaultUnlocked(res, verb) {
+      vaultData = res;
+      vaultExists = true;
+      const pill = document.getElementById("lockPill");
+      pill.textContent = `UNLOCKED • ${res.vault_id.toUpperCase()}`;
+      pill.style.color = "#34d399";
+
+      if (res.recovery_seed_hex) {
+        lastRecoverySeed = res.recovery_seed_hex;
+        document.getElementById("recoverySeedBox").textContent = res.recovery_seed_hex;
+        document.getElementById("recoveryAlert").style.display = "grid";
+      }
+
+      log(`${verb}\nVault ID : ${res.vault_id}\nCipher   : ${res.cipher}\nChains   : ${res.accounts.map((a) => "$" + a.symbol).join(" • ")}`);
+      renderCRT();
+      renderInspector();
+      refreshStatus();
+    }
+
+    async function doCreateVault() {
+      const pass = document.getElementById("crtPass")?.value || "";
+      if (pass.length < 8) return setCrtMsg("Min 8 characters required.", true);
+      setCrtMsg("Deriving 7 EC keypairs & encrypting…");
       const res = await fetch("/api/vault-create", {
         method: "POST",
         headers: { "X-Rad-Token": window.__RAD_TOKEN__ || "" },
         body: pass,
       }).then((r) => r.json());
-      if (!res.ok) return log("ERROR: " + res.error, true);
-      log(`VAULT CREATED & ENCRYPTED AT REST!\nCipher: ${res.cipher}\nVault ID: ${res.vault_id}`);
-      renderAccounts(res);
-      refreshStatus();
+      if (!res.ok) return setCrtMsg(res.error, true);
+      onVaultUnlocked(res, "NEW MULTI-CHAIN VAULT CREATED & ENCRYPTED AT REST!");
     }
 
-    async function unlockVault() {
-      const pass = document.getElementById("passInput").value;
-      if (!pass) return log("Enter your vault passphrase first.", true);
-      log("Verifying SHA-256 MAC & decrypting vault…");
+    async function doUnlockVault() {
+      const pass = document.getElementById("crtPass")?.value || "";
+      if (!pass) return setCrtMsg("Enter your passphrase.", true);
+      setCrtMsg("Verifying HKDF-HMAC-SHA256 & decrypting…");
       const res = await fetch("/api/vault-unlock", {
         method: "POST",
         headers: { "X-Rad-Token": window.__RAD_TOKEN__ || "" },
         body: pass,
       }).then((r) => r.json());
-      if (!res.ok) return log("UNLOCK REJECTED: " + res.error, true);
-      log(`VAULT UNLOCKED & VERIFIED!\nVault ID: ${res.vault_id}`);
-      renderAccounts(res);
+      if (!res.ok) {
+        log("UNLOCK REJECTED: " + res.error, true);
+        return setCrtMsg("Rejected: wrong passphrase.", true);
+      }
+      onVaultUnlocked(res, "VAULT VERIFIED & UNLOCKED!");
+    }
+
+    async function doImportVault() {
+      const seed = (document.getElementById("crtSeed")?.value || "").trim();
+      const pass = (document.getElementById("crtPass")?.value || "").trim();
+      if (seed.length !== 64) return setCrtMsg("Seed must be 64 hex chars.", true);
+      if (pass.length < 8) return setCrtMsg("Passphrase min 8 chars.", true);
+      setCrtMsg("Restoring seed & encrypting vault…");
+      const res = await fetch("/api/vault-import", {
+        method: "POST",
+        headers: { "X-Rad-Token": window.__RAD_TOKEN__ || "" },
+        body: seed + "\n" + pass,
+      }).then((r) => r.json());
+      if (!res.ok) return setCrtMsg(res.error, true);
+      crtMode = "main";
+      onVaultUnlocked(res, "VAULT RESTORED FROM 256-BIT RECOVERY SEED!");
     }
 
     async function exportBackup() {
@@ -204,8 +784,36 @@
         method: "POST",
         headers: { "X-Rad-Token": window.__RAD_TOKEN__ || "" },
       }).then((r) => r.json());
-      if (!res.ok) return log("BACKUP ERROR: " + res.error, true);
-      log(`ENCRYPTED BACKUP EXPORTED!\nFile   : ${res.backup_path}\nSHA-256: ${res.sha256}`);
+      if (!res.ok) {
+        log("BACKUP ERROR: " + res.error, true);
+        setCrtMsg(res.error, true);
+        return;
+      }
+      log(`ENCRYPTED .RADBAK RECEIPT EXPORTED!\nFile   : ${res.backup_path}\nSHA-256: ${res.sha256}`);
+      if (vaultData) {
+        const prev = document.getElementById("crtIdleStatus");
+        if (prev) prev.textContent = "BACKUP RECEIPT SAVED";
+      }
+    }
+
+    function copyActiveAddress() {
+      if (!vaultData || !selectedSymbol) return;
+      const acc = vaultData.accounts.find((a) => a.symbol === selectedSymbol);
+      if (!acc) return;
+      navigator.clipboard?.writeText(acc.address);
+      log(`Copied $${acc.symbol} Mainnet Address to clipboard:\n${acc.address}`);
+    }
+
+    function copyRecoverySeed() {
+      if (!lastRecoverySeed) return;
+      navigator.clipboard?.writeText(lastRecoverySeed);
+      log("Copied 256-bit recovery seed to clipboard. Clear clipboard after saving offline!");
+    }
+
+    function dismissRecovery() {
+      lastRecoverySeed = null;
+      document.getElementById("recoverySeedBox").textContent = "";
+      document.getElementById("recoveryAlert").style.display = "none";
     }
 
     refreshStatus();

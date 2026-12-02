@@ -2,6 +2,7 @@ mod agent;
 mod banner;
 mod compat;
 mod crypto;
+mod crypto_primitives;
 mod ext;
 mod inspector;
 mod landlock;

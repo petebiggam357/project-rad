@@ -1,0 +1,397 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Game Room — Project RAD 1980s Retro Arcade</title>
+  <style>
+    :root {
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --cyan: #22d3ee;
+      --pink: #f472b6;
+      --gold: #fbbf24;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+      background: #050711;
+      color: var(--text);
+      min-height: 100vh;
+      padding: 14px 16px 48px;
+    }
+    .topbar {
+      max-width: 1120px; margin: 0 auto 14px;
+      display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 10px;
+      padding: 11px 18px; border-radius: 14px;
+      background: rgba(8, 12, 26, 0.9); border: 1.5px solid rgba(34, 211, 238, 0.4);
+    }
+    .brand {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-weight: 900; font-size: 18px; letter-spacing: 1px;
+      background: linear-gradient(90deg, #22d3ee, #f472b6, #fbbf24);
+      -webkit-background-clip: text; background-clip: text; color: transparent;
+    }
+    .nav { display: flex; gap: 8px; flex-wrap: wrap; }
+    .nav a {
+      text-decoration: none; color: #cbd5e1; font-size: 12px; font-weight: 700;
+      padding: 6px 12px; border-radius: 999px; background: rgba(15, 23, 42, 0.9);
+      border: 1px solid rgba(148, 163, 184, 0.25);
+    }
+    .nav a.active, .nav a:hover { border-color: var(--pink); color: var(--pink); }
+
+    /* Interactive 1980s Pixel-Art Game Room Stage (Exact 1024x571 aspect lock) */
+    .stage-wrap {
+      max-width: 1120px;
+      margin: 0 auto 18px;
+      border-radius: 18px;
+      overflow: hidden;
+      border: 2px solid rgba(34, 211, 238, 0.45);
+      box-shadow: 0 20px 55px rgba(0, 0, 0, 0.72), 0 0 32px rgba(244, 114, 182, 0.16);
+      position: relative;
+      aspect-ratio: 1024 / 571;
+      background: #050711;
+    }
+    .room-img {
+      display: block;
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      image-rendering: pixelated;
+      user-select: none;
+    }
+
+    /* Pixel-perfect overlay locked onto the exact green CRT screen (x=410..609, y=137..284 of 1024x571) */
+    .crt-overlay {
+      position: absolute;
+      left: 39.85%;
+      top: 23.80%;
+      width: 19.85%;
+      height: 26.20%;
+      border-radius: 7px;
+      overflow: hidden;
+      background: #030712;
+      box-shadow: inset 0 0 14px rgba(0, 0, 0, 0.85);
+    }
+    #crtCanvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+      image-rendering: pixelated;
+    }
+    .crt-scanlines {
+      position: absolute; inset: 0; pointer-events: none;
+      background: repeating-linear-gradient(
+        0deg,
+        rgba(0, 0, 0, 0.28) 0px,
+        rgba(0, 0, 0, 0.28) 2px,
+        transparent 2px,
+        transparent 4px
+      );
+      transition: opacity 0.2s ease;
+    }
+    .crt-glare {
+      position: absolute; inset: 0; pointer-events: none;
+      background: radial-gradient(circle at 22% 18%, rgba(255, 255, 255, 0.14), transparent 48%);
+    }
+
+    /* Interactive Clickable Hotspots on the Consoles & TV Controls */
+    .hotspot {
+      position: absolute;
+      cursor: pointer;
+      border-radius: 8px;
+      transition: box-shadow 0.18s ease, background 0.18s ease;
+    }
+    .hotspot:hover {
+      background: rgba(34, 211, 238, 0.14);
+      box-shadow: 0 0 16px rgba(34, 211, 238, 0.6);
+    }
+
+    /* Cartridge Shelf Drawer Below the Room */
+    .shelf-card {
+      max-width: 1120px; margin: 0 auto;
+      background: rgba(10, 14, 30, 0.9);
+      border: 1.5px solid rgba(34, 211, 238, 0.38);
+      border-radius: 16px; padding: 18px 20px;
+      display: grid; gap: 12px;
+    }
+    .head { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 10px; }
+    .tabs { display: flex; gap: 7px; flex-wrap: wrap; }
+    .tab {
+      border: 1px solid rgba(148, 163, 184, 0.3); background: rgba(15, 23, 42, 0.9);
+      color: #cbd5e1; padding: 5px 11px; border-radius: 999px; font-size: 12px; font-weight: 700; cursor: pointer;
+    }
+    .tab.active, .tab:hover { border-color: var(--cyan); color: var(--cyan); }
+    .rom-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 10px; }
+    .rom-item {
+      background: #040712; border: 1px solid rgba(148, 163, 184, 0.22);
+      border-radius: 12px; padding: 12px 14px;
+      display: flex; align-items: center; justify-content: space-between; gap: 10px;
+    }
+    .rom-item:hover { border-color: var(--pink); }
+    .btn {
+      border: none; border-radius: 9px; padding: 7px 13px; font-weight: 800; font-size: 12px;
+      cursor: pointer; color: #050611; background: linear-gradient(135deg, #22d3ee, #f472b6);
+    }
+    .pill {
+      font-size: 10.5px; font-weight: 800; padding: 2px 8px; border-radius: 999px;
+      background: rgba(244, 114, 182, 0.16); color: var(--pink); border: 1px solid rgba(244, 114, 182, 0.42);
+    }
+    .toast {
+      font-family: ui-monospace, monospace; font-size: 12px; color: #fde047;
+      background: #030712; padding: 9px 12px; border-radius: 10px;
+      border: 1px solid rgba(251, 191, 36, 0.35);
+    }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">🕹️ GAME ROOM // 1980s RETRO ARCADE</div>
+    <nav class="nav">
+      <a href="/">🚀 Control Center</a>
+      <a href="/wallet">💎 RAD Vault</a>
+      <a href="/security">🛡️ Security Suite</a>
+      <a href="/gameroom" class="active">🕹️ Game Room</a>
+    </nav>
+  </header>
+
+  <!-- Interactive 1980s Pixel-Art Game Room with Live CRT Screen -->
+  <section class="stage-wrap">
+    <img class="room-img" src="/gameroom-bg.jpg" alt="1980s Retro Game Room" />
+
+    <!-- Live Playable CRT Screen positioned pixel-perfect over the TV green screen -->
+    <div class="crt-overlay" title="Use W/S or Up/Down arrows to play on the CRT!">
+      <canvas id="crtCanvas" width="320" height="240"></canvas>
+      <div class="crt-scanlines" id="scanlines"></div>
+      <div class="crt-glare"></div>
+    </div>
+
+    <!-- Clickable Hotspots on the actual pixel-art consoles & TV knobs -->
+    <div class="hotspot" style="left:21%; top:47%; width:16%; height:11%;" title="Click NES Console -> Filter NES ROMs" onclick="pickConsole('NES')"></div>
+    <div class="hotspot" style="left:33%; top:61%; width:14%; height:11%;" title="Click Sega Genesis -> Filter Genesis ROMs" onclick="pickConsole('GENESIS')"></div>
+    <div class="hotspot" style="left:55%; top:61%; width:11%; height:11%;" title="Click SNES Console -> Filter SNES ROMs" onclick="pickConsole('SNES')"></div>
+    <div class="hotspot" style="left:67%; top:47%; width:13%; height:11%;" title="Click Atari / Arcade -> Filter Arcade ROMs" onclick="pickConsole('ARCADE')"></div>
+    <div class="hotspot" style="left:61.5%; top:23%; width:4.5%; height:15%;" title="Click TV Knobs -> Toggle CRT Scanlines" onclick="toggleScanlines()"></div>
+    <div class="hotspot" style="left:61.5%; top:52%; width:4.5%; height:5%;" title="Click TV Power Button -> CRT Power On/Off" onclick="togglePower()"></div>
+  </section>
+
+  <!-- Multi-System ROM Cartridge Shelf -->
+  <section class="shelf-card">
+    <div class="head">
+      <div>
+        <strong style="font-size:15px;">📼 Multi-System ROM Cartridge Library</strong>
+        <span style="font-size:12px; color:#94a3b8; margin-left:8px;">Select any folder(s) on your drive — Game Room recursively auto-scans &amp; adds all ROMs!</span>
+      </div>
+      <div style="display:flex; gap:8px; flex-wrap:wrap;">
+        <button class="btn" onclick="pickRomFolder()">📂 Browse Folder</button>
+        <button class="btn" onclick="startPong()">Reset CRT Game</button>
+        <button class="btn" onclick="loadRoms()">🔄 Rescan All</button>
+      </div>
+    </div>
+
+    <!-- User-Selectable ROM Scan Folders Bar -->
+    <div style="display:flex; gap:8px; flex-wrap:wrap; align-items:center;">
+      <input id="romFolderInput" type="text" placeholder="Enter folder path to scan (e.g. ~/Games/ROMs or /media/usb/ROMs)…"
+        style="flex:1; min-width:240px; background:#030712; color:#f8fafc; border:1px solid rgba(56,189,248,0.35); border-radius:9px; padding:8px 12px; font-size:12.5px;"
+        onkeydown="if(event.key==='Enter') addRomFolder()" />
+      <button class="btn" onclick="addRomFolder()">+ Add &amp; Auto-Scan</button>
+    </div>
+    <div id="folderPills" style="display:flex; gap:6px; flex-wrap:wrap; align-items:center;"></div>
+
+    <div class="tabs" id="sysTabs">
+      <button class="tab active" data-sys="ALL" onclick="filterSys('ALL', this)">ALL</button>
+      <button class="tab" data-sys="NES" onclick="filterSys('NES', this)">NES</button>
+      <button class="tab" data-sys="SNES" onclick="filterSys('SNES', this)">SNES</button>
+      <button class="tab" data-sys="ATARI" onclick="filterSys('ATARI', this)">Atari</button>
+      <button class="tab" data-sys="GBA/GB" onclick="filterSys('GBA/GB', this)">GBA / GB</button>
+      <button class="tab" data-sys="GENESIS" onclick="filterSys('GENESIS', this)">Genesis</button>
+      <button class="tab" data-sys="N64" onclick="filterSys('N64', this)">N64</button>
+      <button class="tab" data-sys="PS1" onclick="filterSys('PS1', this)">PS1</button>
+      <button class="tab" data-sys="ARCADE" onclick="filterSys('ARCADE', this)">Arcade</button>
+    </div>
+
+    <div class="rom-grid" id="romGrid"></div>
+    <div class="toast" id="roomToast">📺 CH 03 LIVE ON CRT: Use W/S or Up/Down arrows to play NEON PONG '84! Click 📂 Browse Folder or enter a folder path above to auto-add your ROMs.</div>
+  </section>
+
+  <script>
+    let allRoms = [], activeFilter = "ALL", tvOn = true, scanOn = true;
+
+    function toast(msg) { document.getElementById("roomToast").textContent = msg; }
+
+    function beep(freq = 520, dur = 0.07) {
+      try {
+        const AC = window.AudioContext || window.webkitAudioContext;
+        const c = new AC(), o = c.createOscillator(), g = c.createGain();
+        o.type = "square"; o.frequency.value = freq;
+        g.gain.setValueAtTime(0.05, c.currentTime);
+        g.gain.exponentialRampToValueAtTime(0.001, c.currentTime + dur);
+        o.connect(g); g.connect(c.destination); o.start(); o.stop(c.currentTime + dur);
+      } catch (_) {}
+    }
+
+    function pickConsole(sys) {
+      beep(660, 0.08);
+      const btn = document.querySelector(`.tab[data-sys="${sys}"]`);
+      if (btn) filterSys(sys, btn);
+      toast(`🎮 Selected ${sys} console! Drop ${sys} ROMs into ~/Games/ROMs/ to launch via RetroArch.`);
+    }
+
+    function toggleScanlines() {
+      scanOn = !scanOn;
+      beep(480, 0.06);
+      document.getElementById("scanlines").style.opacity = scanOn ? "1" : "0";
+      toast(scanOn ? "📺 CRT Scanlines: ON (Authentic 1986 Tube)" : "📺 CRT Scanlines: OFF (Crisp Pixels)");
+    }
+
+    function togglePower() {
+      tvOn = !tvOn;
+      beep(tvOn ? 740 : 180, 0.1);
+      const ctx = document.getElementById("crtCanvas").getContext("2d");
+      if (!tvOn) {
+        ctx.fillStyle = "#ffffff"; ctx.fillRect(0, 116, 320, 6);
+        setTimeout(() => { ctx.fillStyle = "#030712"; ctx.fillRect(0, 0, 320, 240); }, 110);
+        toast("📺 TV Powered OFF. Click the power button on the TV to turn it back on.");
+      } else {
+        toast("📺 CRT TV ON — CH 03: NEON PONG '84!");
+      }
+    }
+
+    function filterSys(sys, btn) {
+      activeFilter = sys;
+      document.querySelectorAll(".tab").forEach((b) => b.classList.remove("active"));
+      if (btn) btn.classList.add("active");
+      renderRoms();
+    }
+
+    function renderRoms() {
+      const grid = document.getElementById("romGrid");
+      const list = activeFilter === "ALL" ? allRoms : allRoms.filter((r) => r.system === activeFilter);
+      if (list.length === 0) {
+        grid.innerHTML = `<div class="rom-item"><div><strong>No cartridges found (${activeFilter})</strong><div style="font-size:11.5px;color:#94a3b8;">Place legally owned ROMs in ~/Games/ROMs/ &amp; click Rescan.</div></div></div>`;
+        return;
+      }
+      grid.innerHTML = list
+        .map(
+          (r) => `
+        <div class="rom-item">
+          <div>
+            <strong>${r.name}</strong> <span class="pill">${r.system}</span>
+            <div style="font-size:11px;color:#94a3b8;">Core: ${r.core}</div>
+          </div>
+          <button class="btn" onclick="launchRom('${r.path.replace(/'/g, "\\'")}')">▶ Play</button>
+        </div>`
+        )
+        .join("");
+    }
+
+    function renderFolders(folders) {
+      const wrap = document.getElementById("folderPills");
+      if (!folders || folders.length === 0) { wrap.innerHTML = ""; return; }
+      wrap.innerHTML = `<span style="font-size:11px; color:#94a3b8;">Scanning:</span>` + folders
+        .map(
+          (f) => `<span class="pill" style="display:inline-flex;align-items:center;gap:6px;background:rgba(34,211,238,0.12);color:#7dd3fc;border-color:rgba(34,211,238,0.35);">
+            📁 ${f}
+            <button onclick="removeRomFolder('${f.replace(/'/g, "\\'")}')" style="background:none;border:none;color:#fb7185;cursor:pointer;font-weight:800;font-size:12px;" title="Remove folder">×</button>
+          </span>`
+        )
+        .join("");
+    }
+
+    function applyRomPayload(res) {
+      if (res.ok === false) {
+        toast(`Notice: ${res.error}`);
+        if (res.picker_cancelled) document.getElementById("romFolderInput")?.focus();
+        return;
+      }
+      allRoms = res.roms || [];
+      renderFolders(res.folders || []);
+      toast(`Auto-scanned ${(res.folders || []).length} folder(s): found ${allRoms.length} cartridge(s) • RetroArch: ${res.retroarch ? "READY" : "INSTALLABLE"}`);
+      renderRoms();
+    }
+
+    async function loadRoms() {
+      if (!window.__RAD_TOKEN__) { renderRoms(); return; }
+      const res = await fetch("/api/roms").then((r) => r.json());
+      applyRomPayload(res);
+    }
+
+    async function addRomFolder() {
+      const inp = document.getElementById("romFolderInput");
+      const dir = (inp?.value || "").trim();
+      if (!dir) return toast("Enter a folder path to scan (e.g. ~/Games/ROMs or /media/usb/ROMs).");
+      toast(`Scanning ${dir} recursively for retro ROMs…`);
+      const res = await fetch("/api/rom-folders/add", {
+        method: "POST",
+        headers: { "X-Rad-Token": window.__RAD_TOKEN__ || "" },
+        body: dir,
+      }).then((r) => r.json());
+      if (res.ok !== false && inp) inp.value = "";
+      applyRomPayload(res);
+    }
+
+    async function pickRomFolder() {
+      toast("Opening native folder browser…");
+      const res = await fetch("/api/rom-folders/pick", {
+        method: "POST",
+        headers: { "X-Rad-Token": window.__RAD_TOKEN__ || "" },
+      }).then((r) => r.json());
+      applyRomPayload(res);
+    }
+
+    async function removeRomFolder(dir) {
+      const res = await fetch("/api/rom-folders/remove", {
+        method: "POST",
+        headers: { "X-Rad-Token": window.__RAD_TOKEN__ || "" },
+        body: dir,
+      }).then((r) => r.json());
+      applyRomPayload(res);
+    }
+
+    async function launchRom(path) {
+      toast(`Inserting cartridge ${path} into RetroArch…`);
+      const res = await fetch("/api/launch-rom", {
+        method: "POST",
+        headers: { "X-Rad-Token": window.__RAD_TOKEN__ || "" },
+        body: path,
+      }).then((r) => r.json());
+      toast(res.ok ? `PLAYING: ${res.message}` : `Notice: ${res.error}`);
+    }
+
+    // Live Playable CRT Screen: NEON PONG '84
+    let py = 96, cy = 96, bx = 160, by = 120, vx = 3.2, vy = 2.2, pScore = 0, cScore = 0;
+    const keys = {};
+    window.addEventListener("keydown", (e) => (keys[e.key] = true));
+    window.addEventListener("keyup", (e) => (keys[e.key] = false));
+    function startPong() { pScore = 0; cScore = 0; bx = 160; by = 120; tvOn = true; }
+
+    const ctx = document.getElementById("crtCanvas").getContext("2d");
+    setInterval(() => {
+      if (!tvOn) return;
+      if (keys["w"] || keys["ArrowUp"]) py = Math.max(8, py - 4.5);
+      if (keys["s"] || keys["ArrowDown"]) py = Math.min(184, py + 4.5);
+      if (cy + 24 < by) cy = Math.min(184, cy + 2.8);
+      if (cy + 24 > by) cy = Math.max(8, cy - 2.8);
+      bx += vx; by += vy;
+      if (by <= 8 || by >= 232) vy = -vy;
+      if (bx <= 22 && by >= py && by <= py + 48) { vx = Math.abs(vx) * 1.03; beep(540, 0.04); }
+      if (bx >= 298 && by >= cy && by <= cy + 48) { vx = -Math.abs(vx) * 1.03; beep(420, 0.04); }
+      if (bx < 0) { cScore++; bx = 160; by = 120; vx = 3.2; }
+      if (bx > 320) { pScore++; bx = 160; by = 120; vx = -3.2; }
+
+      ctx.fillStyle = "#040814"; ctx.fillRect(0, 0, 320, 240);
+      ctx.strokeStyle = "rgba(34,211,238,0.28)"; ctx.setLineDash([6, 6]);
+      ctx.beginPath(); ctx.moveTo(160, 0); ctx.lineTo(160, 240); ctx.stroke(); ctx.setLineDash([]);
+      ctx.fillStyle = "#22d3ee"; ctx.fillRect(12, py, 8, 48);
+      ctx.fillStyle = "#f472b6"; ctx.fillRect(300, cy, 8, 48);
+      ctx.fillStyle = "#fbbf24"; ctx.fillRect(bx - 4, by - 4, 8, 8);
+      ctx.fillStyle = "#34d399"; ctx.font = "bold 12px monospace";
+      ctx.fillText("CH 03", 10, 18);
+      ctx.fillStyle = "#fde047"; ctx.font = "bold 16px monospace";
+      ctx.fillText(`${pScore} - ${cScore}`, 136, 22);
+    }, 16);
+
+    loadRoms();
+  </script>
+</body>
+</html>

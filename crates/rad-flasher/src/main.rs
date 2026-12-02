@@ -76,7 +76,7 @@ USAGE:
 
     let url = format!("http://{}", addr);
     println!("============================================================");
-    println!("  Project RAD Cross-Platform USB Flasher Wizard (v{VERSION})");
+    println!("  ⚡ USB RADIZER — Project RAD Cross-Platform Flasher (v{VERSION})");
     println!("  GUI URL : {}", url);
     println!("  OS/Arch : {} ({})", env::consts::OS, env::consts::ARCH);
     println!("  Mode    : {}", if cfg.dry_run { "DRY RUN" } else { "LIVE WRITER" });
