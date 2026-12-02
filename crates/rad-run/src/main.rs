@@ -10,6 +10,7 @@ mod router;
 mod sandbox;
 mod server;
 mod usb_wizard;
+mod vault;
 
 use agent::cmd_agent;
 use banner::{play_boot_animation, play_secret_1987, PROJECT_RAD_BBS_BANNER, TOTALLY_RADICAL_BANNER};

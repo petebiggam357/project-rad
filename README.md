@@ -108,7 +108,7 @@ flowchart TD
 3. Set **Name:** `Project RAD OS`, **Type:** `Linux`, **Version:** `Debian (64-bit)` → **Next**.
 4. Set **Memory:** `2048 MB`, **Processors:** `2`, and **check `Enable EFI (special OSes only)`** *(required for UEFI boot)* → **Next**.
 5. Select **`Use an Existing Virtual Hard Disk File`**, click the **folder icon** → **Add** → pick `project-rad-0.0.1-alpha-x86_64.vdi` → **Choose** → **Finish**.
-6. Click **Start** — boots automatically into the **COSMIC-Style Wayland Desktop** (user `rad`, password `rad`), with **Project RAD Control Center** + **`foot` Power Terminal**!
+6. Click **Start** — boots automatically into the **Flagship Obsidian + Synthwave Wayland Desktop** (user `rad`, password `rad`), with **Brave Browser**, **`💎 RAD Vault` Multi-Chain Encrypted Wallet** (`/wallet`), **`🛡️ RAD Security Suite`** (`/security` — ClamTk, OpenSnitch, KeePassXC, rkhunter, BleachBit, WireGuard/Tor, Hybrid PQ), and **`foot` Power Terminal**!
 
 **Dual-First Desktop & Terminal Shortcuts:**
 - `Super + Enter` → Instant `foot` Power Terminal | `Super + Space` → Spotlight App Launcher (`fuzzel`) | `Super + E` → File Manager (`pcmanfm`)
@@ -147,10 +147,10 @@ rad-run serve                              # Opens the live Control Center UI at
 
 ## Developer Quickstart
 
-Zero external crates — builds offline in under 1 second and runs **21 unit tests** across all three workspace crates:
+Zero external crates — builds offline in under 1 second and runs **22 unit tests** across all three workspace crates:
 
 ```bash
-# 1. Run all 21 workspace tests (binary parsers, SHA-256, WOTS+ PQ, x402 hash-chain, USB drive filters)
+# 1. Run all 22 workspace tests (binary parsers, SHA-256, WOTS+ PQ, AES-256 vault, x402 hash-chain, USB drive filters)
 cargo test --workspace
 
 # 2. Build release binaries (`rad-run`, `rad-sign`, `rad-flasher`)

@@ -1,0 +1,214 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>RAD Vault — Multi-Chain Encrypted Wallet</title>
+  <style>
+    :root {
+      --bg: #050811;
+      --glass: rgba(13, 20, 38, 0.78);
+      --border: rgba(56, 189, 248, 0.28);
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --cyan: #22d3ee;
+      --purple: #e879f9;
+      --emerald: #34d399;
+      --amber: #fbbf24;
+      --rose: #fb7185;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+      background:
+        radial-gradient(850px 450px at 12% 0%, rgba(34, 211, 238, 0.18), transparent 60%),
+        radial-gradient(750px 450px at 88% 10%, rgba(232, 121, 249, 0.16), transparent 60%),
+        var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      padding: 20px 20px 64px;
+    }
+    .topbar {
+      max-width: 1060px; margin: 0 auto 20px;
+      display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 12px;
+      padding: 14px 20px; border-radius: 16px;
+      background: var(--glass); border: 1px solid var(--border); backdrop-filter: blur(18px);
+    }
+    .brand { display: flex; align-items: center; gap: 10px; font-weight: 800; font-size: 18px; }
+    .nav { display: flex; gap: 8px; }
+    .nav a {
+      text-decoration: none; color: #cbd5e1; font-size: 12.5px; font-weight: 700;
+      padding: 7px 13px; border-radius: 999px; background: rgba(15, 23, 42, 0.85);
+      border: 1px solid rgba(148, 163, 184, 0.22);
+    }
+    .nav a.active, .nav a:hover { border-color: var(--cyan); color: var(--cyan); }
+    .wrap { max-width: 1060px; margin: 0 auto; display: grid; gap: 18px; }
+    .card {
+      background: var(--glass); border: 1px solid var(--border);
+      border-radius: 18px; padding: 22px; backdrop-filter: blur(18px);
+      display: grid; gap: 14px;
+    }
+    .head { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 10px; }
+    .title { font-size: 16px; font-weight: 800; }
+    .sub { font-size: 12.5px; color: var(--muted); }
+    .pill {
+      font-size: 11px; font-weight: 700; padding: 4px 10px; border-radius: 999px;
+      background: rgba(52, 211, 153, 0.14); color: var(--emerald);
+      border: 1px solid rgba(52, 211, 153, 0.35);
+    }
+    .pill.pq { background: rgba(232, 121, 249, 0.14); color: var(--purple); border-color: rgba(232, 121, 249, 0.35); }
+    .row { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
+    input {
+      flex: 1; min-width: 240px;
+      background: #030712; color: var(--text);
+      border: 1px solid rgba(148, 163, 184, 0.28);
+      border-radius: 10px; padding: 11px 14px; font-size: 13.5px;
+    }
+    input:focus { outline: none; border-color: var(--cyan); }
+    .btn {
+      border: none; border-radius: 10px; padding: 11px 16px;
+      font-weight: 800; font-size: 12.5px; cursor: pointer;
+      color: #050811; background: linear-gradient(135deg, var(--cyan), #60a5fa);
+    }
+    .btn.secondary { background: rgba(15, 23, 42, 0.9); color: #f8fafc; border: 1px solid rgba(148, 163, 184, 0.3); }
+    .btn.gold { background: linear-gradient(135deg, var(--amber), #f97316); color: #050811; }
+    .chain-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(290px, 1fr)); gap: 14px; }
+    .chain-card {
+      background: rgba(3, 7, 18, 0.72); border: 1px solid rgba(148, 163, 184, 0.2);
+      border-radius: 14px; padding: 16px; display: grid; gap: 8px;
+    }
+    .chain-card:hover { border-color: var(--cyan); }
+    .addr {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 12px; color: #7dd3fc; background: #020617;
+      padding: 8px 10px; border-radius: 8px; word-break: break-all;
+      border: 1px solid rgba(56, 189, 248, 0.22);
+    }
+    .status-box {
+      font-family: ui-monospace, monospace; font-size: 12px; color: #6ee7b7;
+      background: #030712; padding: 12px 14px; border-radius: 10px;
+      border: 1px solid rgba(52, 211, 153, 0.28); white-space: pre-wrap;
+    }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">💎 RAD Vault <span class="pill pq">Multi-Chain • AES-256 + PBKDF2-600k</span></div>
+    <nav class="nav">
+      <a href="/">🚀 Control Center</a>
+      <a href="/wallet" class="active">💎 RAD Vault</a>
+      <a href="/security">🛡️ Security Suite</a>
+    </nav>
+  </header>
+
+  <main class="wrap">
+    <section class="card">
+      <div class="head">
+        <div>
+          <div class="title">Zero-Custody Encrypted Multi-Chain Vault</div>
+          <div class="sub" id="vaultMeta">Checking local encrypted vault status…</div>
+        </div>
+        <span class="pill" id="vaultBadge">AES-256-CBC • 600,000 PBKDF2 • SHA-256 MAC</span>
+      </div>
+
+      <div class="row">
+        <input id="passInput" type="password" placeholder="Enter strong vault passphrase (min 8 chars)…" />
+        <button class="btn" onclick="createVault()">Create New Multi-Chain Vault</button>
+        <button class="btn secondary" onclick="unlockVault()">Unlock Vault</button>
+        <button class="btn gold" onclick="exportBackup()">Export Encrypted Backup (.radbak)</button>
+      </div>
+
+      <div class="status-box" id="vaultLog">Ready. Create a new encrypted vault or unlock your existing multi-chain vault. Keys stay encrypted on disk — never exposed to browser extensions.</div>
+      <div class="sub">Note: RAD Vault v0.0.1-alpha is a pre-release development vault with native hardware-wallet USB-HID support. Use audited hardware signers (Ledger/Trezor/Coldcard) for large mainnet holdings.</div>
+    </section>
+
+    <section class="card" id="accountsSection" style="display:none;">
+      <div class="head">
+        <div>
+          <div class="title">Active Multi-Chain Accounts (<span id="vaultIdLabel"></span>)</div>
+          <div class="sub">All major chains derived from one encrypted 256-bit master vault.</div>
+        </div>
+        <span class="pill pq">5 Chains Ready</span>
+      </div>
+      <div class="chain-grid" id="chainGrid"></div>
+    </section>
+  </main>
+
+  <script>
+    function log(msg, isErr = false) {
+      const el = document.getElementById("vaultLog");
+      el.style.color = isErr ? "#fb7185" : "#6ee7b7";
+      el.textContent = msg;
+    }
+
+    async function refreshStatus() {
+      if (!window.__RAD_TOKEN__) return;
+      const st = await fetch("/api/vault-status").then((r) => r.json());
+      document.getElementById("vaultMeta").textContent = st.exists
+        ? `Encrypted Vault Found: ${st.path} • x402 Spend: ${(st.x402_spent_cents / 100).toFixed(2)} USD (${st.x402_entries} tx)`
+        : `No vault created yet. Target path: ${st.path}`;
+    }
+
+    function renderAccounts(data) {
+      document.getElementById("accountsSection").style.display = "grid";
+      document.getElementById("vaultIdLabel").textContent = "ID: " + data.vault_id;
+      document.getElementById("chainGrid").innerHTML = data.accounts
+        .map(
+          (a) => `
+        <div class="chain-card">
+          <div class="head">
+            <strong>${a.chain}</strong>
+            <span class="pill pq">${a.symbol}</span>
+          </div>
+          <div class="addr">${a.address}</div>
+          <div class="head">
+            <span class="sub">Path: ${a.path}</span>
+            <button class="btn secondary" style="padding:5px 10px; font-size:11px;" onclick="navigator.clipboard?.writeText('${a.address}')">Copy</button>
+          </div>
+        </div>`
+        )
+        .join("");
+    }
+
+    async function createVault() {
+      const pass = document.getElementById("passInput").value;
+      if (pass.length < 8) return log("Passphrase must be at least 8 characters.", true);
+      log("Generating 256-bit entropy & encrypting vault with AES-256 + 600,000 PBKDF2 iterations…");
+      const res = await fetch("/api/vault-create", {
+        method: "POST",
+        headers: { "X-Rad-Token": window.__RAD_TOKEN__ || "" },
+        body: pass,
+      }).then((r) => r.json());
+      if (!res.ok) return log("ERROR: " + res.error, true);
+      log(`VAULT CREATED & ENCRYPTED AT REST!\nCipher: ${res.cipher}\nVault ID: ${res.vault_id}`);
+      renderAccounts(res);
+      refreshStatus();
+    }
+
+    async function unlockVault() {
+      const pass = document.getElementById("passInput").value;
+      if (!pass) return log("Enter your vault passphrase first.", true);
+      log("Verifying SHA-256 MAC & decrypting vault…");
+      const res = await fetch("/api/vault-unlock", {
+        method: "POST",
+        headers: { "X-Rad-Token": window.__RAD_TOKEN__ || "" },
+        body: pass,
+      }).then((r) => r.json());
+      if (!res.ok) return log("UNLOCK REJECTED: " + res.error, true);
+      log(`VAULT UNLOCKED & VERIFIED!\nVault ID: ${res.vault_id}`);
+      renderAccounts(res);
+    }
+
+    async function exportBackup() {
+      const res = await fetch("/api/vault-backup", {
+        method: "POST",
+        headers: { "X-Rad-Token": window.__RAD_TOKEN__ || "" },
+      }).then((r) => r.json());
+      if (!res.ok) return log("BACKUP ERROR: " + res.error, true);
+      log(`ENCRYPTED BACKUP EXPORTED!\nFile   : ${res.backup_path}\nSHA-256: ${res.sha256}`);
+    }
+
+    refreshStatus();
+  </script>
+</body>
+</html>

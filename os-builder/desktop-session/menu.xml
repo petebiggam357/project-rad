@@ -1,0 +1,48 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<openbox_menu>
+  <menu id="root-menu" label="Project RAD">
+    <item label="🦁 Brave Browser">
+      <action name="Execute" command="brave-browser --no-first-run" />
+    </item>
+    <item label="💎 RAD Multi-Chain Wallet">
+      <action name="Execute" command="brave-browser --app=http://127.0.0.1:7420/wallet" />
+    </item>
+    <item label="🚀 Control Center">
+      <action name="Execute" command="brave-browser --app=http://127.0.0.1:7420/" />
+    </item>
+    <separator />
+    <menu id="security-menu" label="🛡️ Security Suite">
+      <item label="🛡️ RAD Security Center (GUI)">
+        <action name="Execute" command="brave-browser --app=http://127.0.0.1:7420/security" />
+      </item>
+      <item label="🦠 ClamTk Antivirus Scanner">
+        <action name="Execute" command="clamtk" />
+      </item>
+      <item label="🔥 OpenSnitch Anti-Spyware Firewall">
+        <action name="Execute" command="opensnitch-ui" />
+      </item>
+      <item label="🔐 KeePassXC Password Vault">
+        <action name="Execute" command="keepassxc" />
+      </item>
+      <item label="🧹 BleachBit Privacy Cleaner">
+        <action name="Execute" command="bleachbit" />
+      </item>
+      <item label="🕵️ Rootkit Hunter Scan">
+        <action name="Execute" command="foot -e sh -c 'sudo rkhunter --check --sk; read -p \"Press Enter...\" _'" />
+      </item>
+    </menu>
+    <item label=">_ Power Terminal">
+      <action name="Execute" command="foot" />
+    </item>
+    <item label="📁 File Manager">
+      <action name="Execute" command="pcmanfm" />
+    </item>
+    <separator />
+    <item label="🔄 Reboot">
+      <action name="Execute" command="systemctl reboot" />
+    </item>
+    <item label="⏻ Shut Down">
+      <action name="Execute" command="systemctl poweroff" />
+    </item>
+  </menu>
+</openbox_menu>

@@ -1,0 +1,45 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1920" height="1080" viewBox="0 0 1920 1080">
+  <defs>
+    <linearGradient id="sky" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#04060E"/>
+      <stop offset="55%" stop-color="#0B1124"/>
+      <stop offset="100%" stop-color="#190B2E"/>
+    </linearGradient>
+    <radialGradient id="sunGlow" cx="50%" cy="62%" r="36%">
+      <stop offset="0%" stop-color="#E879F9" stop-opacity="0.34"/>
+      <stop offset="50%" stop-color="#38BDF8" stop-opacity="0.14"/>
+      <stop offset="100%" stop-color="#04060E" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="sunDisc" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#FBBF24"/>
+      <stop offset="50%" stop-color="#E879F9"/>
+      <stop offset="100%" stop-color="#6366F1"/>
+    </linearGradient>
+  </defs>
+  <rect width="1920" height="1080" fill="url(#sky)"/>
+  <rect width="1920" height="1080" fill="url(#sunGlow)"/>
+
+  <!-- Retro Synthwave Sun -->
+  <circle cx="960" cy="640" r="190" fill="url(#sunDisc)" opacity="0.28"/>
+  <rect x="750" y="665" width="420" height="12" fill="#0B1124" opacity="0.7"/>
+  <rect x="750" y="695" width="420" height="16" fill="#0B1124" opacity="0.8"/>
+  <rect x="750" y="730" width="420" height="22" fill="#0B1124" opacity="0.9"/>
+
+  <!-- Horizon Neon Line -->
+  <line x1="0" y1="740" x2="1920" y2="740" stroke="#22D3EE" stroke-width="2.5" opacity="0.7"/>
+
+  <!-- Perspective Synthwave Grid -->
+  <g stroke="#22D3EE" stroke-opacity="0.24" stroke-width="1.5">
+    <line x1="0" y1="780" x2="1920" y2="780"/>
+    <line x1="0" y1="835" x2="1920" y2="835"/>
+    <line x1="0" y1="905" x2="1920" y2="905"/>
+    <line x1="0" y1="990" x2="1920" y2="990"/>
+    <line x1="960" y1="740" x2="960" y2="1080"/>
+    <line x1="960" y1="740" x2="640" y2="1080"/>
+    <line x1="960" y1="740" x2="1280" y2="1080"/>
+    <line x1="960" y1="740" x2="280" y2="1080"/>
+    <line x1="960" y1="740" x2="1640" y2="1080"/>
+    <line x1="960" y1="740" x2="0" y2="940"/>
+    <line x1="960" y1="740" x2="1920" y2="940"/>
+  </g>
+</svg>

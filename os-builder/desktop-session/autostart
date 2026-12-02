@@ -1,26 +1,28 @@
 #!/bin/sh
-# Project RAD OS — COSMIC-Style Dual-First Wayland Desktop (`labwc` autostart)
+# Project RAD OS — Flagship Obsidian + Synthwave Wayland Desktop (`labwc` autostart)
 
-# 1. Start Obsidian + Neon Cyan Top Panel (`waybar`)
+# 1. Set high-res Synthwave Obsidian wallpaper
+if command -v swaybg >/dev/null 2>&1 && [ -f /usr/share/project-rad/wallpaper.png ]; then
+  swaybg -i /usr/share/project-rad/wallpaper.png -m fill >/tmp/rad-swaybg.log 2>&1 &
+fi
+
+# 2. Start Glass Top Panel (`waybar`) with Brave, Wallet & Security buttons
 if command -v waybar >/dev/null 2>&1; then
   waybar -c /etc/xdg/waybar/config.jsonc -s /etc/xdg/waybar/style.css >/tmp/rad-waybar.log 2>&1 &
 fi
 
-# 2. Launch Project RAD Control Center server strictly on 127.0.0.1:7420
+# 3. Start OpenSnitch interactive anti-spyware / AI egress firewall UI if installed
+if command -v opensnitch-ui >/dev/null 2>&1; then
+  opensnitch-ui >/tmp/rad-opensnitch.log 2>&1 &
+fi
+
+# 4. Launch Project RAD Control Center, Multi-Chain Wallet & Security Suite server (127.0.0.1:7420)
 if [ -x /usr/bin/rad-run ]; then
   (cd /usr/share/project-rad && /usr/bin/rad-run serve --port 7420) >/tmp/rad-control-center.log 2>&1 &
 fi
 
-# 3. Open Power Terminal (`foot`) with retro BBS boot splash on first login
-if command -v foot >/dev/null 2>&1; then
-  foot -e sh -c '/usr/bin/rad-run boot-splash --fast; exec bash' &
-fi
-
-# 4. Open Project RAD Control Center GUI if a Wayland browser is installed
+# 5. Open Brave Browser in sleek app mode pointed at Project RAD Control Center
 sleep 2
-for browser in firefox-esr firefox chromium epiphany; do
-  if command -v "$browser" >/dev/null 2>&1; then
-    "$browser" "http://127.0.0.1:7420" >/tmp/rad-browser.log 2>&1 &
-    break
-  fi
-done
+if command -v brave-browser >/dev/null 2>&1; then
+  brave-browser --no-first-run --app=http://127.0.0.1:7420/ >/tmp/rad-browser.log 2>&1 &
+fi

@@ -9,6 +9,7 @@
 *.vbox-prev
 *.nvram
 /PR/
+rad-flasher-*
 *.ext
 *.rad-ext
 *.verity

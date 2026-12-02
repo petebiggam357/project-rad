@@ -1,0 +1,163 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>RAD Security Suite — Post-Quantum & Anti-AI Defense Center</title>
+  <style>
+    :root {
+      --bg: #050811;
+      --glass: rgba(13, 20, 38, 0.78);
+      --border: rgba(56, 189, 248, 0.28);
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --cyan: #22d3ee;
+      --purple: #e879f9;
+      --emerald: #34d399;
+      --amber: #fbbf24;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+      background:
+        radial-gradient(850px 450px at 12% 0%, rgba(52, 211, 153, 0.14), transparent 60%),
+        radial-gradient(750px 450px at 88% 10%, rgba(232, 121, 249, 0.16), transparent 60%),
+        var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      padding: 20px 20px 64px;
+    }
+    .topbar {
+      max-width: 1120px; margin: 0 auto 20px;
+      display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 12px;
+      padding: 14px 20px; border-radius: 16px;
+      background: var(--glass); border: 1px solid var(--border); backdrop-filter: blur(18px);
+    }
+    .brand { display: flex; align-items: center; gap: 10px; font-weight: 800; font-size: 18px; }
+    .nav { display: flex; gap: 8px; }
+    .nav a {
+      text-decoration: none; color: #cbd5e1; font-size: 12.5px; font-weight: 700;
+      padding: 7px 13px; border-radius: 999px; background: rgba(15, 23, 42, 0.85);
+      border: 1px solid rgba(148, 163, 184, 0.22);
+    }
+    .nav a.active, .nav a:hover { border-color: var(--cyan); color: var(--cyan); }
+    .wrap { max-width: 1120px; margin: 0 auto; display: grid; gap: 18px; }
+    .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(310px, 1fr)); gap: 16px; }
+    .card {
+      background: var(--glass); border: 1px solid var(--border);
+      border-radius: 18px; padding: 20px; backdrop-filter: blur(18px);
+      display: flex; flex-direction: column; justify-content: space-between; gap: 12px;
+    }
+    .card:hover { border-color: var(--cyan); }
+    .head { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+    .title { font-size: 15px; font-weight: 800; }
+    .sub { font-size: 12.5px; color: var(--muted); line-height: 1.45; }
+    .pill {
+      font-size: 11px; font-weight: 700; padding: 3px 10px; border-radius: 999px;
+      background: rgba(52, 211, 153, 0.14); color: var(--emerald);
+      border: 1px solid rgba(52, 211, 153, 0.35); white-space: nowrap;
+    }
+    .pill.pq { background: rgba(232, 121, 249, 0.14); color: var(--purple); border-color: rgba(232, 121, 249, 0.35); }
+    .pill.warn { background: rgba(251, 191, 36, 0.14); color: var(--amber); border-color: rgba(251, 191, 36, 0.35); }
+    .cmd {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 11.5px; color: #7dd3fc; background: #030712;
+      padding: 8px 10px; border-radius: 8px; border: 1px solid rgba(56, 189, 248, 0.22);
+    }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">🛡️ RAD Security Suite <span class="pill pq">Post-Quantum • Anti-Malware • Anti-AI</span></div>
+    <nav class="nav">
+      <a href="/">🚀 Control Center</a>
+      <a href="/wallet">💎 RAD Vault</a>
+      <a href="/security" class="active">🛡️ Security Suite</a>
+    </nav>
+  </header>
+
+  <main class="wrap">
+    <section class="card" style="padding:18px 22px;">
+      <div class="head">
+        <div>
+          <div class="title">Live Kernel &amp; Post-Quantum Defense Status</div>
+          <div class="sub" id="kernelSummary">Auditing Landlock LSM, Seccomp, Bubblewrap, and preinstalled security tools…</div>
+        </div>
+        <span class="pill">ZERO-TRUST ACTIVE</span>
+      </div>
+    </section>
+
+    <section class="grid">
+      <div class="card">
+        <div>
+          <div class="head"><div class="title">🦠 ClamAV / ClamTk Antivirus</div><span class="pill" id="stClam">CHECKING</span></div>
+          <p class="sub" style="margin-top:6px;">Scans Linux, Windows (.exe/.msi), macOS (.dmg), and Android (.apk) files for viruses, spyware, and trojans before execution.</p>
+        </div>
+        <div class="cmd">clamtk  &nbsp;|&nbsp;  clamscan -r ~/Downloads</div>
+      </div>
+
+      <div class="card">
+        <div>
+          <div class="head"><div class="title">🔥 OpenSnitch Anti-Spyware &amp; AI Firewall</div><span class="pill" id="stSnitch">CHECKING</span></div>
+          <p class="sub" style="margin-top:6px;">Interactive per-app outbound firewall that pops up immediately whenever any app or AI agent attempts an unknown network connection.</p>
+        </div>
+        <div class="cmd">opensnitch-ui</div>
+      </div>
+
+      <div class="card">
+        <div>
+          <div class="head"><div class="title">🔐 KeePassXC Encrypted Passkey Vault</div><span class="pill" id="stKeepass">CHECKING</span></div>
+          <p class="sub" style="margin-top:6px;">Offline, quantum-resistant symmetric AES-256 / ChaCha20 + Argon2id password &amp; YubiKey/FIDO2 manager.</p>
+        </div>
+        <div class="cmd">keepassxc</div>
+      </div>
+
+      <div class="card">
+        <div>
+          <div class="head"><div class="title">🕵️ Rootkit Hunter (rkhunter)</div><span class="pill" id="stRk">CHECKING</span></div>
+          <p class="sub" style="margin-top:6px;">Audits system binaries, kernel modules, and hidden ports for rootkits, backdoors, and persistent spyware.</p>
+        </div>
+        <div class="cmd">sudo rkhunter --check --sk</div>
+      </div>
+
+      <div class="card">
+        <div>
+          <div class="head"><div class="title">🧹 BleachBit Privacy &amp; Trace Cleaner</div><span class="pill" id="stBleach">CHECKING</span></div>
+          <p class="sub" style="margin-top:6px;">1-click secure shredding of caches, cookies, logs, and temporary files across browsers and apps.</p>
+        </div>
+        <div class="cmd">bleachbit</div>
+      </div>
+
+      <div class="card">
+        <div>
+          <div class="head"><div class="title">⚛️ Hybrid Post-Quantum &amp; WireGuard/Tor</div><span class="pill pq" id="stNetSec">CHECKING</span></div>
+          <p class="sub" style="margin-top:6px;">WOTS+-SHA256-MERKLE16 + Ed25519 file signing (`rad-sign`), OpenSSL 3.5 ML-KEM TLS, OpenSSH 9.9 PQ KEX, WireGuard &amp; Tor.</p>
+        </div>
+        <div class="cmd">rad-sign verify &lt;pub-dir&gt; &lt;file&gt;</div>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    function setBadge(id, ok) {
+      const el = document.getElementById(id);
+      if (!el) return;
+      el.textContent = ok ? "READY" : "INSTALLABLE";
+      el.className = ok ? "pill" : "pill warn";
+    }
+    async function loadSuite() {
+      if (!window.__RAD_TOKEN__) return;
+      const d = await fetch("/api/security-suite").then((r) => r.json());
+      document.getElementById("kernelSummary").textContent =
+        `Landlock LSM: ${d.landlock ? "ENABLED" : "OFF"} • MAC: ${d.lsm} • Seccomp: ${d.seccomp ? "ON" : "OFF"} • Bubblewrap: ${d.bwrap ? "READY" : "MISSING"}`;
+      setBadge("stClam", d.clamav || d.clamtk);
+      setBadge("stSnitch", d.opensnitch);
+      setBadge("stKeepass", d.keepassxc);
+      setBadge("stRk", d.rkhunter);
+      setBadge("stBleach", d.bleachbit);
+      setBadge("stNetSec", d.wireguard || d.tor);
+    }
+    loadSuite();
+  </script>
+</body>
+</html>

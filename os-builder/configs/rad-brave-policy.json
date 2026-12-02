@@ -1,0 +1,12 @@
+{
+  "HomepageLocation": "http://127.0.0.1:7420/",
+  "HomepageIsNewTabPage": false,
+  "RestoreOnStartup": 4,
+  "RestoreOnStartupURLs": ["http://127.0.0.1:7420/"],
+  "BraveRewardsDisabled": true,
+  "BraveNewsDisabled": true,
+  "BraveVPNDisabled": true,
+  "BraveAIChatEnabled": false,
+  "MetricsReportingEnabled": false,
+  "DnsOverHttpsMode": "automatic"
+}

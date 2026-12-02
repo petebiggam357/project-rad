@@ -1,8 +1,10 @@
 use crate::agent::{build_safe_workspace_snapshot, probe_local_ai, query_local_ollama};
 use crate::compat::recommend_profile;
-use crate::crypto::{evaluate_x402_payment, X402Decision};
+use crate::crypto::{default_ledger_path, evaluate_x402_payment, verify_and_sum_ledger, X402Decision};
 use crate::inspector::{host_arch, inspect_file};
+use crate::landlock::probe_kernel_security;
 use crate::router::{backend_available, find_in_path, plan_execution};
+use crate::vault::{create_encrypted_vault, default_vault_path, export_encrypted_backup, unlock_encrypted_vault};
 use rad_pq::wots::random_seed_32;
 use rad_pq::{sha256_file, to_hex, verify_file_hybrid};
 use std::fs;
@@ -77,18 +79,85 @@ fn handle_connection(mut stream: TcpStream, session_token: &str) {
 
     match (method, path) {
         ("GET", "/") | ("GET", "/index.html") => {
-            let html = fs::read_to_string("ui/index.html").unwrap_or_else(|_| {
-                "<h1>Project Rad UI not found (run from repo root)</h1>".to_string()
-            });
-            // Inject loopback session token into page memory for authenticated local API calls
-            let injected = html.replace(
-                "</head>",
-                &format!(
-                    "<script>window.__RAD_TOKEN__ = \"{}\";</script></head>",
-                    session_token
-                ),
+            serve_html_with_token(&mut stream, "ui/index.html", session_token);
+        }
+        ("GET", "/wallet") | ("GET", "/wallet.html") => {
+            serve_html_with_token(&mut stream, "ui/wallet.html", session_token);
+        }
+        ("GET", "/security") | ("GET", "/security.html") => {
+            serve_html_with_token(&mut stream, "ui/security.html", session_token);
+        }
+        ("GET", "/api/vault-status") => {
+            let vp = default_vault_path();
+            let exists = vp.exists();
+            let (spent_cents, _, count) = verify_and_sum_ledger(&default_ledger_path()).unwrap_or((0, String::new(), 0));
+            let json = format!(
+                r#"{{"exists":{},"path":"{}","cipher":"AES-256-CBC + PBKDF2-SHA256 (600k iters) + SHA-256 MAC","x402_spent_cents":{},"x402_entries":{}}}"#,
+                exists,
+                json_escape(&vp.display().to_string()),
+                spent_cents,
+                count
             );
-            send_response(&mut stream, "200 OK", "text/html; charset=utf-8", &injected);
+            send_response(&mut stream, "200 OK", "application/json", &json);
+        }
+        ("POST", "/api/vault-create") => {
+            if auth_token != session_token {
+                send_response(&mut stream, "403 Forbidden", "application/json", r#"{"error":"invalid token"}"#);
+                return;
+            }
+            let vp = default_vault_path();
+            let json = match create_encrypted_vault(&vp, body.trim()) {
+                Ok(v) => format_vault_json(&v),
+                Err(e) => format!(r#"{{"ok":false,"error":"{}"}}"#, json_escape(&e)),
+            };
+            send_response(&mut stream, "200 OK", "application/json", &json);
+        }
+        ("POST", "/api/vault-unlock") => {
+            if auth_token != session_token {
+                send_response(&mut stream, "403 Forbidden", "application/json", r#"{"error":"invalid token"}"#);
+                return;
+            }
+            let vp = default_vault_path();
+            let json = match unlock_encrypted_vault(&vp, body.trim()) {
+                Ok(v) => format_vault_json(&v),
+                Err(e) => format!(r#"{{"ok":false,"error":"{}"}}"#, json_escape(&e)),
+            };
+            send_response(&mut stream, "200 OK", "application/json", &json);
+        }
+        ("POST", "/api/vault-backup") => {
+            if auth_token != session_token {
+                send_response(&mut stream, "403 Forbidden", "application/json", r#"{"error":"invalid token"}"#);
+                return;
+            }
+            let vp = default_vault_path();
+            let json = match export_encrypted_backup(&vp) {
+                Ok((bak, sha)) => format!(
+                    r#"{{"ok":true,"backup_path":"{}","sha256":"{}"}}"#,
+                    json_escape(&bak.display().to_string()),
+                    sha
+                ),
+                Err(e) => format!(r#"{{"ok":false,"error":"{}"}}"#, json_escape(&e)),
+            };
+            send_response(&mut stream, "200 OK", "application/json", &json);
+        }
+        ("GET", "/api/security-suite") => {
+            let ksec = probe_kernel_security();
+            let json = format!(
+                r#"{{"landlock":{},"lsm":"{}","seccomp":{},"bwrap":{},"clamav":{},"clamtk":{},"opensnitch":{},"keepassxc":{},"rkhunter":{},"bleachbit":{},"wireguard":{},"tor":{}}}"#,
+                ksec.landlock_enabled,
+                json_escape(&ksec.apparmor_or_selinux),
+                ksec.seccomp_supported,
+                find_in_path("bwrap"),
+                find_in_path("clamscan"),
+                find_in_path("clamtk"),
+                find_in_path("opensnitch-ui") || find_in_path("opensnitchd"),
+                find_in_path("keepassxc"),
+                find_in_path("rkhunter"),
+                find_in_path("bleachbit"),
+                find_in_path("wg"),
+                find_in_path("tor")
+            );
+            send_response(&mut stream, "200 OK", "application/json", &json);
         }
         ("GET", "/api/doctor") => {
             let json = build_doctor_json();
@@ -250,6 +319,42 @@ fn handle_connection(mut stream: TcpStream, session_token: &str) {
             );
         }
     }
+}
+
+fn serve_html_with_token(stream: &mut TcpStream, path: &str, session_token: &str) {
+    let html = fs::read_to_string(path).unwrap_or_else(|_| {
+        format!("<h1>Project RAD UI page '{}' not found</h1>", path)
+    });
+    let injected = html.replace(
+        "</head>",
+        &format!(
+            "<script>window.__RAD_TOKEN__ = \"{}\";</script></head>",
+            session_token
+        ),
+    );
+    send_response(stream, "200 OK", "text/html; charset=utf-8", &injected);
+}
+
+fn format_vault_json(v: &crate::vault::VaultUnlocked) -> String {
+    let accs: Vec<String> = v
+        .accounts
+        .iter()
+        .map(|a| {
+            format!(
+                r#"{{"chain":"{}","symbol":"{}","address":"{}","path":"{}"}}"#,
+                json_escape(a.chain),
+                json_escape(a.symbol),
+                json_escape(&a.address),
+                json_escape(a.derivation_path)
+            )
+        })
+        .collect();
+    format!(
+        r#"{{"ok":true,"vault_id":"{}","cipher":"{}","accounts":[{}]}}"#,
+        json_escape(&v.vault_id),
+        json_escape(v.cipher),
+        accs.join(",")
+    )
 }
 
 fn build_doctor_json() -> String {

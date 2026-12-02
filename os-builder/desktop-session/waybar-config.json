@@ -1,16 +1,31 @@
 {
   "layer": "top",
   "position": "top",
-  "height": 34,
+  "height": 38,
   "spacing": 8,
-  "modules-left": ["custom/rad", "custom/terminal", "custom/files", "custom/apps"],
+  "modules-left": ["custom/rad", "custom/brave", "custom/wallet", "custom/security", "custom/terminal", "custom/files"],
   "modules-center": ["clock"],
   "modules-right": ["custom/pq", "cpu", "memory", "network", "custom/power"],
 
   "custom/rad": {
-    "format": "◈ PROJECT RAD",
+    "format": "◈ RAD",
     "on-click": "fuzzel",
-    "tooltip": "Open App Launcher (Super+Space)"
+    "tooltip": "Spotlight App Launcher (Super+Space)"
+  },
+  "custom/brave": {
+    "format": "🦁 Brave",
+    "on-click": "brave-browser --no-first-run",
+    "tooltip": "Launch Brave Browser"
+  },
+  "custom/wallet": {
+    "format": "💎 Wallet",
+    "on-click": "brave-browser --app=http://127.0.0.1:7420/wallet",
+    "tooltip": "Open RAD Vault Multi-Chain Encrypted Wallet"
+  },
+  "custom/security": {
+    "format": "🛡️ Security",
+    "on-click": "brave-browser --app=http://127.0.0.1:7420/security",
+    "tooltip": "Open RAD Post-Quantum & Anti-AI Security Suite"
   },
   "custom/terminal": {
     "format": ">_ Terminal",
@@ -18,21 +33,16 @@
     "tooltip": "Open Power Terminal (Super+Enter)"
   },
   "custom/files": {
-    "format": "Files",
+    "format": "📁 Files",
     "on-click": "pcmanfm",
     "tooltip": "Open File Manager (Super+E)"
-  },
-  "custom/apps": {
-    "format": "Control Center",
-    "on-click": "sh -c 'for b in firefox-esr chromium epiphany; do command -v $b >/dev/null && exec $b http://127.0.0.1:7420; done'",
-    "tooltip": "Open Project RAD Control Center"
   },
   "clock": {
     "format": "{:%a %b %d  %H:%M}"
   },
   "custom/pq": {
-    "format": "PQ • ZERO-TRUST",
-    "tooltip": "Hybrid Post-Quantum & Bubblewrap Sandbox Active"
+    "format": "⚛️ PQ SHIELD",
+    "tooltip": "Hybrid Post-Quantum & Zero-Trust Sandbox Active"
   },
   "cpu": {
     "format": "CPU {usage}%"
@@ -41,8 +51,8 @@
     "format": "RAM {percentage}%"
   },
   "network": {
-    "format-ethernet": "NET OK",
-    "format-wifi": "WIFI {essid}",
+    "format-ethernet": "🌐 ONLINE",
+    "format-wifi": "📶 {essid}",
     "format-disconnected": "OFFLINE"
   },
   "custom/power": {

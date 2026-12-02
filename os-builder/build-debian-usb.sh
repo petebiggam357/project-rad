@@ -80,24 +80,38 @@ cleanup() {
 }
 trap cleanup EXIT
 
-echo "[2/6] Installing Linux kernel, Wayland Desktop (labwc/waybar/fuzzel/foot/epiphany) & security tools..."
+echo "[2/6] Installing Linux kernel, Brave Browser, Wayland Desktop & Post-Quantum Security Suite..."
 DEBIAN_FRONTEND=noninteractive chroot "$ROOTFS_DIR" apt-get update
 DEBIAN_FRONTEND=noninteractive chroot "$ROOTFS_DIR" apt-get install -y --no-install-recommends \
   linux-image-amd64 systemd-sysv libpam-systemd dbus udev initramfs-tools \
   grub-efi-amd64-bin grub2-common dosfstools e2fsprogs \
-  network-manager ca-certificates curl sudo bash-completion \
+  network-manager ca-certificates curl gnupg sudo bash-completion \
   bubblewrap nftables openssh-server cryptsetup-bin squashfs-tools \
-  labwc waybar fuzzel foot pcmanfm epiphany-browser \
-  libgl1-mesa-dri mesa-vulkan-drivers fonts-dejavu-core xwayland
+  labwc waybar fuzzel foot pcmanfm swaybg papirus-icon-theme \
+  libgl1-mesa-dri mesa-vulkan-drivers fonts-dejavu-core fonts-noto-color-emoji librsvg2-bin xwayland \
+  clamav clamtk keepassxc rkhunter bleachbit wireguard-tools tor torsocks libhidapi-hidraw0
 
-echo "[3/6] Installing Project RAD runtime, BBS splash, COSMIC-style desktop configs & user 'rad'..."
+# Optional OpenSnitch anti-spyware / AI egress firewall (install if present in Debian Trixie)
+DEBIAN_FRONTEND=noninteractive chroot "$ROOTFS_DIR" apt-get install -y --no-install-recommends opensnitch python3-opensnitch-ui || true
+
+# Install official Brave Browser from Brave's signed Debian APT repository
+curl -fsSL https://brave-browser-apt-release.s3.brave.com/brave-browser-archive-keyring.gpg \
+  -o "${ROOTFS_DIR}/usr/share/keyrings/brave-browser-archive-keyring.gpg"
+echo "deb [signed-by=/usr/share/keyrings/brave-browser-archive-keyring.gpg] https://brave-browser-apt-release.s3.brave.com/ stable main" \
+  > "${ROOTFS_DIR}/etc/apt/sources.list.d/brave-browser-release.list"
+DEBIAN_FRONTEND=noninteractive chroot "$ROOTFS_DIR" apt-get update
+DEBIAN_FRONTEND=noninteractive chroot "$ROOTFS_DIR" apt-get install -y --no-install-recommends brave-browser
+
+echo "[3/6] Installing Project RAD runtime, Wallet & Security GUIs, Brave policy, Wallpaper & user 'rad'..."
 mkdir -p \
   "${ROOTFS_DIR}/usr/bin" \
   "${ROOTFS_DIR}/usr/share/project-rad/ui" \
+  "${ROOTFS_DIR}/etc/brave/policies/managed" \
   "${ROOTFS_DIR}/etc/project-rad/keys" \
   "${ROOTFS_DIR}/etc/project-rad/extensions" \
   "${ROOTFS_DIR}/etc/xdg/labwc" \
   "${ROOTFS_DIR}/etc/xdg/waybar" \
+  "${ROOTFS_DIR}/etc/xdg/fuzzel" \
   "${ROOTFS_DIR}/etc/xdg/foot" \
   "${ROOTFS_DIR}/etc/ssh/sshd_config.d" \
   "${ROOTFS_DIR}/etc/sysctl.d" \
@@ -108,6 +122,9 @@ cp "${ROOT_DIR}/target/release/rad-run" "${ROOTFS_DIR}/usr/bin/rad-run"
 ln -sf /usr/bin/rad-run "${ROOTFS_DIR}/usr/bin/rad"
 cp "${ROOT_DIR}/target/release/rad-sign" "${ROOTFS_DIR}/usr/bin/rad-sign"
 cp "${ROOT_DIR}/ui/index.html" "${ROOTFS_DIR}/usr/share/project-rad/ui/index.html"
+cp "${ROOT_DIR}/ui/wallet.html" "${ROOTFS_DIR}/usr/share/project-rad/ui/wallet.html"
+cp "${ROOT_DIR}/ui/security.html" "${ROOTFS_DIR}/usr/share/project-rad/ui/security.html"
+cp "${ROOT_DIR}/os-builder/configs/rad-brave-policy.json" "${ROOTFS_DIR}/etc/brave/policies/managed/rad-policy.json"
 cp "${KEY_DIR}/rad.pq.pub" "${ROOTFS_DIR}/etc/project-rad/keys/rad.pq.pub"
 [[ -f "${KEY_DIR}/rad.ed25519.pub" ]] && cp "${KEY_DIR}/rad.ed25519.pub" "${ROOTFS_DIR}/etc/project-rad/keys/rad.ed25519.pub"
 
@@ -118,10 +135,14 @@ cp "${ROOT_DIR}/desktop/rad-binfmt.conf" "${ROOTFS_DIR}/etc/binfmt.d/99-rad-run.
 
 cp "${ROOT_DIR}/os-builder/desktop-session/autostart" "${ROOTFS_DIR}/etc/xdg/labwc/autostart"
 cp "${ROOT_DIR}/os-builder/desktop-session/rc.xml" "${ROOTFS_DIR}/etc/xdg/labwc/rc.xml"
+cp "${ROOT_DIR}/os-builder/desktop-session/menu.xml" "${ROOTFS_DIR}/etc/xdg/labwc/menu.xml"
 cp "${ROOT_DIR}/os-builder/desktop-session/themerc" "${ROOTFS_DIR}/etc/xdg/labwc/themerc"
 cp "${ROOT_DIR}/os-builder/desktop-session/waybar-config.json" "${ROOTFS_DIR}/etc/xdg/waybar/config.jsonc"
 cp "${ROOT_DIR}/os-builder/desktop-session/waybar-style.css" "${ROOTFS_DIR}/etc/xdg/waybar/style.css"
+cp "${ROOT_DIR}/os-builder/desktop-session/fuzzel.ini" "${ROOTFS_DIR}/etc/xdg/fuzzel/fuzzel.ini"
 cp "${ROOT_DIR}/os-builder/desktop-session/foot.ini" "${ROOTFS_DIR}/etc/xdg/foot/foot.ini"
+cp "${ROOT_DIR}/os-builder/desktop-session/rad-wallpaper.svg" "${ROOTFS_DIR}/usr/share/project-rad/wallpaper.svg"
+chroot "$ROOTFS_DIR" /usr/bin/rsvg-convert -w 1920 -h 1080 /usr/share/project-rad/wallpaper.svg -o /usr/share/project-rad/wallpaper.png || true
 chmod +x "${ROOTFS_DIR}/etc/xdg/labwc/autostart"
 
 echo "project-rad" > "${ROOTFS_DIR}/etc/hostname"
@@ -241,13 +262,13 @@ umount "${ROOTFS_DIR}/sys"
 umount "${ROOTFS_DIR}/proc"
 umount "${ROOTFS_DIR}/dev"
 
-echo "[5/6] Creating 2600 MB GPT USB disk image (${USB_IMG})..."
+echo "[5/6] Creating 4200 MB GPT USB disk image (${USB_IMG})..."
 rm -f "$USB_IMG"
-truncate -s 2600M "$USB_IMG"
+truncate -s 4200M "$USB_IMG"
 parted -s "$USB_IMG" mklabel gpt
 parted -s "$USB_IMG" mkpart ESP fat32 1MiB 193MiB
 parted -s "$USB_IMG" set 1 esp on
-parted -s "$USB_IMG" mkpart RAD_CORE ext4 193MiB 2599MiB
+parted -s "$USB_IMG" mkpart RAD_CORE ext4 193MiB 4199MiB
 
 LOOP_DEV="$(losetup --find --show --partscan "$USB_IMG")"
 partprobe "$LOOP_DEV" 2>/dev/null || true
