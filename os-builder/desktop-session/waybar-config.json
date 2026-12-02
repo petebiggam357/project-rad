@@ -3,7 +3,7 @@
   "position": "top",
   "height": 38,
   "spacing": 8,
-  "modules-left": ["custom/rad", "custom/brave", "custom/wallet", "custom/security", "custom/terminal", "custom/files"],
+  "modules-left": ["custom/rad", "custom/brave", "custom/wallet", "custom/security", "custom/gameroom", "custom/terminal", "custom/files"],
   "modules-center": ["clock"],
   "modules-right": ["custom/pq", "cpu", "memory", "network", "custom/power"],
 
@@ -14,27 +14,32 @@
   },
   "custom/brave": {
     "format": "🦁 Brave",
-    "on-click": "brave-browser --no-first-run",
+    "on-click": "sh -c 'rad-browser &'",
     "tooltip": "Launch Brave Browser"
   },
   "custom/wallet": {
     "format": "💎 Wallet",
-    "on-click": "brave-browser --app=http://127.0.0.1:7420/wallet",
+    "on-click": "sh -c 'rad-browser --app=http://127.0.0.1:7420/wallet &'",
     "tooltip": "Open RAD Vault Multi-Chain Encrypted Wallet"
   },
   "custom/security": {
     "format": "🛡️ Security",
-    "on-click": "brave-browser --app=http://127.0.0.1:7420/security",
+    "on-click": "sh -c 'rad-browser --app=http://127.0.0.1:7420/security &'",
     "tooltip": "Open RAD Post-Quantum & Anti-AI Security Suite"
+  },
+  "custom/gameroom": {
+    "format": "🕹️ Games",
+    "on-click": "sh -c 'rad-browser --app=http://127.0.0.1:7420/gameroom &'",
+    "tooltip": "Open 1980s Retro Game Room"
   },
   "custom/terminal": {
     "format": ">_ Tubular",
-    "on-click": "tubular",
+    "on-click": "sh -c 'tubular &'",
     "tooltip": "Open Tubular Power Terminal (Super+Enter)"
   },
   "custom/files": {
     "format": "📁 Files",
-    "on-click": "pcmanfm",
+    "on-click": "sh -c 'pcmanfm &'",
     "tooltip": "Open File Manager (Super+E)"
   },
   "clock": {

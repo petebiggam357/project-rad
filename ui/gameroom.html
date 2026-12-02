@@ -40,7 +40,7 @@
     }
     .nav a.active, .nav a:hover { border-color: var(--pink); color: var(--pink); }
 
-    /* Interactive 1980s Pixel-Art Game Room Stage (Exact 1024x571 aspect lock) */
+    /* Cropped 928x510 Game Room Stage: Playable CRT TV is ~482px wide inside normal 1120px viewport (zero scrolling!) */
     .stage-wrap {
       max-width: 1120px;
       margin: 0 auto 18px;
@@ -49,7 +49,7 @@
       border: 2px solid rgba(34, 211, 238, 0.45);
       box-shadow: 0 20px 55px rgba(0, 0, 0, 0.72), 0 0 32px rgba(244, 114, 182, 0.16);
       position: relative;
-      aspect-ratio: 1024 / 571;
+      aspect-ratio: 928 / 510;
       background: #050711;
     }
     .room-img {
@@ -61,17 +61,17 @@
       user-select: none;
     }
 
-    /* Pixel-perfect overlay locked onto the exact green CRT screen (x=410..609, y=137..284 of 1024x571) */
+    /* Pixel-perfect overlay locked onto the cropped green CRT screen (482px wide at 1120px stage!) */
     .crt-overlay {
       position: absolute;
-      left: 39.85%;
-      top: 23.80%;
-      width: 19.85%;
-      height: 26.20%;
-      border-radius: 7px;
+      left: 25.95%;
+      top: 16.30%;
+      width: 43.30%;
+      height: 58.60%;
+      border-radius: 10px;
       overflow: hidden;
       background: #030712;
-      box-shadow: inset 0 0 14px rgba(0, 0, 0, 0.85);
+      box-shadow: inset 0 0 18px rgba(0, 0, 0, 0.85);
     }
     #crtCanvas {
       display: block;
@@ -122,13 +122,21 @@
       color: #cbd5e1; padding: 5px 11px; border-radius: 999px; font-size: 12px; font-weight: 700; cursor: pointer;
     }
     .tab.active, .tab:hover { border-color: var(--cyan); color: var(--cyan); }
-    .rom-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 10px; }
+    .rom-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 12px; }
     .rom-item {
       background: #040712; border: 1px solid rgba(148, 163, 184, 0.22);
-      border-radius: 12px; padding: 12px 14px;
-      display: flex; align-items: center; justify-content: space-between; gap: 10px;
+      border-radius: 12px; padding: 14px;
+      display: flex; flex-direction: column; justify-content: space-between; gap: 12px;
+      min-width: 0; overflow: hidden;
     }
     .rom-item:hover { border-color: var(--pink); }
+    .rom-title {
+      font-weight: 800; font-size: 13.5px; line-height: 1.35; color: #f8fafc;
+      overflow-wrap: anywhere; word-break: break-word;
+    }
+    .rom-meta { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-top: 6px; }
+    .rom-actions { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
+    .rom-actions .btn { flex: 1; text-align: center; white-space: nowrap; padding: 7px 10px; }
     .btn {
       border: none; border-radius: 9px; padding: 7px 13px; font-weight: 800; font-size: 12px;
       cursor: pointer; color: #050611; background: linear-gradient(135deg, #22d3ee, #f472b6);
@@ -155,24 +163,23 @@
     </nav>
   </header>
 
-  <!-- Interactive 1980s Pixel-Art Game Room with Live CRT Screen -->
-  <section class="stage-wrap">
+  <!-- Interactive 1980s Pixel-Art Game Room with Cropped 482px Playable CRT Screen -->
+  <section class="stage-wrap" id="stageWrap">
     <img class="room-img" src="/gameroom-bg.jpg" alt="1980s Retro Game Room" />
 
-    <!-- Live Playable CRT Screen positioned pixel-perfect over the TV green screen -->
-    <div class="crt-overlay" title="Use W/S or Up/Down arrows to play on the CRT!">
+    <!-- Live Playable CRT Screen positioned pixel-perfect over the cropped TV green screen (~482px x 360px) -->
+    <div class="crt-overlay" id="crtOverlay" title="Use W/S or Up/Down arrows to play on the CRT!">
       <canvas id="crtCanvas" width="320" height="240"></canvas>
+      <iframe id="crtFrame" style="display:none; position:absolute; inset:0; width:100%; height:100%; border:none; background:#020617; z-index:4;" allow="autoplay; gamepad; fullscreen"></iframe>
       <div class="crt-scanlines" id="scanlines"></div>
       <div class="crt-glare"></div>
     </div>
 
-    <!-- Clickable Hotspots on the actual pixel-art consoles & TV knobs -->
-    <div class="hotspot" style="left:21%; top:47%; width:16%; height:11%;" title="Click NES Console -> Filter NES ROMs" onclick="pickConsole('NES')"></div>
-    <div class="hotspot" style="left:33%; top:61%; width:14%; height:11%;" title="Click Sega Genesis -> Filter Genesis ROMs" onclick="pickConsole('GENESIS')"></div>
-    <div class="hotspot" style="left:55%; top:61%; width:11%; height:11%;" title="Click SNES Console -> Filter SNES ROMs" onclick="pickConsole('SNES')"></div>
-    <div class="hotspot" style="left:67%; top:47%; width:13%; height:11%;" title="Click Atari / Arcade -> Filter Arcade ROMs" onclick="pickConsole('ARCADE')"></div>
-    <div class="hotspot" style="left:61.5%; top:23%; width:4.5%; height:15%;" title="Click TV Knobs -> Toggle CRT Scanlines" onclick="toggleScanlines()"></div>
-    <div class="hotspot" style="left:61.5%; top:52%; width:4.5%; height:5%;" title="Click TV Power Button -> CRT Power On/Off" onclick="togglePower()"></div>
+    <!-- Clickable Hotspots aligned to the cropped 928x510 Game Room -->
+    <div class="hotspot" style="left:0%; top:66%; width:18.5%; height:26%;" title="Click NES Console -> Filter NES ROMs" onclick="pickConsole('NES')"></div>
+    <div class="hotspot" style="left:82.5%; top:66%; width:17.5%; height:26%;" title="Click Atari / Arcade -> Filter Arcade ROMs" onclick="pickConsole('ARCADE')"></div>
+    <div class="hotspot" style="left:73%; top:14%; width:9%; height:35%;" title="Click TV Knobs -> Toggle CRT Scanlines" onclick="toggleScanlines()"></div>
+    <div class="hotspot" style="left:73%; top:76%; width:9%; height:14%;" title="Click TV Power Button -> CRT Power On/Off" onclick="togglePower()"></div>
   </section>
 
   <!-- Multi-System ROM Cartridge Shelf -->
@@ -182,8 +189,20 @@
         <strong style="font-size:15px;">📼 Multi-System ROM Cartridge Library</strong>
         <span style="font-size:12px; color:#94a3b8; margin-left:8px;">Select any folder(s) on your drive — Game Room recursively auto-scans &amp; adds all ROMs!</span>
       </div>
-      <div style="display:flex; gap:8px; flex-wrap:wrap;">
+      <div style="display:flex; gap:8px; flex-wrap:wrap; align-items:center;">
         <button class="btn" onclick="pickRomFolder()">📂 Browse Folder</button>
+        <select id="resSelect" title="Choose pop-out game window resolution"
+          style="background:#030712; color:#7dd3fc; border:1px solid rgba(56,189,248,0.45); border-radius:8px; padding:7px 10px; font-size:12px; font-weight:700; cursor:pointer;">
+          <option value="640x480">640×480 (4:3 Retro)</option>
+          <option value="800x600" selected>800×600 (SVGA)</option>
+          <option value="960x720">960×720 (HD 4:3)</option>
+          <option value="1280x960">1280×960 (Large 4:3)</option>
+          <option value="1280x720">1280×720 (720p)</option>
+          <option value="1920x1080">1920×1080 (1080p)</option>
+        </select>
+        <button class="btn" id="btnPopoutRom" style="display:none; background:linear-gradient(135deg,#e879f9,#22d3ee);" onclick="popoutCurrentRom()">🪟 Pop-Out Window</button>
+        <button class="btn" id="btnFullscreenCrt" style="display:none;" onclick="fullscreenCrt()">⛶ Fullscreen CRT</button>
+        <button class="btn" id="btnEjectRom" style="display:none;" onclick="ejectRom()">⏏ Eject</button>
         <button class="btn" onclick="startPong()">Reset CRT Game</button>
         <button class="btn" onclick="loadRoms()">🔄 Rescan All</button>
       </div>
@@ -276,10 +295,17 @@
           (r) => `
         <div class="rom-item">
           <div>
-            <strong>${r.name}</strong> <span class="pill">${r.system}</span>
-            <div style="font-size:11px;color:#94a3b8;">Core: ${r.core}</div>
+            <div class="rom-title">${r.name}</div>
+            <div class="rom-meta">
+              <span class="pill">${r.system}</span>
+              <span style="font-size:11px;color:#94a3b8;">${r.core}</span>
+            </div>
           </div>
-          <button class="btn" onclick="launchRom('${r.path.replace(/'/g, "\\'")}')">▶ Play</button>
+          <div class="rom-actions">
+            <button class="btn" onclick="playOnCrt('${r.path.replace(/'/g, "\\'")}', '${r.system}', '${r.name.replace(/'/g, "\\'")}')">📺 Play</button>
+            <button class="btn" style="flex:0 0 auto; background:linear-gradient(135deg,#e879f9,#22d3ee);" title="Open in larger pop-out window at selected resolution" onclick="popoutRom('${r.path.replace(/'/g, "\\'")}', '${r.system}', '${r.name.replace(/'/g, "\\'")}')">🪟 Pop-Out</button>
+            <button class="btn" style="flex:0 0 auto; background:rgba(15,23,42,0.9);color:#cbd5e1;border:1px solid rgba(148,163,184,0.35);" title="Launch in external desktop RetroArch" onclick="launchRom('${r.path.replace(/'/g, "\\'")}')">🖥</button>
+          </div>
         </div>`
         )
         .join("");
@@ -346,6 +372,79 @@
         body: dir,
       }).then((r) => r.json());
       applyRomPayload(res);
+    }
+
+    function mapEjsCore(sys, path) {
+      const ext = (path.split(".").pop() || "").toLowerCase();
+      if (sys === "NES" || ext === "nes" || ext === "fds") return "nes";
+      if (sys === "SNES" || ext === "sfc" || ext === "smc") return "snes";
+      if (sys === "ATARI" || ext === "a26" || ext === "a78") return "atari2600";
+      if (sys === "GENESIS" || ext === "md" || ext === "gen" || ext === "smd") return "segaMD";
+      if (ext === "sms") return "segaMS";
+      if (ext === "gg") return "segaGG";
+      if (ext === "gb" || ext === "gbc") return "gb";
+      if (sys === "GBA/GB" || ext === "gba") return "gba";
+      if (sys === "N64" || ext === "n64" || ext === "z64" || ext === "v64") return "n64";
+      if (sys === "PS1" || ext === "cue" || ext === "chd" || ext === "bin" || ext === "iso") return "psx";
+      return "arcade";
+    }
+
+    let activeRom = null;
+
+    function playOnCrt(path, sys, name) {
+      beep(780, 0.09);
+      const core = mapEjsCore(sys, path);
+      activeRom = { path, sys, name, core };
+      const frame = document.getElementById("crtFrame");
+      const canvas = document.getElementById("crtCanvas");
+      canvas.style.display = "none";
+      frame.style.display = "block";
+      frame.src = `/crt-player?core=${encodeURIComponent(core)}&rom=${encodeURIComponent(path)}`;
+      document.getElementById("btnPopoutRom").style.display = "inline-block";
+      document.getElementById("btnFullscreenCrt").style.display = "inline-block";
+      document.getElementById("btnEjectRom").style.display = "inline-block";
+      document.getElementById("crtOverlay").scrollIntoView({ behavior: "smooth", block: "center" });
+      toast(`📺 PLAYING ON CRT: ${name} (${sys}) — Pick a resolution & click 🪟 Pop-Out Window for a larger dedicated window!`);
+    }
+
+    function popoutRom(path, sys, name) {
+      beep(880, 0.08);
+      const core = mapEjsCore(sys, path);
+      const resVal = (document.getElementById("resSelect")?.value || "800x600").split("x");
+      const w = parseInt(resVal[0], 10) || 800;
+      const h = parseInt(resVal[1], 10) || 600;
+      const left = Math.max(0, Math.round((screen.width - w) / 2));
+      const top = Math.max(0, Math.round((screen.height - h) / 2));
+      const url = `/crt-player?core=${encodeURIComponent(core)}&rom=${encodeURIComponent(path)}`;
+      const win = window.open(url, "RADGameRoomWindow", `width=${w},height=${h},left=${left},top=${top},resizable=yes,menubar=no,toolbar=no,location=no,status=no`);
+      if (!win) {
+        toast("⚠️ Pop-up blocked by browser — allow pop-ups for 127.0.0.1:7420 or use ⛶ Fullscreen CRT.");
+      } else {
+        toast(`🪟 Opened ${name} (${sys}) in a new ${w}×${h} window!`);
+      }
+    }
+
+    function popoutCurrentRom() {
+      if (!activeRom) return;
+      popoutRom(activeRom.path, activeRom.sys, activeRom.name);
+    }
+
+    function ejectRom() {
+      beep(320, 0.09);
+      activeRom = null;
+      const frame = document.getElementById("crtFrame");
+      frame.src = "about:blank";
+      frame.style.display = "none";
+      document.getElementById("crtCanvas").style.display = "block";
+      document.getElementById("btnPopoutRom").style.display = "none";
+      document.getElementById("btnFullscreenCrt").style.display = "none";
+      document.getElementById("btnEjectRom").style.display = "none";
+      toast("⏏ Cartridge ejected — back to CH 03: NEON PONG '84.");
+    }
+
+    function fullscreenCrt() {
+      const el = document.getElementById("crtFrame");
+      if (el.requestFullscreen) el.requestFullscreen();
     }
 
     async function launchRom(path) {

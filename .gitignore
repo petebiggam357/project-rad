@@ -4,12 +4,14 @@
 *.img
 *.iso
 *.vdi
+*.zst
 *.ova
 *.vbox
 *.vbox-prev
 *.nvram
 /PR/
 rad-flasher-*
+usb-radizer-*
 *.ext
 *.rad-ext
 *.verity

@@ -1,9 +1,13 @@
 #!/bin/sh
 # Project RAD OS — Flagship Obsidian + Synthwave Wayland Desktop (`labwc` autostart)
 
-# 1. Set high-res Synthwave Obsidian wallpaper
-if command -v swaybg >/dev/null 2>&1 && [ -f /usr/share/project-rad/wallpaper.png ]; then
-  swaybg -i /usr/share/project-rad/wallpaper.png -m fill >/tmp/rad-swaybg.log 2>&1 &
+# 1. Set default Project RAD Synthwave Pixel-Art wallpaper
+if command -v swaybg >/dev/null 2>&1; then
+  if [ -f /usr/share/project-rad/wallpaper.jpg ]; then
+    swaybg -i /usr/share/project-rad/wallpaper.jpg -m fill >/tmp/rad-swaybg.log 2>&1 &
+  elif [ -f /usr/share/project-rad/wallpaper.png ]; then
+    swaybg -i /usr/share/project-rad/wallpaper.png -m fill >/tmp/rad-swaybg.log 2>&1 &
+  fi
 fi
 
 # 2. Start Glass Top Panel (`waybar`) with Brave, Wallet & Security buttons
@@ -21,8 +25,10 @@ if [ -x /usr/bin/rad-run ]; then
   (cd /usr/share/project-rad && /usr/bin/rad-run serve --port 7420) >/tmp/rad-control-center.log 2>&1 &
 fi
 
-# 5. Open Brave Browser in sleek app mode pointed at Project RAD Control Center
+# 5. Open Brave Browser in sleek app mode pointed at Project RAD Control Center (Wayland + VM safe)
 sleep 2
-if command -v brave-browser >/dev/null 2>&1; then
-  brave-browser --no-first-run --app=http://127.0.0.1:7420/ >/tmp/rad-browser.log 2>&1 &
+if command -v rad-browser >/dev/null 2>&1; then
+  rad-browser --app=http://127.0.0.1:7420/ &
+elif command -v brave-browser >/dev/null 2>&1; then
+  brave-browser --no-first-run --ozone-platform=wayland --disable-gpu --app=http://127.0.0.1:7420/ >/tmp/rad-browser.log 2>&1 &
 fi

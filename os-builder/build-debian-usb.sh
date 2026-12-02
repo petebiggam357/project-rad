@@ -162,13 +162,26 @@ exec /usr/bin/foot --title="Tubular" -c /etc/xdg/foot/foot.ini "$@"
 EOF
 chmod +x "${ROOTFS_DIR}/usr/bin/tubular"
 
+# Bulletproof Wayland + VirtualBox/VM Brave Browser wrapper (fixes silent exit on Wayland/pixman VMs)
+cat > "${ROOTFS_DIR}/usr/bin/rad-browser" <<'EOF'
+#!/bin/sh
+export LANG=C.UTF-8
+export LC_ALL=C.UTF-8
+FLAGS="--no-first-run --no-default-browser-check --ozone-platform=wayland --enable-features=UseOzonePlatform"
+if systemd-detect-virt -q 2>/dev/null || [ "${WLR_RENDERER:-}" = "pixman" ]; then
+  FLAGS="$FLAGS --disable-gpu --disable-gpu-compositing --disable-dev-shm-usage"
+fi
+exec /usr/bin/brave-browser $FLAGS "$@" >/tmp/rad-browser.log 2>&1
+EOF
+chmod +x "${ROOTFS_DIR}/usr/bin/rad-browser"
+
 # Clean desktop entries for the top-left RAD drop-down menu (and hide raw foot clutter)
 mkdir -p "${ROOTFS_DIR}/usr/share/applications"
 cat > "${ROOTFS_DIR}/usr/share/applications/rad-wallet.desktop" <<'EOF'
 [Desktop Entry]
-Name=RAD Vault (Multi-Chain Wallet)
-Comment=Encrypted Multi-Chain Crypto Wallet (BTC, ETH, SOL, XRP, USDC)
-Exec=brave-browser --app=http://127.0.0.1:7420/wallet
+Name=RAD Vault ATM (Multi-Chain Wallet)
+Comment=Encrypted Multi-Chain Crypto Wallet (XRP, XAH, BTC, ETH, SOL, XMR, ZEC)
+Exec=rad-browser --app=http://127.0.0.1:7420/wallet
 Icon=security-high
 Type=Application
 Categories=Finance;Utility;
@@ -177,7 +190,7 @@ cat > "${ROOTFS_DIR}/usr/share/applications/rad-security.desktop" <<'EOF'
 [Desktop Entry]
 Name=RAD Security Suite
 Comment=Post-Quantum, Anti-Malware & Anti-AI Defense Center
-Exec=brave-browser --app=http://127.0.0.1:7420/security
+Exec=rad-browser --app=http://127.0.0.1:7420/security
 Icon=security-high
 Type=Application
 Categories=System;Security;
@@ -185,8 +198,8 @@ EOF
 cat > "${ROOTFS_DIR}/usr/share/applications/rad-control.desktop" <<'EOF'
 [Desktop Entry]
 Name=RAD Control Center
-Comment=Universal Zero-Trust App Launcher & AI Copilot
-Exec=brave-browser --app=http://127.0.0.1:7420/
+Comment=Universal Zero-Trust App Launcher & 1-Click Docker Ollama Copilot
+Exec=rad-browser --app=http://127.0.0.1:7420/
 Icon=preferences-system
 Type=Application
 Categories=System;
@@ -203,8 +216,8 @@ EOF
 cat > "${ROOTFS_DIR}/usr/share/applications/rad-gameroom.desktop" <<'EOF'
 [Desktop Entry]
 Name=Game Room (Retro Arcade)
-Comment=Play retro ROMs from NES, SNES, GBA, Genesis, N64, PS1 & Arcade
-Exec=brave-browser --app=http://127.0.0.1:7420/gameroom
+Comment=Play retro ROMs from NES, SNES, Atari, GBA, Genesis, N64, PS1 & Arcade
+Exec=rad-browser --app=http://127.0.0.1:7420/gameroom
 Icon=applications-games
 Type=Application
 Categories=Game;Emulator;
@@ -215,6 +228,7 @@ for hide_app in foot.desktop foot-server.desktop footclient.desktop; do
   fi
 done
 echo "LANG=C.UTF-8" > "${ROOTFS_DIR}/etc/default/locale"
+cp "${ROOT_DIR}/os-builder/desktop-session/rad-wallpaper.jpg" "${ROOTFS_DIR}/usr/share/project-rad/wallpaper.jpg"
 cp "${ROOT_DIR}/os-builder/desktop-session/rad-wallpaper.svg" "${ROOTFS_DIR}/usr/share/project-rad/wallpaper.svg"
 chroot "$ROOTFS_DIR" /usr/bin/rsvg-convert -w 1920 -h 1080 /usr/share/project-rad/wallpaper.svg -o /usr/share/project-rad/wallpaper.png || true
 chmod +x "${ROOTFS_DIR}/etc/xdg/labwc/autostart"

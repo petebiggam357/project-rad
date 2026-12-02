@@ -61,7 +61,8 @@ fn handle_connection(mut stream: TcpStream, session_token: &str) {
         return;
     }
     let method = parts[0];
-    let path = parts[1];
+    let raw_path = parts[1];
+    let (route, query) = raw_path.split_once('?').unwrap_or((raw_path, ""));
 
     let mut auth_token = String::new();
     for line in &mut lines {
@@ -80,7 +81,7 @@ fn handle_connection(mut stream: TcpStream, session_token: &str) {
         .map(|(_, b)| b.trim())
         .unwrap_or("");
 
-    match (method, path) {
+    match (method, route) {
         ("GET", "/") | ("GET", "/index.html") => {
             serve_html_with_token(&mut stream, "ui/index.html", session_token);
         }
@@ -106,6 +107,32 @@ fn handle_connection(mut stream: TcpStream, session_token: &str) {
         ("GET", "/api/roms") => {
             let json = build_roms_json();
             send_response(&mut stream, "200 OK", "application/json", &json);
+        }
+        ("GET", "/api/rom-file") => {
+            let raw_rom = query_param(query, "path").unwrap_or_default();
+            let decoded = url_decode(&raw_rom);
+            if let Some(bytes) = read_allowed_rom(&decoded) {
+                send_binary(&mut stream, "200 OK", "application/octet-stream", &bytes);
+            } else {
+                send_response(&mut stream, "403 Forbidden", "text/plain", "ROM not in configured scan folders");
+            }
+        }
+        ("GET", "/crt-player") => {
+            let core = query_param(query, "core").unwrap_or_else(|| "nes".to_string());
+            let rom_enc = query_param(query, "rom").unwrap_or_default();
+            let safe_core: String = core.chars().filter(|c| c.is_ascii_alphanumeric()).collect();
+            let html = format!(
+                r##"<!DOCTYPE html><html><head><meta charset="utf-8"><style>html,body,#game{{margin:0;padding:0;width:100%;height:100%;background:#020617;overflow:hidden;}}</style></head><body><div id="game"></div><script>
+EJS_player = "#game";
+EJS_core = "{}";
+EJS_gameUrl = "/api/rom-file?path={}";
+EJS_pathtodata = "https://cdn.emulatorjs.org/stable/data/";
+EJS_startOnLoaded = true;
+EJS_color = "#22d3ee";
+</script><script src="https://cdn.emulatorjs.org/stable/data/loader.js"></script></body></html>"##,
+                safe_core, rom_enc
+            );
+            send_response(&mut stream, "200 OK", "text/html; charset=utf-8", &html);
         }
         ("POST", "/api/rom-folders/add") => {
             if auth_token != session_token {
@@ -174,10 +201,14 @@ fn handle_connection(mut stream: TcpStream, session_token: &str) {
                 return;
             }
             let json = if find_in_path("retroarch") {
-                let _ = std::process::Command::new("retroarch").arg(rom_path).spawn();
-                format!(r#"{{"ok":true,"message":"Launched {} in RetroArch"}}"#, json_escape(body.trim()))
+                let mut cmd = std::process::Command::new("retroarch");
+                if let Some(core_so) = find_libretro_core_for_rom(rom_path) {
+                    cmd.arg("-L").arg(core_so);
+                }
+                let _ = cmd.arg(rom_path).spawn();
+                format!(r#"{{"ok":true,"message":"Launched {} in external RetroArch"}}"#, json_escape(body.trim()))
             } else {
-                r#"{"ok":false,"error":"RetroArch is not installed on this host yet (preinstalled on Project RAD OS)."}"#.to_string()
+                r#"{"ok":false,"error":"External RetroArch not installed — playing directly on the CRT TV instead!"}"#.to_string()
             };
             send_response(&mut stream, "200 OK", "application/json", &json);
         }
@@ -645,6 +676,83 @@ fn scan_roms_recursive(dir: &Path, depth: u8, items: &mut Vec<String>) {
             core
         ));
     }
+}
+
+fn query_param(query: &str, key: &str) -> Option<String> {
+    for pair in query.split('&') {
+        if let Some((k, v)) = pair.split_once('=') {
+            if k == key {
+                return Some(v.to_string());
+            }
+        }
+    }
+    None
+}
+
+fn url_decode(s: &str) -> String {
+    let bytes = s.as_bytes();
+    let mut out = Vec::with_capacity(bytes.len());
+    let mut i = 0;
+    while i < bytes.len() {
+        if bytes[i] == b'%' && i + 2 < bytes.len() {
+            if let Ok(hex) = std::str::from_utf8(&bytes[i + 1..i + 3]) {
+                if let Ok(b) = u8::from_str_radix(hex, 16) {
+                    out.push(b);
+                    i += 3;
+                    continue;
+                }
+            }
+        } else if bytes[i] == b'+' {
+            out.push(b' ');
+            i += 1;
+            continue;
+        }
+        out.push(bytes[i]);
+        i += 1;
+    }
+    String::from_utf8_lossy(&out).to_string()
+}
+
+fn read_allowed_rom(raw_path: &str) -> Option<Vec<u8>> {
+    let target = fs::canonicalize(Path::new(raw_path)).ok()?;
+    if !target.is_file() {
+        return None;
+    }
+    let allowed = load_rom_folders().iter().any(|dir| {
+        fs::canonicalize(Path::new(dir))
+            .map(|d| target.starts_with(&d))
+            .unwrap_or(false)
+    });
+    if !allowed {
+        return None;
+    }
+    fs::read(&target).ok()
+}
+
+fn find_libretro_core_for_rom(rom_path: &Path) -> Option<String> {
+    let ext = rom_path.extension()?.to_str()?.to_ascii_lowercase();
+    let core_name = match ext.as_str() {
+        "nes" | "fds" => "nestopia_libretro.so",
+        "sfc" | "smc" => "snes9x_libretro.so",
+        "a26" | "a78" => "stella_libretro.so",
+        "gb" | "gbc" | "gba" => "mgba_libretro.so",
+        "md" | "gen" | "smd" | "sms" | "gg" => "genesis_plus_gx_libretro.so",
+        "n64" | "z64" | "v64" => "mupen64plus_next_libretro.so",
+        "cue" | "chd" | "bin" | "iso" => "pcsx_rearmed_libretro.so",
+        "zip" | "7z" => "fbneo_libretro.so",
+        _ => return None,
+    };
+    for dir in [
+        "/usr/lib/x86_64-linux-gnu/libretro",
+        "/usr/lib/libretro",
+        "/usr/local/lib/libretro",
+    ] {
+        let p = Path::new(dir).join(core_name);
+        if p.is_file() {
+            return Some(p.display().to_string());
+        }
+    }
+    None
 }
 
 fn build_roms_json() -> String {

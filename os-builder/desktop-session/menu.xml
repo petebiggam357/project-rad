@@ -2,18 +2,18 @@
 <openbox_menu>
   <menu id="root-menu" label="Project RAD">
     <item label="🦁 Brave Browser">
-      <action name="Execute" command="brave-browser --no-first-run" />
+      <action name="Execute" command="rad-browser" />
     </item>
     <item label="💎 RAD Multi-Chain Wallet">
-      <action name="Execute" command="brave-browser --app=http://127.0.0.1:7420/wallet" />
+      <action name="Execute" command="rad-browser --app=http://127.0.0.1:7420/wallet" />
     </item>
     <item label="🚀 Control Center">
-      <action name="Execute" command="brave-browser --app=http://127.0.0.1:7420/" />
+      <action name="Execute" command="rad-browser --app=http://127.0.0.1:7420/" />
     </item>
     <separator />
     <menu id="security-menu" label="🛡️ Security Suite">
       <item label="🛡️ RAD Security Center (GUI)">
-        <action name="Execute" command="brave-browser --app=http://127.0.0.1:7420/security" />
+        <action name="Execute" command="rad-browser --app=http://127.0.0.1:7420/security" />
       </item>
       <item label="🦠 ClamTk Antivirus Scanner">
         <action name="Execute" command="clamtk" />
@@ -33,7 +33,7 @@
     </menu>
     <menu id="games-menu" label="🕹️ Games">
       <item label="🕹️ Game Room (Retro Multi-System Arcade)">
-        <action name="Execute" command="brave-browser --app=http://127.0.0.1:7420/gameroom" />
+        <action name="Execute" command="rad-browser --app=http://127.0.0.1:7420/gameroom" />
       </item>
       <item label="🎮 RetroArch Direct">
         <action name="Execute" command="retroarch" />
