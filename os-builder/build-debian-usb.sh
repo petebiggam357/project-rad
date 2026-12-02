@@ -170,7 +170,11 @@ cat > "${ROOTFS_DIR}/usr/bin/rad-browser" <<'EOF'
 #!/bin/sh
 export LANG=C.UTF-8
 export LC_ALL=C.UTF-8
-FLAGS="--no-first-run --no-default-browser-check --ozone-platform=wayland --enable-features=UseOzonePlatform"
+export XDG_CONFIG_HOME="${HOME}/.config"
+export XDG_CACHE_HOME="${HOME}/.cache"
+export XDG_DATA_HOME="${HOME}/.local/share"
+mkdir -p "${XDG_CONFIG_HOME}/BraveSoftware/Brave-Browser" "${XDG_CACHE_HOME}"
+FLAGS="--no-first-run --no-default-browser-check --password-store=basic --user-data-dir=${XDG_CONFIG_HOME}/BraveSoftware/Brave-Browser --ozone-platform=wayland --enable-features=UseOzonePlatform"
 if systemd-detect-virt -q 2>/dev/null || [ "${WLR_RENDERER:-}" = "pixman" ]; then
   FLAGS="$FLAGS --disable-gpu --disable-gpu-compositing --disable-dev-shm-usage"
 fi
@@ -292,8 +296,10 @@ if [ "$(tty)" = "/dev/tty1" ]; then
     exec bash
   fi
   export XDG_RUNTIME_DIR="${XDG_RUNTIME_DIR:-/run/user/$(id -u)}"
-  mkdir -p "$XDG_RUNTIME_DIR" && chmod 700 "$XDG_RUNTIME_DIR"
-  export XDG_CONFIG_HOME="/etc/xdg"
+  mkdir -p "$XDG_RUNTIME_DIR" "$HOME/.config" "$HOME/.cache" "$HOME/.local/share"
+  chmod 700 "$XDG_RUNTIME_DIR"
+  export XDG_CONFIG_HOME="$HOME/.config"
+  export XDG_CONFIG_DIRS="/etc/xdg"
   export XDG_SESSION_TYPE="wayland"
   export XDG_CURRENT_DESKTOP="labwc:wlroots"
   # Reliable software renderer fallback inside VirtualBox/QEMU/VMware VMs

@@ -1,8 +1,8 @@
 {
   "layer": "top",
   "position": "top",
-  "height": 38,
-  "spacing": 8,
+  "height": 34,
+  "spacing": 4,
   "modules-left": ["custom/rad", "custom/brave", "custom/wallet", "custom/security", "custom/gameroom", "custom/terminal", "custom/files"],
   "modules-center": ["clock"],
   "modules-right": ["custom/pq", "cpu", "memory", "network", "custom/power"],
@@ -23,7 +23,7 @@
     "tooltip": "Open RAD Vault Multi-Chain Encrypted Wallet"
   },
   "custom/security": {
-    "format": "🛡️ Security",
+    "format": "🛡️ Sec",
     "on-click": "sh -c 'rad-browser --app=http://127.0.0.1:7420/security &'",
     "tooltip": "Open RAD Post-Quantum & Anti-AI Security Suite"
   },
@@ -33,7 +33,7 @@
     "tooltip": "Open 1980s Retro Game Room"
   },
   "custom/terminal": {
-    "format": ">_ Tubular",
+    "format": ">_ Term",
     "on-click": "sh -c 'tubular &'",
     "tooltip": "Open Tubular Power Terminal (Super+Enter)"
   },
@@ -43,10 +43,10 @@
     "tooltip": "Open File Manager (Super+E)"
   },
   "clock": {
-    "format": "{:%a %b %d  %H:%M}"
+    "format": "{:%b %d  %H:%M}"
   },
   "custom/pq": {
-    "format": "⚛️ PQ SHIELD",
+    "format": "⚛️ PQ",
     "tooltip": "Hybrid Post-Quantum & Zero-Trust Sandbox Active"
   },
   "cpu": {
@@ -56,8 +56,8 @@
     "format": "RAM {percentage}%"
   },
   "network": {
-    "format-ethernet": "🌐 ONLINE",
-    "format-wifi": "📶 {essid}",
+    "format-ethernet": "NET",
+    "format-wifi": "WIFI",
     "format-disconnected": "OFFLINE"
   },
   "custom/power": {

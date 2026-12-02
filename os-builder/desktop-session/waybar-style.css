@@ -1,6 +1,6 @@
 * {
   font-family: "DejaVu Sans", "Noto Color Emoji", sans-serif;
-  font-size: 12.5px;
+  font-size: 11px;
   font-weight: 700;
   border: none;
   border-radius: 0;
@@ -17,8 +17,8 @@ window#waybar {
   color: #050811;
   background: linear-gradient(135deg, #22d3ee, #818cf8);
   border-radius: 999px;
-  padding: 3px 13px;
-  margin: 5px 2px 5px 10px;
+  padding: 2px 10px;
+  margin: 4px 1px 4px 6px;
 }
 
 #custom-wallet {
@@ -26,8 +26,8 @@ window#waybar {
   background: rgba(251, 191, 36, 0.14);
   border: 1px solid rgba(251, 191, 36, 0.48);
   border-radius: 999px;
-  padding: 3px 12px;
-  margin: 5px 2px;
+  padding: 2px 8px;
+  margin: 4px 1px;
 }
 
 #custom-security {
@@ -35,8 +35,8 @@ window#waybar {
   background: rgba(52, 211, 153, 0.14);
   border: 1px solid rgba(52, 211, 153, 0.48);
   border-radius: 999px;
-  padding: 3px 12px;
-  margin: 5px 2px;
+  padding: 2px 8px;
+  margin: 4px 1px;
 }
 
 #custom-gameroom {
@@ -44,8 +44,8 @@ window#waybar {
   background: rgba(244, 114, 182, 0.16);
   border: 1px solid rgba(244, 114, 182, 0.5);
   border-radius: 999px;
-  padding: 3px 12px;
-  margin: 5px 2px;
+  padding: 2px 8px;
+  margin: 4px 1px;
 }
 
 #custom-brave, #custom-terminal, #custom-files, #clock, #cpu, #memory, #network, #custom-pq, #custom-power {
@@ -53,8 +53,8 @@ window#waybar {
   color: #e2e8f0;
   border: 1px solid rgba(148, 163, 184, 0.24);
   border-radius: 999px;
-  padding: 3px 12px;
-  margin: 5px 2px;
+  padding: 2px 8px;
+  margin: 4px 1px;
 }
 
 #custom-brave:hover, #custom-wallet:hover, #custom-security:hover, #custom-gameroom:hover, #custom-terminal:hover, #custom-files:hover {
