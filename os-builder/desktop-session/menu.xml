@@ -39,6 +39,9 @@
         <action name="Execute" command="retroarch" />
       </item>
     </menu>
+    <item label="⚙️ Desktop Settings (Wallpaper &amp; Resolution)">
+      <action name="Execute" command="rad-browser --app=http://127.0.0.1:7420/settings" />
+    </item>
     <item label=">_ Tubular Terminal">
       <action name="Execute" command="tubular" />
     </item>

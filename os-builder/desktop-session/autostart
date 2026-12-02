@@ -1,9 +1,27 @@
 #!/bin/sh
 # Project RAD OS — Flagship Obsidian + Synthwave Wayland Desktop (`labwc` autostart)
 
-# 1. Set default Project RAD Synthwave Pixel-Art wallpaper
+# 1. Load saved user desktop settings (wallpaper, resolution, scale) & apply
+WALL="synthwave-grid.jpg"
+RES=""
+SCALE="1"
+if [ -f "$HOME/.config/project-rad/desktop.conf" ]; then
+  . "$HOME/.config/project-rad/desktop.conf" 2>/dev/null || true
+  WALL="${WALLPAPER:-$WALL}"
+  RES="${RESOLUTION:-}"
+  SCALE="${SCALE:-1}"
+fi
+if [ -n "$RES" ] && command -v wlr-randr >/dev/null 2>&1; then
+  OUT=$(wlr-randr 2>/dev/null | awk '/^[^ ]/{print $1; exit}')
+  if [ -n "$OUT" ]; then
+    wlr-randr --output "$OUT" --mode "$RES" --scale "$SCALE" >/tmp/rad-display.log 2>&1 \
+      || wlr-randr --output "$OUT" --custom-mode "$RES" --scale "$SCALE" >/tmp/rad-display.log 2>&1 || true
+  fi
+fi
 if command -v swaybg >/dev/null 2>&1; then
-  if [ -f /usr/share/project-rad/wallpaper.jpg ]; then
+  if [ -f "/usr/share/project-rad/ui/wallpapers/$WALL" ]; then
+    swaybg -i "/usr/share/project-rad/ui/wallpapers/$WALL" -m fill >/tmp/rad-swaybg.log 2>&1 &
+  elif [ -f /usr/share/project-rad/wallpaper.jpg ]; then
     swaybg -i /usr/share/project-rad/wallpaper.jpg -m fill >/tmp/rad-swaybg.log 2>&1 &
   elif [ -f /usr/share/project-rad/wallpaper.png ]; then
     swaybg -i /usr/share/project-rad/wallpaper.png -m fill >/tmp/rad-swaybg.log 2>&1 &

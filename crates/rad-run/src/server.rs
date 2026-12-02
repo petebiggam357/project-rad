@@ -94,11 +94,44 @@ fn handle_connection(mut stream: TcpStream, session_token: &str) {
         ("GET", "/gameroom") | ("GET", "/gameroom.html") => {
             serve_html_with_token(&mut stream, "ui/gameroom.html", session_token);
         }
+        ("GET", "/settings") | ("GET", "/settings.html") => {
+            serve_html_with_token(&mut stream, "ui/settings.html", session_token);
+        }
         ("GET", "/gameroom-bg.jpg") => {
             serve_asset_binary(&mut stream, "ui/gameroom-bg.jpg", "image/jpeg");
         }
         ("GET", "/wallet-atm-bg.jpg") => {
             serve_asset_binary(&mut stream, "ui/wallet-atm-bg.jpg", "image/jpeg");
+        }
+        ("GET", "/wallpapers/synthwave-grid.jpg") => {
+            serve_asset_binary(&mut stream, "ui/wallpapers/synthwave-grid.jpg", "image/jpeg");
+        }
+        ("GET", "/wallpapers/arcade-stars.jpg") => {
+            serve_asset_binary(&mut stream, "ui/wallpapers/arcade-stars.jpg", "image/jpeg");
+        }
+        ("GET", "/wallpapers/pixel-gold.jpg") => {
+            serve_asset_binary(&mut stream, "ui/wallpapers/pixel-gold.jpg", "image/jpeg");
+        }
+        ("GET", "/api/desktop-settings") => {
+            let json = desktop_settings_json();
+            send_response(&mut stream, "200 OK", "application/json", &json);
+        }
+        ("POST", "/api/desktop-settings/wallpaper") => {
+            if auth_token != session_token {
+                send_response(&mut stream, "403 Forbidden", "application/json", r#"{"error":"invalid token"}"#);
+                return;
+            }
+            let json = apply_desktop_wallpaper(body.trim());
+            send_response(&mut stream, "200 OK", "application/json", &json);
+        }
+        ("POST", "/api/desktop-settings/display") => {
+            if auth_token != session_token {
+                send_response(&mut stream, "403 Forbidden", "application/json", r#"{"error":"invalid token"}"#);
+                return;
+            }
+            let (mode, scale) = body.split_once('|').unwrap_or((body.trim(), "1"));
+            let json = apply_desktop_display(mode.trim(), scale.trim());
+            send_response(&mut stream, "200 OK", "application/json", &json);
         }
         ("GET", "/favicon.ico") => {
             const FAVICON_SVG: &str = r##"<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect width="64" height="64" rx="14" fill="#050811"/><polygon points="32,8 56,32 32,56 8,32" fill="none" stroke="#22d3ee" stroke-width="5"/><polygon points="32,18 46,32 32,46 18,32" fill="#e879f9"/></svg>"##;
@@ -1254,6 +1287,139 @@ fn manage_ollama_docker(action: &str, model_raw: &str) -> String {
     format!(
         r#"{{"ok":true,"message":"rad-ollama Docker container is LIVE (127.0.0.1:11434). {}"}}"#,
         json_escape(&pull_note)
+    )
+}
+
+fn desktop_conf_path() -> std::path::PathBuf {
+    let base = std::env::var_os("XDG_CONFIG_HOME")
+        .map(std::path::PathBuf::from)
+        .or_else(|| std::env::var_os("HOME").map(|h| std::path::PathBuf::from(h).join(".config")))
+        .unwrap_or_else(|| std::path::PathBuf::from("/tmp"));
+    base.join("project-rad").join("desktop.conf")
+}
+
+fn load_desktop_conf() -> (String, String, String) {
+    let mut wall = "synthwave-grid.jpg".to_string();
+    let mut res = "1280x800".to_string();
+    let mut scale = "1".to_string();
+    if let Ok(text) = fs::read_to_string(desktop_conf_path()) {
+        for line in text.lines() {
+            if let Some((k, v)) = line.split_once('=') {
+                match k.trim() {
+                    "WALLPAPER" => wall = v.trim().to_string(),
+                    "RESOLUTION" => res = v.trim().to_string(),
+                    "SCALE" => scale = v.trim().to_string(),
+                    _ => {}
+                }
+            }
+        }
+    }
+    (wall, res, scale)
+}
+
+fn save_desktop_conf(wall: &str, res: &str, scale: &str) -> Result<(), String> {
+    let p = desktop_conf_path();
+    if let Some(parent) = p.parent() {
+        fs::create_dir_all(parent).map_err(|e| e.to_string())?;
+    }
+    let content = format!("WALLPAPER={}\nRESOLUTION={}\nSCALE={}\n", wall, res, scale);
+    fs::write(p, content).map_err(|e| e.to_string())
+}
+
+fn detect_primary_wayland_output() -> Option<String> {
+    if !find_in_path("wlr-randr") {
+        return None;
+    }
+    let out = std::process::Command::new("wlr-randr").output().ok()?;
+    let txt = String::from_utf8_lossy(&out.stdout);
+    for line in txt.lines() {
+        if !line.starts_with(' ') && !line.starts_with('\t') && !line.trim().is_empty() {
+            return line.split_whitespace().next().map(|s| s.to_string());
+        }
+    }
+    None
+}
+
+fn desktop_settings_json() -> String {
+    let (wall, res, scale) = load_desktop_conf();
+    let wlr = find_in_path("wlr-randr");
+    let out = detect_primary_wayland_output().unwrap_or_default();
+    format!(
+        r#"{{"wallpaper":"{}","resolution":"{}","scale":"{}","wlr_randr":{},"output":"{}"}}"#,
+        json_escape(&wall),
+        json_escape(&res),
+        json_escape(&scale),
+        wlr,
+        json_escape(&out)
+    )
+}
+
+fn apply_desktop_wallpaper(name: &str) -> String {
+    let allowed = matches!(name, "synthwave-grid.jpg" | "arcade-stars.jpg" | "pixel-gold.jpg");
+    if !allowed {
+        return r#"{"ok":false,"error":"Unknown wallpaper ID"}"#.to_string();
+    }
+    let (_, res, scale) = load_desktop_conf();
+    let _ = save_desktop_conf(name, &res, &scale);
+
+    // Resolve installed or local wallpaper path
+    let sys_path = format!("/usr/share/project-rad/ui/wallpapers/{}", name);
+    let local_path = format!("ui/wallpapers/{}", name);
+    let target = if Path::new(&sys_path).is_file() {
+        sys_path
+    } else {
+        local_path
+    };
+
+    if find_in_path("swaybg") {
+        let _ = std::process::Command::new("pkill").args(["-x", "swaybg"]).status();
+        let _ = std::process::Command::new("swaybg")
+            .args(["-i", &target, "-m", "fill"])
+            .spawn();
+        format!(r#"{{"ok":true,"message":"Wallpaper switched to '{}' and saved across reboots!"}}"#, name)
+    } else {
+        format!(r#"{{"ok":true,"message":"Saved '{}' to ~/.config/project-rad/desktop.conf (live swaybg switches automatically on Project RAD OS)."}}"#, name)
+    }
+}
+
+fn apply_desktop_display(mode: &str, scale: &str) -> String {
+    let valid_mode = matches!(
+        mode,
+        "1280x800" | "1280x720" | "1366x768" | "1440x900" | "1600x900" | "1920x1080" | "2560x1440" | "3840x2160"
+    );
+    let valid_scale = matches!(scale, "1" | "1.25" | "1.5" | "2");
+    if !valid_mode || !valid_scale {
+        return r#"{"ok":false,"error":"Unsupported resolution or scale preset"}"#.to_string();
+    }
+    let (wall, _, _) = load_desktop_conf();
+    let _ = save_desktop_conf(&wall, mode, scale);
+
+    if let Some(output) = detect_primary_wayland_output() {
+        // Try standard --mode first, then --custom-mode (works on VirtualBox virtual displays!)
+        let ok = std::process::Command::new("wlr-randr")
+            .args(["--output", &output, "--mode", mode, "--scale", scale])
+            .status()
+            .map(|s| s.success())
+            .unwrap_or(false)
+            || std::process::Command::new("wlr-randr")
+                .args(["--output", &output, "--custom-mode", mode, "--scale", scale])
+                .status()
+                .map(|s| s.success())
+                .unwrap_or(false);
+        if ok {
+            return format!(
+                r#"{{"ok":true,"message":"Applied {} @ {}x on Wayland display '{}' and saved across reboots!"}}"#,
+                mode, scale, json_escape(&output)
+            );
+        }
+        return format!(
+            r#"{{"ok":false,"error":"Saved {} @ {}x, but display '{}' rejected that mode. Try another preset."}}"#,
+            mode, scale, json_escape(&output)
+        );
+    }
+    format!(
+        r#"{{"ok":true,"message":"Saved {} @ {}x to ~/.config/project-rad/desktop.conf (applies live via wlr-randr on Project RAD OS)."}}"#,
+        mode, scale
     )
 }
 

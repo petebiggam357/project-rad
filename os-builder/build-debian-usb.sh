@@ -87,7 +87,7 @@ DEBIAN_FRONTEND=noninteractive chroot "$ROOTFS_DIR" apt-get install -y --no-inst
   grub-efi-amd64-bin grub2-common dosfstools e2fsprogs \
   network-manager ca-certificates curl gnupg sudo bash-completion \
   bubblewrap nftables openssh-server cryptsetup-bin squashfs-tools \
-  labwc waybar fuzzel foot pcmanfm swaybg papirus-icon-theme \
+  labwc waybar fuzzel foot pcmanfm swaybg wlr-randr papirus-icon-theme \
   libgl1-mesa-dri mesa-vulkan-drivers fonts-dejavu-core fonts-noto-color-emoji librsvg2-bin xwayland \
   clamav clamtk keepassxc rkhunter bleachbit wireguard-tools tor torsocks libhidapi-hidraw0
 
@@ -137,6 +137,9 @@ cp "${ROOT_DIR}/ui/wallet-atm-bg.jpg" "${ROOTFS_DIR}/usr/share/project-rad/ui/wa
 cp "${ROOT_DIR}/ui/security.html" "${ROOTFS_DIR}/usr/share/project-rad/ui/security.html"
 cp "${ROOT_DIR}/ui/gameroom.html" "${ROOTFS_DIR}/usr/share/project-rad/ui/gameroom.html"
 cp "${ROOT_DIR}/ui/gameroom-bg.jpg" "${ROOTFS_DIR}/usr/share/project-rad/ui/gameroom-bg.jpg"
+cp "${ROOT_DIR}/ui/settings.html" "${ROOTFS_DIR}/usr/share/project-rad/ui/settings.html"
+mkdir -p "${ROOTFS_DIR}/usr/share/project-rad/ui/wallpapers"
+cp "${ROOT_DIR}/ui/wallpapers/"*.jpg "${ROOTFS_DIR}/usr/share/project-rad/ui/wallpapers/"
 cp "${ROOT_DIR}/os-builder/configs/rad-brave-policy.json" "${ROOTFS_DIR}/etc/brave/policies/managed/rad-policy.json"
 cp "${KEY_DIR}/rad.pq.pub" "${ROOTFS_DIR}/etc/project-rad/keys/rad.pq.pub"
 [[ -f "${KEY_DIR}/rad.ed25519.pub" ]] && cp "${KEY_DIR}/rad.ed25519.pub" "${ROOTFS_DIR}/etc/project-rad/keys/rad.ed25519.pub"
@@ -221,6 +224,15 @@ Exec=rad-browser --app=http://127.0.0.1:7420/gameroom
 Icon=applications-games
 Type=Application
 Categories=Game;Emulator;
+EOF
+cat > "${ROOTFS_DIR}/usr/share/applications/rad-settings.desktop" <<'EOF'
+[Desktop Entry]
+Name=RAD Desktop Settings
+Comment=Change Desktop Wallpaper & Display Resolution
+Exec=rad-browser --app=http://127.0.0.1:7420/settings
+Icon=preferences-desktop-display
+Type=Application
+Categories=Settings;System;
 EOF
 for hide_app in foot.desktop foot-server.desktop footclient.desktop; do
   if [[ -f "${ROOTFS_DIR}/usr/share/applications/${hide_app}" ]]; then
