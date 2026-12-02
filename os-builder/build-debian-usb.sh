@@ -105,6 +105,7 @@ mkdir -p \
   "${ROOTFS_DIR}/etc/binfmt.d"
 
 cp "${ROOT_DIR}/target/release/rad-run" "${ROOTFS_DIR}/usr/bin/rad-run"
+ln -sf /usr/bin/rad-run "${ROOTFS_DIR}/usr/bin/rad"
 cp "${ROOT_DIR}/target/release/rad-sign" "${ROOTFS_DIR}/usr/bin/rad-sign"
 cp "${ROOT_DIR}/ui/index.html" "${ROOTFS_DIR}/usr/share/project-rad/ui/index.html"
 cp "${KEY_DIR}/rad.pq.pub" "${ROOTFS_DIR}/etc/project-rad/keys/rad.pq.pub"

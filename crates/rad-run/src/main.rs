@@ -12,7 +12,7 @@ mod server;
 mod usb_wizard;
 
 use agent::cmd_agent;
-use banner::{play_boot_animation, PROJECT_RAD_BBS_BANNER};
+use banner::{play_boot_animation, PROJECT_RAD_BBS_BANNER, TOTALLY_RADICAL_BANNER};
 use compat::recommend_profile;
 use crypto::cmd_crypto;
 use ext::cmd_ext;
@@ -31,29 +31,24 @@ use std::process;
 const VERSION: &str = env!("CARGO_PKG_VERSION");
 
 fn print_usage() {
+    println!("{TOTALLY_RADICAL_BANNER}");
     println!(
-        "Project Rad — Universal Zero-Trust App Runtime (v{VERSION})
-
-USAGE:
-  rad-run inspect <file>                      Inspect binary format, CPU arch, SHA-256 & route
-  rad-run run [OPTIONS] <file> [-- <args>...] Run a file inside a Zero-Trust Bubblewrap sandbox
-  rad-run ext <list|verify|mount> ...         Manage Hybrid PQ signed `.rad-ext` runtimes
-  rad-run agent <doctor|init|policy-check|run> AI-Agent native runtime & capability manifests
-  rad-run crypto <status|x402-check>          Crypto-native vault posture & x402 payment guard
-  rad-run usb-wizard [--dry-run|--list]       Simple USB setup wizard & built-in image writer
-  rad-run boot-splash [--fast]                Play the retro ANSI BBS Project RAD boot animation
-  rad-run scan-dmg-dir <extracted-dir>        Inspect extracted macOS .app binaries for Darling
-  rad-run serve [--port 7420]                 Start live loopback Control Center UI & JSON API
-  rad-run ui                                  Open the static Control Center UI in your browser
-  rad-run doctor                              Audit host CPU, sandbox & compatibility runtimes
-
-OPTIONS (for `run`):
-  --allow-net             Explicitly permit network access (blocked by default)
-  --persistent            Keep isolated per-app Wine/DMG sandbox state (default: ephemeral)
-  --ai-agent              Enable strict AI-Agent sandbox profile
-  --ro-workspace <dir>    Mount a host directory read-only at /workspace inside the sandbox
-  --verify-key <pub-dir>  Require valid Hybrid PQ + Ed25519 `.radsig` before launching
-  --dry-run               Print the exact sandbox invocation without executing
+        "\x1b[1;36m╔══════════════════════════════════════════════════════════════════════════════════════╗\x1b[0m
+\x1b[1;36m║\x1b[0m \x1b[1;93mRAD COMMAND DIRECTORY\x1b[0m  (type \x1b[1;96mrad <command>\x1b[0m or \x1b[1;96mrad-run <command>\x1b[0m)                  \x1b[1;36m║\x1b[0m
+\x1b[1;36m╠══════════════════════════════════════════════════════════════════════════════════════╣\x1b[0m
+\x1b[1;36m║\x1b[0m  \x1b[1;96mrad inspect <file>\x1b[0m          Inspect ELF, .exe, .msi, .dmg, .apk, .ipa + SHA-256     \x1b[1;36m║\x1b[0m
+\x1b[1;36m║\x1b[0m  \x1b[1;96mrad run [opts] <file>\x1b[0m       Launch any app inside a Zero-Trust Bubblewrap sandbox   \x1b[1;36m║\x1b[0m
+\x1b[1;36m║\x1b[0m  \x1b[1;96mrad ext <list|fetch|verify>\x1b[0m Manage Hybrid PQ signed `.rad-ext` runtime layers       \x1b[1;36m║\x1b[0m
+\x1b[1;36m║\x1b[0m  \x1b[1;96mrad agent <doctor|init|run>\x1b[0m Local-first AI-Agent runtime & `.rad-agent.toml` guard  \x1b[1;36m║\x1b[0m
+\x1b[1;36m║\x1b[0m  \x1b[1;96mrad crypto <status|x402-*>\x1b[0m  Hardware crypto vault & hash-chained x402 spend caps    \x1b[1;36m║\x1b[0m
+\x1b[1;36m║\x1b[0m  \x1b[1;96mrad serve [--port 7420]\x1b[0m     Start live loopback Control Center UI & JSON API        \x1b[1;36m║\x1b[0m
+\x1b[1;36m║\x1b[0m  \x1b[1;96mrad usb-wizard [--dry-run]\x1b[0m  Interactive USB setup wizard & safe image writer        \x1b[1;36m║\x1b[0m
+\x1b[1;36m║\x1b[0m  \x1b[1;96mrad boot-splash [--fast]\x1b[0m    Play the retro 3D ANSI BBS Project RAD boot animation   \x1b[1;36m║\x1b[0m
+\x1b[1;36m║\x1b[0m  \x1b[1;96mrad doctor\x1b[0m                  Audit CPU, Landlock LSM, Seccomp & installed runtimes   \x1b[1;36m║\x1b[0m
+\x1b[1;36m╠══════════════════════════════════════════════════════════════════════════════════════╣\x1b[0m
+\x1b[1;36m║\x1b[0m \x1b[1;95mSANDBOX FLAGS (`rad run`):\x1b[0m                                                           \x1b[1;36m║\x1b[0m
+\x1b[1;36m║\x1b[0m   --allow-net   --persistent   --ai-agent   --ro-workspace <dir>   --verify-key <d>  \x1b[1;36m║\x1b[0m
+\x1b[1;36m╚══════════════════════════════════════════════════════════════════════════════════════╝\x1b[0m
 "
     );
 }

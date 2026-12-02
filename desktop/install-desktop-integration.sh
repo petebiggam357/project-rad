@@ -16,6 +16,7 @@ if [[ ! -x "${ROOT_DIR}/target/release/rad-run" ]]; then
 fi
 
 cp "${ROOT_DIR}/target/release/rad-run" "${BIN_DIR}/rad-run"
+ln -sf "${BIN_DIR}/rad-run" "${BIN_DIR}/rad"
 cp "${ROOT_DIR}/target/release/rad-sign" "${BIN_DIR}/rad-sign"
 cp "${ROOT_DIR}/desktop/rad-run.desktop" "${APP_DIR}/rad-run.desktop"
 
