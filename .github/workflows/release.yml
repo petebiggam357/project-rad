@@ -50,7 +50,7 @@ jobs:
       - name: Install OS image & VirtualBox conversion tools
         run: |
           sudo apt-get update
-          sudo apt-get install -y bubblewrap squashfs-tools cryptsetup-bin openssl parted dosfstools qemu-utils musl-tools debootstrap
+          sudo apt-get install -y bubblewrap squashfs-tools cryptsetup-bin openssl parted dosfstools qemu-utils musl-tools debootstrap zstd
       - run: cargo test --workspace
       - name: Build static musl rad-run & rad-sign (zero shared library dependencies)
         run: |
@@ -64,7 +64,7 @@ jobs:
           sudo bash ./os-builder/build-debian-usb.sh --arch x86_64
           sudo chown -R "$(id -u):$(id -g)" os-builder/dist
           bash ./os-builder/build-vbox.sh os-builder/dist/project-rad-0.0.1-alpha-x86_64.img
-      - name: Stage core binaries, signed extension, USB .img & VirtualBox .vdi
+      - name: Stage core binaries, signed extension, compressed USB .img.zst & VirtualBox .vdi
         run: |
           mkdir -p release-assets
           cp target/release/rad-run release-assets/rad-run-linux-x86_64
@@ -72,7 +72,7 @@ jobs:
           cp os-builder/dist/rad-core-0.0.1-alpha.rad-ext release-assets/
           cp os-builder/dist/rad-core-0.0.1-alpha.rad-ext.radsig release-assets/
           cp os-builder/dist/rad-core-0.0.1-alpha.rad-ext.verity.roothash release-assets/
-          cp os-builder/dist/project-rad-0.0.1-alpha-x86_64.img release-assets/
+          zstd -T0 -9 os-builder/dist/project-rad-0.0.1-alpha-x86_64.img -o release-assets/project-rad-0.0.1-alpha-x86_64.img.zst
           cp os-builder/dist/project-rad-0.0.1-alpha-x86_64.vdi release-assets/
           if [ -f os-builder/dist/project-rad-0.0.1-alpha-x86_64.vdi.radsig ]; then
             cp os-builder/dist/project-rad-0.0.1-alpha-x86_64.vdi.radsig release-assets/
