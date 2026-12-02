@@ -61,9 +61,9 @@ jobs:
       - run: ./os-builder/build-usb-image.sh --local-demo
       - name: Build Debian + COSMIC-Style Wayland Desktop USB (.img) and VirtualBox (.vdi)
         run: |
-          sudo ./os-builder/build-debian-usb.sh --arch x86_64
+          sudo bash ./os-builder/build-debian-usb.sh --arch x86_64
           sudo chown -R "$(id -u):$(id -g)" os-builder/dist
-          ./os-builder/build-vbox.sh os-builder/dist/project-rad-0.0.1-alpha-x86_64.img
+          bash ./os-builder/build-vbox.sh os-builder/dist/project-rad-0.0.1-alpha-x86_64.img
       - name: Stage core binaries, signed extension, USB .img & VirtualBox .vdi
         run: |
           mkdir -p release-assets
