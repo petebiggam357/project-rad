@@ -770,6 +770,20 @@
     </div>
   </nav>
 
+  <!-- Hidden 1987 Retro Easter Egg Modal (Unlocked only via Konami Code) -->
+  <div id="egg1987" style="display:none; position:fixed; inset:0; z-index:999; background:rgba(3,6,18,0.88); backdrop-filter:blur(12px); place-items:center;">
+    <div style="background:#060913; border:2px solid #e879f9; border-radius:20px; padding:24px 28px; max-width:460px; text-align:center; box-shadow:0 0 48px rgba(232,121,249,0.45);">
+      <div style="font-family:ui-monospace,monospace; font-size:12px; color:#22d3ee; font-weight:800; letter-spacing:2px; margin-bottom:10px;">░░ SECRET 1987 TRANSMISSION UNLOCKED ░░</div>
+      <canvas id="eggCanvas" width="220" height="170" style="border-radius:12px; border:1px solid rgba(34,211,238,0.4); background:#030712;"></canvas>
+      <div style="font-family:ui-monospace,monospace; font-size:13px; color:#fde047; font-weight:800; margin-top:12px;">♪ NEVER GONNA GIVE YOUR KEYS UP ♪</div>
+      <div style="font-size:12px; color:#94a3b8; margin-top:4px;">Never gonna let your sandbox down • 8-bit chiptune homage</div>
+      <div style="margin-top:14px; display:flex; justify-content:center; gap:10px;">
+        <button class="btn" onclick="playChiptuneRiff()">Replay 8-Bit Riff</button>
+        <button class="btn" style="background:#1e293b; color:#f8fafc;" onclick="closeEgg1987()">Close</button>
+      </div>
+    </div>
+  </div>
+
   <script>
     let currentFile = "/bin/ls";
 
@@ -930,6 +944,99 @@
         body: `${amt}|50|500|${allow}`,
       }).then((r) => r.json());
       out.textContent = `${res.decision}: ${res.reason}`;
+    }
+
+    // Secret Konami Code (Up Up Down Down Left Right Left Right B A) -> 1987 Retro Meme Easter Egg
+    const _kSeq = ["ArrowUp","ArrowUp","ArrowDown","ArrowDown","ArrowLeft","ArrowRight","ArrowLeft","ArrowRight","b","a"];
+    let _kPos = 0, _eggTimer = null;
+    window.addEventListener("keydown", (e) => {
+      const k = e.key.length === 1 ? e.key.toLowerCase() : e.key;
+      if (k === _kSeq[_kPos]) {
+        _kPos++;
+        if (_kPos === _kSeq.length) { _kPos = 0; openEgg1987(); }
+      } else { _kPos = 0; }
+    });
+
+    function openEgg1987() {
+      const m = document.getElementById("egg1987");
+      m.style.display = "grid";
+      startPixelDancer();
+      playChiptuneRiff();
+    }
+
+    function closeEgg1987() {
+      document.getElementById("egg1987").style.display = "none";
+      if (_eggTimer) { clearInterval(_eggTimer); _eggTimer = null; }
+    }
+
+    function startPixelDancer() {
+      const c = document.getElementById("eggCanvas");
+      if (!c) return;
+      const ctx = c.getContext("2d");
+      let f = 0;
+      if (_eggTimer) clearInterval(_eggTimer);
+      _eggTimer = setInterval(() => {
+        f = (f + 1) % 4;
+        ctx.fillStyle = "#030712";
+        ctx.fillRect(0, 0, 220, 170);
+        // Retro neon synthwave disco floor
+        const cols = ["#22d3ee", "#e879f9", "#fbbf24", "#34d399"];
+        for (let i = 0; i < 6; i++) {
+          ctx.fillStyle = cols[(i + f) % 4];
+          ctx.globalAlpha = 0.28;
+          ctx.fillRect(10 + i * 34, 138, 28, 18);
+        }
+        ctx.globalAlpha = 1;
+        const bob = (f % 2 === 0) ? 0 : -4;
+        const sway = (f === 1) ? -8 : (f === 3) ? 8 : 0;
+        const cx = 110 + sway;
+        // 8-bit retro hair & head
+        ctx.fillStyle = "#d97706"; ctx.fillRect(cx - 14, 24 + bob, 28, 10);
+        ctx.fillStyle = "#fed7aa"; ctx.fillRect(cx - 12, 34 + bob, 24, 18);
+        ctx.fillStyle = "#0f172a"; ctx.fillRect(cx - 7, 40 + bob, 4, 4); ctx.fillRect(cx + 3, 40 + bob, 4, 4);
+        // 80s trench coat + neon shirt
+        ctx.fillStyle = "#c4b5fd"; ctx.fillRect(cx - 18, 54 + bob, 36, 46);
+        ctx.fillStyle = "#0f172a"; ctx.fillRect(cx - 7, 54 + bob, 14, 34);
+        // Animated dancing arms
+        ctx.fillStyle = "#c4b5fd";
+        if (f % 2 === 0) {
+          ctx.fillRect(cx - 34, 48 + bob, 16, 10);
+          ctx.fillRect(cx + 18, 64 + bob, 16, 10);
+        } else {
+          ctx.fillRect(cx - 34, 64 + bob, 16, 10);
+          ctx.fillRect(cx + 18, 48 + bob, 16, 10);
+        }
+        // Dancing legs
+        ctx.fillStyle = "#1e293b";
+        ctx.fillRect(cx - 14, 100 + bob, 10, 32);
+        ctx.fillRect(cx + 4, 100 + bob, 10, 32);
+      }, 220);
+    }
+
+    function playChiptuneRiff() {
+      try {
+        const AC = window.AudioContext || window.webkitAudioContext;
+        const ctx = new AC();
+        // Short 4-second original 8-bit chiptune synth homage
+        const notes = [
+          [293.66,0.14],[329.63,0.14],[392.00,0.14],[329.63,0.14],
+          [493.88,0.34],[493.88,0.34],[440.00,0.52],
+          [293.66,0.14],[329.63,0.14],[392.00,0.14],[329.63,0.14],
+          [440.00,0.34],[440.00,0.34],[392.00,0.48]
+        ];
+        let t = ctx.currentTime + 0.05;
+        for (const [freq, dur] of notes) {
+          const osc = ctx.createOscillator();
+          const gain = ctx.createGain();
+          osc.type = "square";
+          osc.frequency.setValueAtTime(freq, t);
+          gain.gain.setValueAtTime(0.06, t);
+          gain.gain.exponentialRampToValueAtTime(0.001, t + dur);
+          osc.connect(gain); gain.connect(ctx.destination);
+          osc.start(t); osc.stop(t + dur);
+          t += dur + 0.03;
+        }
+      } catch (_) {}
     }
 
     hydrateLiveApi();

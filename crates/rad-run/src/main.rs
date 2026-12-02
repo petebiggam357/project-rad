@@ -12,7 +12,7 @@ mod server;
 mod usb_wizard;
 
 use agent::cmd_agent;
-use banner::{play_boot_animation, PROJECT_RAD_BBS_BANNER, TOTALLY_RADICAL_BANNER};
+use banner::{play_boot_animation, play_secret_1987, PROJECT_RAD_BBS_BANNER, TOTALLY_RADICAL_BANNER};
 use compat::recommend_profile;
 use crypto::cmd_crypto;
 use ext::cmd_ext;
@@ -380,6 +380,11 @@ fn main() {
         Some("boot-splash") => {
             let fast = args.iter().any(|a| a == "--fast");
             play_boot_animation(fast);
+            0
+        }
+        Some("--1987") | Some("1987") => {
+            let fast = args.iter().any(|a| a == "--fast");
+            play_secret_1987(fast);
             0
         }
         Some("serve") => {

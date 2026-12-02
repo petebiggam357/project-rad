@@ -75,3 +75,44 @@ pub fn play_boot_animation(fast: bool) {
     }
     println!("\n  \x1b[1;97mProject RAD OS ready.\x1b[0m\n");
 }
+
+/// Undocumented ultra-secret 1987 retro ASCII meme easter egg (`rad --1987`).
+pub fn play_secret_1987(fast: bool) {
+    let frames = [
+        r#"
+       \o/   ♪ NEVER GONNA GIVE YOUR KEYS UP ♪
+        |
+       / \
+"#,
+        r#"
+       _o_   ♪ NEVER GONNA LET YOUR SANDBOX DOWN ♪
+        |
+       / \
+"#,
+        r#"
+       \o_   ♪ NEVER GONNA RUN AROUND AND LEAK YOUR $HOME ♪
+        |
+       < \
+"#,
+        r#"
+       _o/   ♪ ZERO-TRUST FOREVER — STAY TOTALLY RADICAL! ♪
+        |
+       / >
+"#,
+    ];
+    let delay = if fast { 0 } else { 420 };
+    println!("\x1b[1;95m░░▒▒▓▓  SECRET TRANSMISSION // YEAR 1987 UNLOCKED  ▓▓▒▒░░\x1b[0m");
+    for (i, frame) in frames.iter().enumerate() {
+        let color = match i % 4 {
+            0 => "\x1b[1;96m",
+            1 => "\x1b[1;95m",
+            2 => "\x1b[1;93m",
+            _ => "\x1b[1;92m",
+        };
+        println!("{}{}\x1b[0m", color, frame);
+        let _ = io::stdout().flush();
+        if delay > 0 {
+            thread::sleep(Duration::from_millis(delay));
+        }
+    }
+}
