@@ -53,15 +53,15 @@ if [[ ! -f "${KEY_DIR}/rad.pq.key" ]]; then
   "${ROOT_DIR}/target/release/rad-sign" keygen "$KEY_DIR"
 fi
 
-echo "[1/6] Bootstrapping minimal Debian 12 (bookworm) rootfs..."
+echo "[1/6] Bootstrapping minimal Debian 13 (trixie) rootfs..."
 rm -rf "$ROOTFS_DIR"
-debootstrap --variant=minbase --arch="$DEB_ARCH" bookworm "$ROOTFS_DIR" http://deb.debian.org/debian
+debootstrap --variant=minbase --arch="$DEB_ARCH" trixie "$ROOTFS_DIR" http://deb.debian.org/debian
 
 # Configure apt sources (main + non-free-firmware for real laptop/Mac Wi-Fi & GPU firmware)
 cat > "${ROOTFS_DIR}/etc/apt/sources.list" <<'EOF'
-deb http://deb.debian.org/debian bookworm main contrib non-free-firmware
-deb http://deb.debian.org/debian bookworm-updates main contrib non-free-firmware
-deb http://security.debian.org/debian-security bookworm-security main contrib non-free-firmware
+deb http://deb.debian.org/debian trixie main contrib non-free-firmware
+deb http://deb.debian.org/debian trixie-updates main contrib non-free-firmware
+deb http://security.debian.org/debian-security trixie-security main contrib non-free-firmware
 EOF
 
 mount --bind /dev "${ROOTFS_DIR}/dev"
