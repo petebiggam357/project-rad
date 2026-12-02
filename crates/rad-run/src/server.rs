@@ -303,6 +303,19 @@ fn handle_connection(mut stream: TcpStream, session_token: &str) {
             );
             send_response(&mut stream, "200 OK", "application/json", &json);
         }
+        ("GET", "/api/ollama-docker-status") => {
+            let json = ollama_docker_status_json();
+            send_response(&mut stream, "200 OK", "application/json", &json);
+        }
+        ("POST", "/api/ollama-docker") => {
+            if auth_token != session_token {
+                send_response(&mut stream, "403 Forbidden", "application/json", r#"{"error":"invalid token"}"#);
+                return;
+            }
+            let (action, model) = body.split_once('|').unwrap_or((body.trim(), "llama3.2"));
+            let json = manage_ollama_docker(action.trim(), model.trim());
+            send_response(&mut stream, "200 OK", "application/json", &json);
+        }
         ("POST", "/api/verify-ext") => {
             if auth_token != session_token {
                 send_response(
@@ -916,6 +929,224 @@ fn launch_security_tool(tool: &str) -> String {
         Ok(_) => format!(r#"{{"ok":true,"message":"Launched {} GUI"}}"#, bin),
         Err(e) => format!(r#"{{"ok":false,"error":"failed to launch {}: {}"}}"#, bin, json_escape(&e.to_string())),
     }
+}
+
+fn valid_ollama_model_name(m: &str) -> bool {
+    !m.is_empty()
+        && m.len() <= 64
+        && m.chars()
+            .all(|c| c.is_ascii_alphanumeric() || matches!(c, '.' | '_' | ':' | '/' | '-'))
+}
+
+fn docker_cmd_output(args: &[&str]) -> Result<std::process::Output, String> {
+    let direct = std::process::Command::new("docker").args(args).output();
+    if let Ok(out) = direct {
+        if out.status.success() {
+            return Ok(out);
+        }
+        // Retry with passwordless sudo if user isn't in docker group yet
+        if std::process::Command::new("sudo")
+            .args(["-n", "true"])
+            .status()
+            .map(|s| s.success())
+            .unwrap_or(false)
+        {
+            if let Ok(sout) = std::process::Command::new("sudo")
+                .arg("-n")
+                .arg("docker")
+                .args(args)
+                .output()
+            {
+                return Ok(sout);
+            }
+        }
+        return Ok(out);
+    }
+    Err("docker binary not found".to_string())
+}
+
+fn ollama_api_reachable() -> bool {
+    std::net::TcpStream::connect_timeout(
+        &"127.0.0.1:11434".parse().unwrap(),
+        std::time::Duration::from_millis(350),
+    )
+    .is_ok()
+}
+
+fn ollama_docker_status_json() -> String {
+    let docker_ok = find_in_path("docker");
+    let api_ready = ollama_api_reachable();
+    let nvidia = Path::new("/dev/nvidia0").exists();
+    let mut container_running = false;
+    let mut container_exists = false;
+    if docker_ok {
+        if let Ok(out) = docker_cmd_output(&[
+            "ps",
+            "--filter",
+            "name=^/rad-ollama$",
+            "--format",
+            "{{.Names}}",
+        ]) {
+            container_running = String::from_utf8_lossy(&out.stdout).trim() == "rad-ollama";
+        }
+        if let Ok(out) = docker_cmd_output(&[
+            "ps",
+            "-a",
+            "--filter",
+            "name=^/rad-ollama$",
+            "--format",
+            "{{.Names}}",
+        ]) {
+            container_exists = String::from_utf8_lossy(&out.stdout).trim() == "rad-ollama";
+        }
+    }
+    format!(
+        r#"{{"docker_installed":{},"container_running":{},"container_exists":{},"ollama_api_ready":{},"nvidia":{}}}"#,
+        docker_ok, container_running, container_exists, api_ready, nvidia
+    )
+}
+
+fn manage_ollama_docker(action: &str, model_raw: &str) -> String {
+    let model = if model_raw.is_empty() { "llama3.2" } else { model_raw };
+    if !valid_ollama_model_name(model) {
+        return r#"{"ok":false,"error":"Invalid Ollama model name"}"#.to_string();
+    }
+
+    if action == "uninstall" {
+        if !find_in_path("docker") {
+            return r#"{"ok":false,"error":"Docker is not installed"}"#.to_string();
+        }
+        return match docker_cmd_output(&["rm", "-f", "rad-ollama"]) {
+            Ok(out) if out.status.success() => {
+                r#"{"ok":true,"message":"Stopped and removed rad-ollama Docker container cleanly."}"#.to_string()
+            }
+            Ok(out) => format!(
+                r#"{{"ok":false,"error":"{}"}}"#,
+                json_escape(String::from_utf8_lossy(&out.stderr).trim())
+            ),
+            Err(e) => format!(r#"{{"ok":false,"error":"{}"}}"#, json_escape(&e)),
+        };
+    }
+
+    if action == "pull" {
+        if !find_in_path("docker") {
+            return r#"{"ok":false,"error":"Docker is not installed"}"#.to_string();
+        }
+        return match docker_cmd_output(&["exec", "rad-ollama", "ollama", "pull", model]) {
+            Ok(out) if out.status.success() => format!(
+                r#"{{"ok":true,"message":"Pulled model '{}' into rad-ollama container!"}}"#,
+                json_escape(model)
+            ),
+            Ok(out) => format!(
+                r#"{{"ok":false,"error":"{}"}}"#,
+                json_escape(String::from_utf8_lossy(&out.stderr).trim())
+            ),
+            Err(e) => format!(r#"{{"ok":false,"error":"{}"}}"#, json_escape(&e)),
+        };
+    }
+
+    if action != "install" {
+        return r#"{"ok":false,"error":"Unknown action (expected install, pull, or uninstall)"}"#.to_string();
+    }
+
+    // Step 1: Ensure docker.io is installed if missing
+    if !find_in_path("docker") {
+        if !find_in_path("apt-get") {
+            return r#"{"ok":false,"error":"Docker not found. Install Docker Desktop / docker.io first."}"#.to_string();
+        }
+        let install_ok = if std::process::Command::new("sudo")
+            .args(["-n", "true"])
+            .status()
+            .map(|s| s.success())
+            .unwrap_or(false)
+        {
+            let _ = std::process::Command::new("sudo")
+                .args(["-n", "apt-get", "update", "-qq"])
+                .output();
+            std::process::Command::new("sudo")
+                .args(["-n", "apt-get", "install", "-y", "--no-install-recommends", "docker.io"])
+                .env("DEBIAN_FRONTEND", "noninteractive")
+                .status()
+                .map(|s| s.success())
+                .unwrap_or(false)
+        } else if find_in_path("pkexec") {
+            std::process::Command::new("pkexec")
+                .args(["apt-get", "install", "-y", "--no-install-recommends", "docker.io"])
+                .env("DEBIAN_FRONTEND", "noninteractive")
+                .status()
+                .map(|s| s.success())
+                .unwrap_or(false)
+        } else {
+            return r#"{"ok":false,"error":"Docker not installed. Run in Tubular: sudo apt-get install -y docker.io"}"#.to_string();
+        };
+        if !install_ok {
+            return r#"{"ok":false,"error":"Failed to install docker.io automatically."}"#.to_string();
+        }
+        let _ = std::process::Command::new("sudo")
+            .args(["-n", "systemctl", "enable", "--now", "docker"])
+            .output();
+    }
+
+    // Step 2: Start existing rad-ollama container OR run fresh loopback-only ollama/ollama:latest
+    let exists = docker_cmd_output(&[
+        "ps",
+        "-a",
+        "--filter",
+        "name=^/rad-ollama$",
+        "--format",
+        "{{.Names}}",
+    ])
+    .map(|o| String::from_utf8_lossy(&o.stdout).trim() == "rad-ollama")
+    .unwrap_or(false);
+
+    if exists {
+        let _ = docker_cmd_output(&["start", "rad-ollama"]);
+    } else {
+        // Bind strictly to 127.0.0.1:11434 (Zero-Trust loopback-only!)
+        let mut run_args = vec![
+            "run",
+            "-d",
+            "--name",
+            "rad-ollama",
+            "--restart",
+            "unless-stopped",
+            "-p",
+            "127.0.0.1:11434:11434",
+            "-v",
+            "rad-ollama-data:/root/.ollama",
+        ];
+        if Path::new("/dev/nvidia0").exists() && find_in_path("nvidia-ctk") {
+            run_args.push("--gpus");
+            run_args.push("all");
+        }
+        run_args.push("ollama/ollama:latest");
+
+        match docker_cmd_output(&run_args) {
+            Ok(out) if out.status.success() => {}
+            Ok(out) => {
+                return format!(
+                    r#"{{"ok":false,"error":"docker run failed: {}"}}"#,
+                    json_escape(String::from_utf8_lossy(&out.stderr).trim())
+                );
+            }
+            Err(e) => return format!(r#"{{"ok":false,"error":"{}"}}"#, json_escape(&e)),
+        }
+    }
+
+    // Wait briefly for Ollama daemon inside container, then pull model
+    std::thread::sleep(std::time::Duration::from_secs(2));
+    let pull_note = match docker_cmd_output(&["exec", "rad-ollama", "ollama", "pull", model]) {
+        Ok(out) if out.status.success() => format!("Model '{}' pulled and ready!", model),
+        _ => format!(
+            "Container running on 127.0.0.1:11434! Click Pull Model to finish downloading '{}'.",
+            model
+        ),
+    };
+
+    format!(
+        r#"{{"ok":true,"message":"rad-ollama Docker container is LIVE (127.0.0.1:11434). {}"}}"#,
+        json_escape(&pull_note)
+    )
 }
 
 fn build_doctor_json() -> String {

@@ -670,13 +670,21 @@
       <!-- Interactive Local Ollama Copilot & Live x402 Tester -->
       <div style="margin-top:16px; display:grid; grid-template-columns:1.2fr 1fr; gap:14px;">
         <div class="ext-card">
-          <div class="ext-name">Ask Local Ollama Copilot (Read-Only Workspace, Secrets Redacted)</div>
+          <div style="display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:8px;">
+            <div class="ext-name">Ask Local Ollama Copilot (Read-Only Workspace, Secrets Redacted)</div>
+            <span class="badge warn" id="ollamaStatusBadge">CHECKING…</span>
+          </div>
+          <div id="ollamaDockerBar" style="display:flex; gap:8px; flex-wrap:wrap; align-items:center;">
+            <button class="btn" id="ollamaInstallBtn" onclick="ollamaDocker('install')">🐳 1-Click Docker Install Ollama</button>
+            <button class="btn" id="ollamaPullBtn" style="display:none; background:rgba(15,23,42,0.9); color:#7dd3fc; border:1px solid rgba(56,189,248,0.35);" onclick="ollamaDocker('pull')">⬇ Pull Model</button>
+            <button class="btn" id="ollamaRemoveBtn" style="display:none; background:rgba(251,113,133,0.16); color:#fda4af; border:1px solid rgba(251,113,133,0.45);" onclick="ollamaDocker('uninstall')">🗑 Uninstall Container</button>
+          </div>
           <div style="display:flex; gap:8px;">
             <input id="aiModel" value="llama3.2" style="width:120px; background:#030712; color:#f8fafc; border:1px solid rgba(148,163,184,0.25); border-radius:8px; padding:7px 10px; font-size:12px;" />
-            <input id="aiPrompt" placeholder="Ask your local AI about this workspace..." style="flex:1; background:#030712; color:#f8fafc; border:1px solid rgba(148,163,184,0.25); border-radius:8px; padding:7px 10px; font-size:12px;" />
+            <input id="aiPrompt" placeholder="Ask your local AI about this workspace..." style="flex:1; background:#030712; color:#f8fafc; border:1px solid rgba(148,163,184,0.25); border-radius:8px; padding:7px 10px; font-size:12px;" onkeydown="if(event.key==='Enter') askLocalAi()" />
             <button class="btn" onclick="askLocalAi()">Ask</button>
           </div>
-          <div id="aiReply" style="font-family:ui-monospace,monospace; font-size:12px; color:#a5f3fc; background:#030712; padding:10px; border-radius:8px; min-height:48px; white-space:pre-wrap;">Start `rad-run serve` + local Ollama to chat offline with zero cloud leakage.</div>
+          <div id="aiReply" style="font-family:ui-monospace,monospace; font-size:12px; color:#a5f3fc; background:#030712; padding:10px; border-radius:8px; min-height:48px; white-space:pre-wrap;">Click "🐳 1-Click Docker Install Ollama" above to deploy a private loopback-only Ollama container (127.0.0.1:11434) with zero cloud leakage.</div>
         </div>
         <div class="ext-card">
           <div class="ext-name">Live x402 Spend Policy Tester</div>
@@ -872,6 +880,8 @@
         document.getElementById("liveBadge").innerHTML =
           `<span class="dot"></span>Live Host: ${doc.host_arch} • bwrap ${doc.bwrap ? "READY" : "MISSING"}`;
 
+        refreshOllamaDockerStatus();
+
         const exts = await fetch("/api/extensions").then((r) => r.json());
         if (exts.extensions && exts.extensions.length > 0) {
           const box = document.getElementById("liveExtContainer");
@@ -909,6 +919,61 @@
           ? `<strong style="color:#34d399;">TRUSTED</strong> • PQ: ${res.pq_alg} (PASS) • Ed25519 (PASS)`
           : `<strong style="color:#fb7185;">REJECTED</strong> • ${res.error || "Signature mismatch"}`;
       }
+    }
+
+    async function refreshOllamaDockerStatus() {
+      if (!window.__RAD_TOKEN__) return;
+      try {
+        const st = await fetch("/api/ollama-docker-status").then((r) => r.json());
+        const badge = document.getElementById("ollamaStatusBadge");
+        const instBtn = document.getElementById("ollamaInstallBtn");
+        const pullBtn = document.getElementById("ollamaPullBtn");
+        const remBtn = document.getElementById("ollamaRemoveBtn");
+        if (st.container_running) {
+          badge.className = "badge ok";
+          badge.textContent = st.nvidia ? "🐳 DOCKER LIVE (GPU)" : "🐳 DOCKER LIVE";
+          instBtn.style.display = "none";
+          pullBtn.style.display = "inline-block";
+          remBtn.style.display = "inline-block";
+        } else if (st.ollama_api_ready) {
+          badge.className = "badge ok";
+          badge.textContent = "⚡ NATIVE OLLAMA LIVE";
+          instBtn.textContent = "🐳 Also Deploy Docker Container";
+          instBtn.style.display = "inline-block";
+          pullBtn.style.display = "none";
+          remBtn.style.display = "none";
+        } else {
+          badge.className = "badge warn";
+          badge.textContent = st.docker_installed ? "🐳 READY TO INSTALL" : "🐳 AUTO-INSTALL DOCKER + OLLAMA";
+          instBtn.textContent = "🐳 1-Click Docker Install Ollama";
+          instBtn.style.display = "inline-block";
+          pullBtn.style.display = "none";
+          remBtn.style.display = st.container_exists ? "inline-block" : "none";
+        }
+      } catch (_) {}
+    }
+
+    async function ollamaDocker(action) {
+      const out = document.getElementById("aiReply");
+      if (!window.__RAD_TOKEN__) {
+        out.textContent = "Start `./target/release/rad-run serve` and open http://127.0.0.1:7420 to install Ollama via Docker.";
+        return;
+      }
+      const model = (document.getElementById("aiModel").value || "llama3.2").trim();
+      if (action === "uninstall" && !confirm("Stop and remove the rad-ollama Docker container?")) return;
+      out.textContent =
+        action === "install"
+          ? `🐳 Pulling ollama/ollama:latest, starting loopback-only container (127.0.0.1:11434), and downloading '${model}'… This may take 1-2 minutes on first run.`
+          : action === "pull"
+          ? `⬇ Pulling model '${model}' inside rad-ollama container…`
+          : "🗑 Stopping and removing rad-ollama Docker container…";
+      const res = await fetch("/api/ollama-docker", {
+        method: "POST",
+        headers: { "X-Rad-Token": window.__RAD_TOKEN__ },
+        body: `${action}|${model}`,
+      }).then((r) => r.json());
+      out.textContent = res.ok ? `✅ ${res.message}` : `❌ ${res.error}`;
+      refreshOllamaDockerStatus();
     }
 
     async function askLocalAi() {

@@ -109,6 +109,9 @@ DEBIAN_FRONTEND=noninteractive chroot "$ROOTFS_DIR" apt-get install -y --no-inst
 DEBIAN_FRONTEND=noninteractive chroot "$ROOTFS_DIR" apt-get install -y --no-install-recommends \
   libretro-nestopia libretro-snes9x libretro-mgba libretro-genesisplusgx libretro-mupen64plus-next || true
 
+# Pre-install Docker engine for 1-Click Docker Ollama Copilot (optional)
+DEBIAN_FRONTEND=noninteractive chroot "$ROOTFS_DIR" apt-get install -y --no-install-recommends docker.io || true
+
 echo "[3/6] Installing Project RAD runtime, Wallet & Security GUIs, Brave policy, Wallpaper & user 'rad'..."
 mkdir -p \
   "${ROOTFS_DIR}/usr/bin" \
@@ -244,6 +247,7 @@ echo "rad:rad" | chroot "$ROOTFS_DIR" chpasswd
 echo "root:rad" | chroot "$ROOTFS_DIR" chpasswd
 echo "rad ALL=(ALL) NOPASSWD: ALL" > "${ROOTFS_DIR}/etc/sudoers.d/rad"
 chmod 0440 "${ROOTFS_DIR}/etc/sudoers.d/rad"
+chroot "$ROOTFS_DIR" usermod -aG docker rad 2>/dev/null || true
 
 # Auto-login user 'rad' on tty1 -> launches COSMIC-style Wayland desktop (or pure CLI if rad.mode=cli)
 mkdir -p "${ROOTFS_DIR}/etc/systemd/system/getty@tty1.service.d"

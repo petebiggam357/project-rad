@@ -96,7 +96,7 @@ flowchart TD
 | **macOS** (`.dmg`, `Mach-O`, Fat) | VM-Free | 🧪 **Partial (CLI+)** | `rad-mac.ext` (`7z`/`apfs-fuse` unpack + Darling) |
 | **iOS** (`.ipa`) | VM-Free | 🧪 **Experimental** | `rad-ios.ext` (`touchHLE` 32-bit UIKit + Darling) |
 | **Multi-CPU** (`x86_64`, `ARM64`, `RISC-V`) | Transparent | ⚡ **Supported** | `rad-xcpu.ext` (`Box64` / `FEX-Emu` / `qemu-user`) |
-| **AI-Agents & Crypto** (`Ollama`, `x402`) | Native | 🛡️ **Enforced** | Built into Core (`rad-run agent`, `rad-run crypto`) |
+| **AI-Agents & Crypto** (`Ollama`, `x402`) | Native | 🛡️ **Enforced** | Built into Core (`rad-run agent`, 1-Click Docker Ollama Copilot, `rad-run crypto`) |
 
 ---
 
