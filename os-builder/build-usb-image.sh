@@ -158,8 +158,18 @@ if [[ "$MODE" == "--alpine-usb" ]]; then
   echo "[2/6] Installing Linux LTS kernel, OpenRC, initramfs & UEFI GRUB inside rootfs..."
   chroot "$ROOTFS_DIR" /sbin/apk update
   chroot "$ROOTFS_DIR" /sbin/apk add --no-cache \
-    alpine-base openrc linux-lts mkinitfs "$GRUB_PKG" gcompat \
+    alpine-base openrc linux-lts mkinitfs "$GRUB_PKG" gcompat libgcc \
     e2fsprogs util-linux bubblewrap nftables openssh-server cryptsetup squashfs-tools
+
+  # Configure clean loopback + DHCP networking so OpenRC networking starts [ ok ]
+  mkdir -p "${ROOTFS_DIR}/etc/network"
+  cat > "${ROOTFS_DIR}/etc/network/interfaces" <<'EOF'
+auto lo
+iface lo inet loopback
+
+auto eth0
+iface eth0 inet dhcp
+EOF
 
   # Configure mkinitfs with VirtualBox (ata/ahci), QEMU (virtio), USB & ext4/squashfs drivers
   mkdir -p "${ROOTFS_DIR}/etc/mkinitfs"
