@@ -7,7 +7,7 @@
   <a href="https://github.com/petebiggam357/project-rad/actions/workflows/ci.yml"><img src="https://img.shields.io/github/actions/workflow/status/petebiggam357/project-rad/ci.yml?style=for-the-badge&label=CI%20Multi--Arch" alt="GitHub Actions CI Status" /></a>
   <a href="ARCHITECTURE.md"><img src="https://img.shields.io/badge/Platforms-x86__64%20%7C%20ARM64%20%7C%20RISC--V-6366F1?style=for-the-badge" alt="Platforms x86_64 ARM64 RISC-V" /></a>
   <a href="#threat-model-quantum--ai-attacks"><img src="https://img.shields.io/badge/Security-Hybrid%20PQ%20%2B%20Zero--Trust-E879F9?style=for-the-badge" alt="Hybrid Post-Quantum and Zero-Trust Security" /></a>
-  <a href="#flash-a-bootable-usb-in-3-steps"><img src="https://img.shields.io/badge/USB%20Core-%3C%201%20GB%20Live%20%2B%20LUKS2-34D399?style=for-the-badge" alt="Under 1 GB USB Bootable" /></a>
+  <a href="#how-to-install--boot-project-rad"><img src="https://img.shields.io/badge/USB%20Core-%3C%201%20GB%20Live%20%2B%20LUKS2-34D399?style=for-the-badge" alt="Under 1 GB USB Bootable" /></a>
   <a href="Cargo.toml"><img src="https://img.shields.io/badge/License-MIT%20%2F%20Apache--2.0-FBBF24?style=for-the-badge" alt="MIT / Apache-2.0 License" /></a>
 </p>
 
@@ -23,7 +23,7 @@
   <a href="#architecture">Architecture</a> •
   <a href="#threat-model-quantum--ai-attacks">Threat Model</a> •
   <a href="#cross-platform-compatibility-matrix">Compatibility</a> •
-  <a href="#flash-a-bootable-usb-in-3-steps">USB Flasher</a> •
+  <a href="#how-to-install--boot-project-rad">Install &amp; Boot</a> •
   <a href="#developer-quickstart">Developers</a> •
   <a href="ROADMAP.md">Roadmap</a>
 </p>
@@ -100,18 +100,44 @@ flowchart TD
 
 ---
 
-## Flash a Bootable USB in 3 Steps
+## How to Install & Boot Project RAD
 
-**`rad-flasher`** is a single **601 KB** cross-platform GUI wizard (**Windows, macOS, and Linux**) that pulls the latest Project RAD release directly from GitHub, verifies its SHA-256 digest, and flashes it safely to any removable USB key (internal drives are automatically hidden).
+### Option A: Test in VirtualBox (No USB Stick Needed — `.vdi`)
+1. Download **`project-rad-0.0.1-alpha-x86_64.vdi`** from the [Releases](https://github.com/petebiggam357/project-rad/releases) page.
+2. Open **VirtualBox** and click **New**.
+3. Set **Name:** `Project RAD OS`, **Type:** `Linux`, **Version:** `Other Linux (64-bit)` → **Next**.
+4. Set **Memory:** `2048 MB`, **Processors:** `2`, and **check `Enable EFI (special OSes only)`** *(required for UEFI boot)* → **Next**.
+5. Select **`Use an Existing Virtual Hard Disk File`**, click the **folder icon** → **Add** → pick `project-rad-0.0.1-alpha-x86_64.vdi` → **Choose** → **Finish**.
+6. Click **Start** to boot into the **Project RAD** 3-mode UEFI menu!
 
-1. **Launch the GUI Wizard** (auto-opens in your browser on Windows, macOS, or Linux):
+> **Shortcut (1-command auto-setup):** If you cloned this repo and have VirtualBox installed, run `./os-builder/build-vbox.sh --create-vm` to create and attach the UEFI VM automatically.
+
+---
+
+### Option B: Flash a Bootable USB Key (Windows, macOS, or Linux)
+
+**`rad-flasher`** is a single **601 KB** cross-platform GUI wizard that pulls the latest Project RAD release directly from GitHub, verifies its SHA-256 digest, and flashes it safely to any removable USB key (internal drives are automatically hidden).
+
+1. Download **`rad-flasher`** (`rad-flasher-windows-x86_64.exe` or `rad-flasher-linux-x86_64`) from [Releases](https://github.com/petebiggam357/project-rad/releases) and launch it (auto-opens the 3-step BBS GUI Wizard in your browser):
    ```bash
-   ./target/release/rad-flasher
+   ./rad-flasher-linux-x86_64
    # Safe preview mode (no disk writes):
-   ./target/release/rad-flasher --dry-run
+   ./rad-flasher-linux-x86_64 --dry-run
    ```
-2. **Pull Latest GitHub Release** (or pick a local `.img` build) and select your removable USB key.
-3. **Type `FLASH`** to verify SHA-256 and write — then reboot any PC or Mac into the **Project RAD** 3-mode UEFI boot menu (**Amnesic Live RAM**, **Encrypted LUKS2 Persistence**, or **SSD Installer**).
+2. Click **Pull Latest GitHub Release** (select `project-rad-0.0.1-alpha-x86_64.img`) and choose your removable USB stick.
+3. Type **`FLASH`** to verify SHA-256 and write — then reboot any PC or Mac into the **Project RAD** 3-mode UEFI boot menu (**Amnesic Live RAM**, **Encrypted LUKS2 Persistence**, or **SSD Installer**).
+
+---
+
+### Option C: Install `rad-run` on Your Existing Linux Desktop
+
+Run `.exe`, `.msi`, `.dmg`, `.apk`, `.ipa`, and Linux apps inside Zero-Trust sandboxes right on your current Linux machine:
+
+```bash
+cargo build --release --workspace
+./desktop/install-desktop-integration.sh   # Installs `rad-run`, `rad-sign` + double-click MIME handlers
+rad-run serve                              # Opens the live Control Center UI at http://127.0.0.1:7420
+```
 
 ---
 
