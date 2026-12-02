@@ -83,11 +83,11 @@ trap cleanup EXIT
 echo "[2/6] Installing Linux kernel, Wayland Desktop (labwc/waybar/fuzzel/foot/epiphany) & security tools..."
 DEBIAN_FRONTEND=noninteractive chroot "$ROOTFS_DIR" apt-get update
 DEBIAN_FRONTEND=noninteractive chroot "$ROOTFS_DIR" apt-get install -y --no-install-recommends \
-  linux-image-amd64 systemd-sysv dbus udev initramfs-tools \
+  linux-image-amd64 systemd-sysv libpam-systemd dbus udev initramfs-tools \
   grub-efi-amd64-bin grub2-common dosfstools e2fsprogs \
   network-manager ca-certificates curl sudo bash-completion \
   bubblewrap nftables openssh-server cryptsetup-bin squashfs-tools \
-  seatd labwc waybar fuzzel foot pcmanfm epiphany-browser \
+  labwc waybar fuzzel foot pcmanfm epiphany-browser \
   libgl1-mesa-dri mesa-vulkan-drivers fonts-dejavu-core xwayland
 
 echo "[3/6] Installing Project RAD runtime, BBS splash, COSMIC-style desktop configs & user 'rad'..."
@@ -159,19 +159,25 @@ if [ "$(tty)" = "/dev/tty1" ]; then
     /usr/bin/rad-run boot-splash --fast || true
     exec bash
   fi
-  export XDG_RUNTIME_DIR="/run/user/$(id -u)"
+  export XDG_RUNTIME_DIR="${XDG_RUNTIME_DIR:-/run/user/$(id -u)}"
   mkdir -p "$XDG_RUNTIME_DIR" && chmod 700 "$XDG_RUNTIME_DIR"
   export XDG_CONFIG_HOME="/etc/xdg"
-  # Safe software-renderer fallback for VirtualBox/QEMU without 3D acceleration
-  if grep -qiE "virtualbox|qemu|vmware" /sys/class/dmi/id/product_name 2>/dev/null; then
+  export XDG_SESSION_TYPE="wayland"
+  export XDG_CURRENT_DESKTOP="labwc:wlroots"
+  # Reliable software renderer fallback inside VirtualBox/QEMU/VMware VMs
+  if systemd-detect-virt -q 2>/dev/null; then
     export WLR_RENDERER=pixman
     export WLR_NO_HARDWARE_CURSORS=1
+    export LIBGL_ALWAYS_SOFTWARE=1
   fi
-  exec seatd-launch -- labwc -C /etc/xdg/labwc
+  labwc -C /etc/xdg/labwc >/tmp/rad-labwc.log 2>&1
+  echo "Wayland session exited. Log (/tmp/rad-labwc.log):"
+  cat /tmp/rad-labwc.log
+  exec bash
 fi
 EOF
 chroot "$ROOTFS_DIR" chown -R rad:rad /home/rad
-chroot "$ROOTFS_DIR" systemctl enable NetworkManager seatd 2>/dev/null || true
+chroot "$ROOTFS_DIR" systemctl enable NetworkManager 2>/dev/null || true
 
 # Clean apt caches to keep USB/VDI image compact
 chroot "$ROOTFS_DIR" apt-get clean
@@ -196,12 +202,12 @@ set menu_color_normal=light-cyan/black
 set menu_color_highlight=black/light-cyan
 
 menuentry "Project RAD OS 0.0.1-alpha — Graphical Wayland Desktop (Debian)" {
-    linux /boot/vmlinuz root=LABEL=RAD_CORE rw rootwait quiet
+    linux /boot/vmlinuz root=LABEL=RAD_CORE rw rootwait quiet loglevel=3 tsc=nowatchdog
     initrd /boot/initrd.img
 }
 
 menuentry "Project RAD OS 0.0.1-alpha — Terminal-Only Mode (Zero-Overhead CLI)" {
-    linux /boot/vmlinuz root=LABEL=RAD_CORE rw rootwait rad.mode=cli
+    linux /boot/vmlinuz root=LABEL=RAD_CORE rw rootwait rad.mode=cli loglevel=3 tsc=nowatchdog
     initrd /boot/initrd.img
 }
 
