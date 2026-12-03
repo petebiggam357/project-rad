@@ -48,7 +48,7 @@ window#waybar {
   margin: 4px 1px;
 }
 
-#custom-brave, #custom-terminal, #custom-files, #clock, #cpu, #memory, #network, #custom-pq, #custom-power {
+#custom-brave, #custom-terminal, #custom-files, #clock, #cpu, #memory, #network, #custom-pq, #custom-settings, #custom-power {
   background: rgba(15, 23, 42, 0.86);
   color: #e2e8f0;
   border: 1px solid rgba(148, 163, 184, 0.24);

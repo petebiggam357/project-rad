@@ -5,7 +5,7 @@
   "spacing": 4,
   "modules-left": ["custom/rad", "custom/brave", "custom/wallet", "custom/security", "custom/gameroom", "custom/terminal", "custom/files"],
   "modules-center": ["clock"],
-  "modules-right": ["custom/pq", "cpu", "memory", "network", "custom/power"],
+  "modules-right": ["custom/pq", "cpu", "memory", "network", "custom/settings", "custom/power"],
 
   "custom/rad": {
     "format": "◈ RAD",
@@ -59,6 +59,11 @@
     "format-ethernet": "NET",
     "format-wifi": "WIFI",
     "format-disconnected": "OFFLINE"
+  },
+  "custom/settings": {
+    "format": "⚙️",
+    "on-click": "sh -c 'rad-browser --app=http://127.0.0.1:7420/settings &'",
+    "tooltip": "Desktop Settings — Wallpaper & Display Resolution"
   },
   "custom/power": {
     "format": "OFF",

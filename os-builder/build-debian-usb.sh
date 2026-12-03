@@ -238,7 +238,7 @@ Icon=preferences-desktop-display
 Type=Application
 Categories=Settings;System;
 EOF
-for hide_app in foot.desktop foot-server.desktop footclient.desktop; do
+for hide_app in foot.desktop foot-server.desktop footclient.desktop pcmanfm-desktop-pref.desktop; do
   if [[ -f "${ROOTFS_DIR}/usr/share/applications/${hide_app}" ]]; then
     echo "NoDisplay=true" >> "${ROOTFS_DIR}/usr/share/applications/${hide_app}"
   fi
