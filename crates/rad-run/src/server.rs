@@ -384,7 +384,7 @@ EJS_color = "#22d3ee";
         ("GET", "/api/security-suite") => {
             let ksec = probe_kernel_security();
             let json = format!(
-                r#"{{"landlock":{},"lsm":"{}","seccomp":{},"bwrap":{},"clamav":{},"clamtk":{},"opensnitch":{},"portmaster":{},"keepassxc":{},"rkhunter":{},"bleachbit":{},"wireguard":{},"tor":{}}}"#,
+                r#"{{"landlock":{},"lsm":"{}","seccomp":{},"bwrap":{},"clamav":{},"clamtk":{},"opensnitch":{},"portmaster":{},"keepassxc":{},"rkhunter":{},"bleachbit":{},"wireshark":{},"nmap":{},"lynis":{},"mat2":{},"yara":{},"wireguard":{},"tor":{}}}"#,
                 ksec.landlock_enabled,
                 json_escape(&ksec.apparmor_or_selinux),
                 ksec.seccomp_supported,
@@ -396,6 +396,11 @@ EJS_color = "#22d3ee";
                 find_in_path("keepassxc"),
                 find_in_path("rkhunter"),
                 find_in_path("bleachbit"),
+                find_in_path("wireshark") || find_in_path("tshark"),
+                find_in_path("nmap"),
+                find_in_path("lynis") || Path::new("/usr/sbin/lynis").is_file(),
+                find_in_path("mat2"),
+                find_in_path("yara"),
                 find_in_path("wg"),
                 find_in_path("tor")
             );
@@ -1035,6 +1040,11 @@ fn security_tool_packages(tool: &str) -> Option<&'static [&'static str]> {
         "keepassxc" => Some(&["keepassxc"]),
         "rkhunter" => Some(&["rkhunter"]),
         "bleachbit" => Some(&["bleachbit"]),
+        "wireshark" => Some(&["wireshark", "tshark"]),
+        "nmap" => Some(&["nmap"]),
+        "lynis" => Some(&["lynis"]),
+        "mat2" => Some(&["mat2"]),
+        "yara" => Some(&["yara"]),
         "netsec" => Some(&["wireguard-tools", "tor", "torsocks"]),
         _ => None,
     }
@@ -1299,6 +1309,7 @@ fn launch_security_tool(tool: &str) -> String {
         "opensnitch" => "opensnitch-ui",
         "keepassxc" => "keepassxc",
         "bleachbit" => "bleachbit",
+        "wireshark" => "wireshark",
         _ => return r#"{"ok":false,"error":"This tool is a CLI/daemon service — run its command in Tubular terminal."}"#.to_string(),
     };
     if !find_in_path(bin) {
@@ -2078,6 +2089,11 @@ mod tests {
         );
         assert!(is_allowed_security_tool("portmaster"));
         assert!(is_allowed_security_tool("opensnitch"));
+        assert!(is_allowed_security_tool("wireshark"));
+        assert!(is_allowed_security_tool("nmap"));
+        assert!(is_allowed_security_tool("lynis"));
+        assert!(is_allowed_security_tool("mat2"));
+        assert!(is_allowed_security_tool("yara"));
         assert!(!is_allowed_security_tool("rm -rf /"));
     }
 

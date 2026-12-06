@@ -145,6 +145,15 @@
       <item label="🕵️ Rootkit Hunter Scan">
         <action name="Execute" command="tubular -e sh -c 'sudo rkhunter --check --sk; echo Press Enter to close...; read _'" />
       </item>
+      <item label="🦈 Wireshark Packet Analyzer">
+        <action name="Execute" command="wireshark" />
+      </item>
+      <item label="📋 Lynis System Hardening Audit">
+        <action name="Execute" command="tubular -e sh -c 'sudo lynis audit system --quick; echo Press Enter to close...; read _'" />
+      </item>
+      <item label="🔎 Nmap Localhost Port Audit">
+        <action name="Execute" command="tubular -e sh -c 'nmap -sV 127.0.0.1; echo Press Enter to close...; read _'" />
+      </item>
     </menu>
     <menu id="games-menu" label="🕹️ Games">
       <item label="🕹️ Game Room (Retro Multi-System Arcade)">

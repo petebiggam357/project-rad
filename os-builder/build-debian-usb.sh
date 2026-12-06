@@ -101,6 +101,9 @@ if curl -fsSL "https://updates.safing.io/latest/linux_amd64/packages/portmaster-
   rm -f "${ROOTFS_DIR}/tmp/portmaster-installer.deb"
   chroot "$ROOTFS_DIR" systemctl disable portmaster 2>/dev/null || true
 fi
+# Packet capture, network/hardening audit, metadata anonymiser & YARA malware rules (allow non-root capture via wireshark group)
+echo "wireshark-common wireshark-common/install-setuid boolean true" | chroot "$ROOTFS_DIR" debconf-set-selections 2>/dev/null || true
+DEBIAN_FRONTEND=noninteractive chroot "$ROOTFS_DIR" apt-get install -y --no-install-recommends wireshark tshark nmap lynis mat2 yara || true
 # Retro BBS terminal dialer tools (Telnet, Netcat & CP437 ANSI art translator)
 DEBIAN_FRONTEND=noninteractive chroot "$ROOTFS_DIR" apt-get install -y --no-install-recommends inetutils-telnet netcat-openbsd || true
 DEBIAN_FRONTEND=noninteractive chroot "$ROOTFS_DIR" apt-get install -y --no-install-recommends luit || true
@@ -334,6 +337,7 @@ echo "root:rad" | chroot "$ROOTFS_DIR" chpasswd
 echo "rad ALL=(ALL) NOPASSWD: ALL" > "${ROOTFS_DIR}/etc/sudoers.d/rad"
 chmod 0440 "${ROOTFS_DIR}/etc/sudoers.d/rad"
 chroot "$ROOTFS_DIR" usermod -aG docker rad 2>/dev/null || true
+chroot "$ROOTFS_DIR" usermod -aG wireshark rad 2>/dev/null || true
 
 # Auto-login user 'rad' on tty1 -> launches COSMIC-style Wayland desktop (or pure CLI if rad.mode=cli)
 mkdir -p "${ROOTFS_DIR}/etc/systemd/system/getty@tty1.service.d"
