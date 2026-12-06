@@ -192,7 +192,7 @@
     <section class="card" style="padding:16px 20px;">
       <div class="head">
         <div class="title">Security Package &amp; Tool Activity Log</div>
-        <span class="sub">Uses safe allowlisted APT packages (`pkexec` / `sudo`) — never touches core OS desktop packages</span>
+        <span class="sub">Uses safe allowlisted APT packages &amp; official Safing Portmaster .deb (`pkexec` / `sudo`) — never touches core OS desktop packages</span>
       </div>
       <div class="console" id="secLog">Ready. Click Install on any missing security tool, or Launch / Uninstall on installed tools.</div>
     </section>
@@ -215,6 +215,14 @@
         cmd: "opensnitch-ui",
         hasGui: true,
         isInstalled: (d) => !!d.opensnitch,
+      },
+      {
+        id: "portmaster",
+        title: "🛡️ Safing Portmaster Privacy Firewall & DNS",
+        desc: "Application firewall with global encrypted DNS (DoH/DoT), real-time per-app connection maps, tracker/ad filter lists, and optional SPN routing. (Tip: run either Portmaster or OpenSnitch active at a time to avoid nfqueue conflicts.)",
+        cmd: "/usr/lib/portmaster/portmaster  |  sudo systemctl status portmaster",
+        hasGui: true,
+        isInstalled: (d) => !!d.portmaster,
       },
       {
         id: "keepassxc",

@@ -373,7 +373,7 @@ EJS_color = "#22d3ee";
         ("GET", "/api/security-suite") => {
             let ksec = probe_kernel_security();
             let json = format!(
-                r#"{{"landlock":{},"lsm":"{}","seccomp":{},"bwrap":{},"clamav":{},"clamtk":{},"opensnitch":{},"keepassxc":{},"rkhunter":{},"bleachbit":{},"wireguard":{},"tor":{}}}"#,
+                r#"{{"landlock":{},"lsm":"{}","seccomp":{},"bwrap":{},"clamav":{},"clamtk":{},"opensnitch":{},"portmaster":{},"keepassxc":{},"rkhunter":{},"bleachbit":{},"wireguard":{},"tor":{}}}"#,
                 ksec.landlock_enabled,
                 json_escape(&ksec.apparmor_or_selinux),
                 ksec.seccomp_supported,
@@ -381,6 +381,7 @@ EJS_color = "#22d3ee";
                 find_in_path("clamscan"),
                 find_in_path("clamtk"),
                 find_in_path("opensnitch-ui") || find_in_path("opensnitchd"),
+                portmaster_installed(),
                 find_in_path("keepassxc"),
                 find_in_path("rkhunter"),
                 find_in_path("bleachbit"),
@@ -1028,7 +1029,144 @@ fn security_tool_packages(tool: &str) -> Option<&'static [&'static str]> {
     }
 }
 
+fn portmaster_installed() -> bool {
+    find_in_path("portmaster")
+        || Path::new("/usr/lib/portmaster/portmaster").is_file()
+        || Path::new("/opt/safing/portmaster/portmaster-start").is_file()
+        || Path::new("/usr/bin/portmaster").is_file()
+}
+
+fn portmaster_deb_url_for_arch(arch: &str) -> &'static str {
+    if arch.contains("aarch64") || arch.contains("arm64") {
+        "https://updates.safing.io/latest/linux_arm64/packages/portmaster-installer.deb"
+    } else {
+        "https://updates.safing.io/latest/linux_amd64/packages/portmaster-installer.deb"
+    }
+}
+
+fn is_allowed_security_tool(tool: &str) -> bool {
+    tool == "portmaster" || security_tool_packages(tool).is_some()
+}
+
+fn manage_portmaster_pkg(action: &str) -> String {
+    if action != "install" && action != "uninstall" {
+        return r#"{"ok":false,"error":"Invalid action (expected install or uninstall)"}"#.to_string();
+    }
+    if !find_in_path("apt-get") {
+        return r#"{"ok":false,"error":"apt-get not found on this host (available natively on Debian/Ubuntu/Pop!_OS/Project RAD OS)."}"#.to_string();
+    }
+
+    let has_nopass_sudo = std::process::Command::new("sudo")
+        .args(["-n", "true"])
+        .status()
+        .map(|s| s.success())
+        .unwrap_or(false);
+
+    if !has_nopass_sudo && !find_in_path("pkexec") {
+        return r#"{"ok":false,"error":"Elevation required. Run in Tubular terminal: wget https://updates.safing.io/latest/linux_amd64/packages/portmaster-installer.deb && sudo apt install -y ./portmaster-installer.deb"}"#.to_string();
+    }
+
+    let output = if action == "install" {
+        let url = portmaster_deb_url_for_arch(&host_arch().to_string());
+        let deb_path = "/tmp/rad-portmaster-installer.deb";
+        let dl_ok = if find_in_path("curl") {
+            std::process::Command::new("curl")
+                .args(["-fsSL", "-o", deb_path, url])
+                .status()
+                .map(|s| s.success())
+                .unwrap_or(false)
+        } else if find_in_path("wget") {
+            std::process::Command::new("wget")
+                .args(["-qO", deb_path, url])
+                .status()
+                .map(|s| s.success())
+                .unwrap_or(false)
+        } else {
+            return r#"{"ok":false,"error":"curl or wget is required to fetch the official Safing Portmaster .deb installer."}"#.to_string();
+        };
+        if !dl_ok || !Path::new(deb_path).is_file() {
+            return format!(
+                r#"{{"ok":false,"error":"Failed to download official Safing Portmaster package from {}"}}"#,
+                url
+            );
+        }
+        let apt_res = if has_nopass_sudo {
+            let _ = std::process::Command::new("sudo")
+                .args(["-n", "apt-get", "update", "-qq"])
+                .output();
+            let res = std::process::Command::new("sudo")
+                .arg("-n")
+                .env("DEBIAN_FRONTEND", "noninteractive")
+                .args(["apt-get", "install", "-y", deb_path])
+                .output();
+            if res.as_ref().map(|o| o.status.success()).unwrap_or(false) {
+                let _ = std::process::Command::new("sudo")
+                    .args(["-n", "systemctl", "enable", "--now", "portmaster"])
+                    .output();
+            }
+            res
+        } else {
+            std::process::Command::new("pkexec")
+                .env("DEBIAN_FRONTEND", "noninteractive")
+                .args(["apt-get", "install", "-y", deb_path])
+                .output()
+        };
+        let _ = fs::remove_file(deb_path);
+        apt_res
+    } else {
+        let script = "systemctl stop portmaster 2>/dev/null || true; DEBIAN_FRONTEND=noninteractive apt-get remove -y portmaster || DEBIAN_FRONTEND=noninteractive apt-get remove -y portmaster-installer";
+        if has_nopass_sudo {
+            std::process::Command::new("sudo")
+                .args(["-n", "sh", "-c", script])
+                .output()
+        } else {
+            std::process::Command::new("pkexec")
+                .args(["sh", "-c", script])
+                .output()
+        }
+    };
+
+    match output {
+        Ok(out) => {
+            let combined = format!(
+                "{}{}",
+                String::from_utf8_lossy(&out.stdout),
+                String::from_utf8_lossy(&out.stderr)
+            );
+            let tail: String = combined
+                .lines()
+                .rev()
+                .take(12)
+                .collect::<Vec<_>>()
+                .into_iter()
+                .rev()
+                .collect::<Vec<_>>()
+                .join("\n");
+            if out.status.success() {
+                format!(
+                    r#"{{"ok":true,"action":"{}","tool":"portmaster","output":"{}"}}"#,
+                    action,
+                    json_escape(&tail)
+                )
+            } else {
+                format!(
+                    r#"{{"ok":false,"error":"Portmaster {} failed:\n{}"}}"#,
+                    action,
+                    json_escape(&tail)
+                )
+            }
+        }
+        Err(e) => format!(r#"{{"ok":false,"error":"failed to run Portmaster manager: {}"}}"#, json_escape(&e.to_string())),
+    }
+}
+
 fn manage_security_pkg(action: &str, tool: &str) -> String {
+    if !is_allowed_security_tool(tool) {
+        return r#"{"ok":false,"error":"Unknown security tool ID"}"#.to_string();
+    }
+    if tool == "portmaster" {
+        return manage_portmaster_pkg(action);
+    }
     let Some(pkgs) = security_tool_packages(tool) else {
         return r#"{"ok":false,"error":"Unknown security tool ID"}"#.to_string();
     };
@@ -1113,6 +1251,38 @@ fn manage_security_pkg(action: &str, tool: &str) -> String {
 }
 
 fn launch_security_tool(tool: &str) -> String {
+    if tool == "portmaster" {
+        if find_in_path("systemctl")
+            && std::process::Command::new("sudo")
+                .args(["-n", "true"])
+                .status()
+                .map(|s| s.success())
+                .unwrap_or(false)
+        {
+            let _ = std::process::Command::new("sudo")
+                .args(["-n", "systemctl", "start", "portmaster"])
+                .output();
+        }
+        let spawn_res = if Path::new("/usr/lib/portmaster/portmaster").is_file() {
+            std::process::Command::new("/usr/lib/portmaster/portmaster").spawn()
+        } else if Path::new("/opt/safing/portmaster/portmaster-start").is_file() {
+            std::process::Command::new("/opt/safing/portmaster/portmaster-start")
+                .arg("app")
+                .spawn()
+        } else if find_in_path("portmaster") {
+            std::process::Command::new("portmaster").spawn()
+        } else {
+            return r#"{"ok":false,"error":"Portmaster is not installed yet. Click Install first."}"#.to_string();
+        };
+        return match spawn_res {
+            Ok(_) => r#"{"ok":true,"message":"Launched Safing Portmaster GUI"}"#.to_string(),
+            Err(e) => format!(
+                r#"{{"ok":false,"error":"failed to launch Safing Portmaster: {}"}}"#,
+                json_escape(&e.to_string())
+            ),
+        };
+    }
+
     let bin = match tool {
         "clamav" => "clamtk",
         "opensnitch" => "opensnitch-ui",
@@ -1848,5 +2018,20 @@ mod tests {
 
         assert_eq!(sanitize_bbs_name("ACiD Black Flag!"), "ACiD_Black_Flag");
         assert_eq!(sanitize_bbs_name("   !!!   "), "Retro_BBS");
+    }
+
+    #[test]
+    fn validates_portmaster_arch_urls_and_security_allowlist() {
+        assert_eq!(
+            portmaster_deb_url_for_arch("x86_64"),
+            "https://updates.safing.io/latest/linux_amd64/packages/portmaster-installer.deb"
+        );
+        assert_eq!(
+            portmaster_deb_url_for_arch("aarch64"),
+            "https://updates.safing.io/latest/linux_arm64/packages/portmaster-installer.deb"
+        );
+        assert!(is_allowed_security_tool("portmaster"));
+        assert!(is_allowed_security_tool("opensnitch"));
+        assert!(!is_allowed_security_tool("rm -rf /"));
     }
 }

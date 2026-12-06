@@ -127,6 +127,9 @@
       <item label="🔥 OpenSnitch Anti-Spyware Firewall">
         <action name="Execute" command="opensnitch-ui" />
       </item>
+      <item label="🛡️ Safing Portmaster Firewall">
+        <action name="Execute" command="sh -c 'if [ -x /usr/lib/portmaster/portmaster ]; then sudo -n systemctl start portmaster 2&gt;/dev/null || true; exec /usr/lib/portmaster/portmaster; elif [ -x /opt/safing/portmaster/portmaster-start ]; then sudo -n systemctl start portmaster 2&gt;/dev/null || true; exec /opt/safing/portmaster/portmaster-start app; else exec rad-browser --app=http://127.0.0.1:7420/security; fi'" />
+      </item>
       <item label="🔐 KeePassXC Password Vault">
         <action name="Execute" command="keepassxc" />
       </item>

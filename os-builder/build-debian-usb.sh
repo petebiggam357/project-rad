@@ -94,6 +94,13 @@ DEBIAN_FRONTEND=noninteractive chroot "$ROOTFS_DIR" apt-get install -y --no-inst
 # Optional OpenSnitch anti-spyware / AI egress firewall & wlopm Wayland DPMS control (install if present in Debian Trixie)
 DEBIAN_FRONTEND=noninteractive chroot "$ROOTFS_DIR" apt-get install -y --no-install-recommends opensnitch python3-opensnitch-ui || true
 DEBIAN_FRONTEND=noninteractive chroot "$ROOTFS_DIR" apt-get install -y --no-install-recommends wlopm || true
+# Optional Safing Portmaster privacy firewall & encrypted DNS (disabled at boot by default to avoid OpenSnitch nfqueue conflict; auto-starts on launch)
+DEBIAN_FRONTEND=noninteractive chroot "$ROOTFS_DIR" apt-get install -y --no-install-recommends libnetfilter-queue1 || true
+if curl -fsSL "https://updates.safing.io/latest/linux_amd64/packages/portmaster-installer.deb" -o "${ROOTFS_DIR}/tmp/portmaster-installer.deb"; then
+  DEBIAN_FRONTEND=noninteractive chroot "$ROOTFS_DIR" apt-get install -y /tmp/portmaster-installer.deb || true
+  rm -f "${ROOTFS_DIR}/tmp/portmaster-installer.deb"
+  chroot "$ROOTFS_DIR" systemctl disable portmaster 2>/dev/null || true
+fi
 # Retro BBS terminal dialer tools (Telnet, Netcat & CP437 ANSI art translator)
 DEBIAN_FRONTEND=noninteractive chroot "$ROOTFS_DIR" apt-get install -y --no-install-recommends inetutils-telnet netcat-openbsd || true
 DEBIAN_FRONTEND=noninteractive chroot "$ROOTFS_DIR" apt-get install -y --no-install-recommends luit || true
