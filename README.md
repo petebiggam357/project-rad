@@ -109,10 +109,10 @@ flowchart TD
 3. Set **Name:** `Project RAD OS`, **Type:** `Linux`, **Version:** `Debian (64-bit)` → **Next**.
 4. Set **Memory:** `2048 MB`, **Processors:** `2`, and **check `Enable EFI (special OSes only)`** *(required for UEFI boot)* → **Next**.
 5. Select **`Use an Existing Virtual Hard Disk File`**, click the **folder icon** → **Add** → pick `project-rad-0.0.1-alpha-x86_64.vdi` → **Choose** → **Finish**.
-6. Click **Start** — boots automatically into the **Flagship Obsidian + Synthwave Wayland Desktop** (user `rad`, password `rad`), with **Brave Browser** (default browser with Retro theme), **`💎 RAD Vault ATM`** (`/wallet` — interactive pixel-art Crypto ATM with real `secp256k1`/`Ed25519` key derivation for `$XRP`, `$XAH`, `$BTC`, `$ETH`, `$SOL`, `$XMR`, `$ZEC`, `AES-256-CBC + PBKDF2-600k + HKDF-HMAC-SHA256`, on-disk Proof of Encryption strip, live mainnet RPC balances & native DEX rails), **`🛡️ RAD Security Suite`** (`/security` — Live Proof of Encryption & Verification Center + 1-click Install/Launch/Uninstall for ClamTk, OpenSnitch, KeePassXC, rkhunter, BleachBit, WireGuard/Tor, Hybrid PQ), **`🕹️ RAD Game Room`** (`/gameroom` — interactive 1980s pixel-art CRT bedroom with recursive ROM folder scanner & RetroArch), **`⚙️ Desktop Settings`** (`/settings` + right-click desktop menu for Background wallpapers, Display Resolution/Scale, and Power & Sleep timers), and **`Tubular` Power Terminal**!
+6. Click **Start** — boots automatically into the **Flagship Obsidian + Synthwave Wayland Desktop** (user `rad`, password `rad`), with **Brave Browser** (default browser with Retro theme), **`💎 RAD Vault ATM`** (`/wallet` — interactive pixel-art Crypto ATM with real `secp256k1`/`Ed25519` key derivation for `$XRP`, `$XAH`, `$BTC`, `$ETH`, `$SOL`, `$XMR`, `$ZEC`, `AES-256-CBC + PBKDF2-600k + HKDF-HMAC-SHA256`, on-disk Proof of Encryption strip, live mainnet RPC balances & native DEX rails), **`🛡️ RAD Security Suite`** (`/security` — Live Proof of Encryption & Verification Center + 1-click Install/Launch/Uninstall for ClamTk, OpenSnitch, KeePassXC, rkhunter, BleachBit, WireGuard/Tor, Hybrid PQ), **`🕹️ RAD Game Room`** (`/gameroom` — interactive 1980s pixel-art CRT bedroom with recursive ROM folder scanner & RetroArch), **`📡 Retro BBS Dialer`** (`/bbs` + right-click `📡 Retro BBS` menu & Waybar pill — auto-dials active classic Telnet/SSH BBSes inside `Tubular` terminal with CP437 ANSI art support alongside Web-based `fTelnet` portals), **`⚙️ Desktop Settings`** (`/settings` + right-click desktop menu for Background wallpapers, Display Resolution/Scale, and Power & Sleep timers), and **`Tubular` Power Terminal**!
 
 **Dual-First Desktop & Terminal Shortcuts:**
-- `Right-Click Desktop` → Context Menu (**🖼️ Background**, **🖥️ Display & Resolution**, **🔋 Power & Sleep**, **⚙️ Desktop Settings**, Apps)
+- `Right-Click Desktop` → Context Menu (**🖼️ Background**, **🖥️ Display & Resolution**, **🔋 Power & Sleep**, **⚙️ Desktop Settings**, **📡 Retro BBS**, Apps)
 - `Super + Enter` → Instant `Tubular` Power Terminal (`104×32`) | `Super + Space` → Top-Left Neon Glass App Menu (`fuzzel`) | `Super + E` → File Manager (`pcmanfm`)
 - `Super + Left / Right / Up` → Window Snapping & Maximize | `Alt + Tab` → Switch Windows | `Ctrl + Alt + F2` → Raw TTY Console (or pick **Terminal-Only Mode** in GRUB)
 
@@ -220,7 +220,12 @@ Project Rad/
 │           ├── usb_wizard.rs       # Safe interactive terminal USB setup wizard
 │           └── main.rs             # `rad-run` CLI entrypoint
 ├── ui/
-│   └── index.html                  # Zero-dependency glassmorphic Control Center & Universal Launcher
+│   ├── index.html                  # Zero-dependency glassmorphic Control Center & Universal Launcher
+│   ├── wallet.html                 # 7-Chain RAD Vault ATM interactive GUI
+│   ├── security.html               # Post-Quantum, Proof of Encryption & Security Suite GUI
+│   ├── gameroom.html               # 1980s Retro CRT Arcade & ROM Folder Scanner
+│   ├── bbs.html                    # Retro BBS Dialer (Terminal Telnet/SSH + Web fTelnet Portals)
+│   └── settings.html               # Wallpaper, Display Resolution & Power/Sleep GUI
 ├── desktop/                        # "Double-Click Anything" XDG MIME & `binfmt_misc` integration
 └── os-builder/                     # Tiny (< 1 GB) UEFI USB OS & signed `.rad-ext` image builder
     ├── build-ext.sh                # Zstd SquashFS + dm-verity + Hybrid PQ extension packer

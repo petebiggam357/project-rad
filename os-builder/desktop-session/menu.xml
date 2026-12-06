@@ -145,6 +145,46 @@
         <action name="Execute" command="retroarch" />
       </item>
     </menu>
+    <menu id="bbs-menu" label="📡 Retro BBS">
+      <item label="📡 Open BBS Dialer &amp; Directory (GUI)">
+        <action name="Execute" command="rad-browser --app=http://127.0.0.1:7420/bbs" />
+      </item>
+      <separator />
+      <item label="🖥️ Telehack (ARPANET / Unix Simulator)">
+        <action name="Execute" command="tubular -e rad-bbs-dial Telehack telehack.com 23 telnet" />
+      </item>
+      <item label="🖥️ Vertrauen (Synchronet Official Hub)">
+        <action name="Execute" command="tubular -e rad-bbs-dial Vertrauen_Synchronet vert.synchro.net 23 telnet" />
+      </item>
+      <item label="🖥️ Level 29 (Fozzy Retrocomputing BBS)">
+        <action name="Execute" command="tubular -e rad-bbs-dial Level_29 bbs.fozztexx.com 23 telnet" />
+      </item>
+      <item label="🖥️ ACiD Black Flag (Artscene &amp; Doors)">
+        <action name="Execute" command="tubular -e rad-bbs-dial ACiD_Black_Flag blackflag.acid.org 23 telnet" />
+      </item>
+      <item label="🖥️ aBSiNTHE BBS (Amiga &amp; ANSI Art)">
+        <action name="Execute" command="tubular -e rad-bbs-dial aBSiNTHE_BBS absinthebbs.net 1940 telnet" />
+      </item>
+      <item label="🖥️ 20 For Beers BBS (Doors &amp; Message Nets)">
+        <action name="Execute" command="tubular -e rad-bbs-dial 20_For_Beers 20forbeers.com 1337 telnet" />
+      </item>
+      <item label="🖥️ The Bottomless Abyss (Cybersecurity &amp; Games)">
+        <action name="Execute" command="tubular -e rad-bbs-dial Bottomless_Abyss bbs.bottomlessabyss.net 2023 telnet" />
+      </item>
+      <separator />
+      <item label="🌐 Telehack Web Terminal">
+        <action name="Execute" command="rad-browser https://telehack.com/" />
+      </item>
+      <item label="🌐 Vertrauen Web &amp; fTelnet Portal">
+        <action name="Execute" command="rad-browser https://vert.synchro.net/" />
+      </item>
+      <item label="🌐 Telnet BBS Guide (1,000+ Boards / fTelnet)">
+        <action name="Execute" command="rad-browser https://www.telnetbbsguide.com/" />
+      </item>
+      <item label="🌐 Synchronet Live BBS List">
+        <action name="Execute" command="rad-browser https://synchro.net/sbbslist.html" />
+      </item>
+    </menu>
     <item label=">_ Tubular Terminal">
       <action name="Execute" command="tubular" />
     </item>

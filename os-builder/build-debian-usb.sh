@@ -94,6 +94,9 @@ DEBIAN_FRONTEND=noninteractive chroot "$ROOTFS_DIR" apt-get install -y --no-inst
 # Optional OpenSnitch anti-spyware / AI egress firewall & wlopm Wayland DPMS control (install if present in Debian Trixie)
 DEBIAN_FRONTEND=noninteractive chroot "$ROOTFS_DIR" apt-get install -y --no-install-recommends opensnitch python3-opensnitch-ui || true
 DEBIAN_FRONTEND=noninteractive chroot "$ROOTFS_DIR" apt-get install -y --no-install-recommends wlopm || true
+# Retro BBS terminal dialer tools (Telnet, Netcat & CP437 ANSI art translator)
+DEBIAN_FRONTEND=noninteractive chroot "$ROOTFS_DIR" apt-get install -y --no-install-recommends inetutils-telnet netcat-openbsd || true
+DEBIAN_FRONTEND=noninteractive chroot "$ROOTFS_DIR" apt-get install -y --no-install-recommends luit || true
 
 # Install official Brave Browser from Brave's signed Debian APT repository
 curl -fsSL https://brave-browser-apt-release.s3.brave.com/brave-browser-archive-keyring.gpg \
@@ -139,6 +142,7 @@ cp "${ROOT_DIR}/ui/security.html" "${ROOTFS_DIR}/usr/share/project-rad/ui/securi
 cp "${ROOT_DIR}/ui/gameroom.html" "${ROOTFS_DIR}/usr/share/project-rad/ui/gameroom.html"
 cp "${ROOT_DIR}/ui/gameroom-bg.jpg" "${ROOTFS_DIR}/usr/share/project-rad/ui/gameroom-bg.jpg"
 cp "${ROOT_DIR}/ui/settings.html" "${ROOTFS_DIR}/usr/share/project-rad/ui/settings.html"
+cp "${ROOT_DIR}/ui/bbs.html" "${ROOTFS_DIR}/usr/share/project-rad/ui/bbs.html"
 mkdir -p "${ROOTFS_DIR}/usr/share/project-rad/ui/wallpapers"
 cp "${ROOT_DIR}/ui/wallpapers/"*.jpg "${ROOTFS_DIR}/usr/share/project-rad/ui/wallpapers/"
 cp "${ROOT_DIR}/os-builder/configs/rad-brave-policy.json" "${ROOTFS_DIR}/etc/brave/policies/managed/rad-policy.json"
@@ -157,7 +161,9 @@ cp "${ROOT_DIR}/os-builder/desktop-session/themerc" "${ROOTFS_DIR}/etc/xdg/labwc
 mkdir -p "${ROOTFS_DIR}/usr/share/themes/ProjectRAD/openbox-3"
 cp "${ROOT_DIR}/os-builder/desktop-session/themerc" "${ROOTFS_DIR}/usr/share/themes/ProjectRAD/openbox-3/themerc"
 cp "${ROOT_DIR}/os-builder/desktop-session/rad-desktop-ctl" "${ROOTFS_DIR}/usr/bin/rad-desktop-ctl"
-chmod +x "${ROOT_DIR}/usr/bin/rad-desktop-ctl"
+chmod +x "${ROOTFS_DIR}/usr/bin/rad-desktop-ctl"
+cp "${ROOT_DIR}/os-builder/desktop-session/rad-bbs-dial" "${ROOTFS_DIR}/usr/bin/rad-bbs-dial"
+chmod +x "${ROOTFS_DIR}/usr/bin/rad-bbs-dial"
 cp "${ROOT_DIR}/os-builder/desktop-session/waybar-config.json" "${ROOTFS_DIR}/etc/xdg/waybar/config.jsonc"
 cp "${ROOT_DIR}/os-builder/desktop-session/waybar-style.css" "${ROOTFS_DIR}/etc/xdg/waybar/style.css"
 cp "${ROOT_DIR}/os-builder/desktop-session/fuzzel.ini" "${ROOTFS_DIR}/etc/xdg/fuzzel/fuzzel.ini"
@@ -242,6 +248,15 @@ Exec=rad-browser --app=http://127.0.0.1:7420/settings
 Icon=preferences-desktop-display
 Type=Application
 Categories=Settings;System;
+EOF
+cat > "${ROOTFS_DIR}/usr/share/applications/rad-bbs.desktop" <<'EOF'
+[Desktop Entry]
+Name=Retro BBS Dialer (Terminal & Web)
+Comment=Auto-dial active Telnet/SSH BBSes in Tubular Terminal & Web fTelnet Portals
+Exec=rad-browser --app=http://127.0.0.1:7420/bbs
+Icon=utilities-terminal
+Type=Application
+Categories=Network;Utility;
 EOF
 for hide_app in foot.desktop foot-server.desktop footclient.desktop pcmanfm-desktop-pref.desktop; do
   if [[ -f "${ROOTFS_DIR}/usr/share/applications/${hide_app}" ]]; then

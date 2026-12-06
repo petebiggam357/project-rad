@@ -48,6 +48,15 @@ window#waybar {
   margin: 4px 1px;
 }
 
+#custom-bbs {
+  color: #67e8f9;
+  background: rgba(34, 211, 238, 0.14);
+  border: 1px solid rgba(251, 191, 36, 0.48);
+  border-radius: 999px;
+  padding: 2px 8px;
+  margin: 4px 1px;
+}
+
 #custom-brave, #custom-terminal, #custom-files, #clock, #cpu, #memory, #network, #custom-pq, #custom-settings, #custom-power {
   background: rgba(15, 23, 42, 0.86);
   color: #e2e8f0;
@@ -57,7 +66,7 @@ window#waybar {
   margin: 4px 1px;
 }
 
-#custom-brave:hover, #custom-wallet:hover, #custom-security:hover, #custom-gameroom:hover, #custom-terminal:hover, #custom-files:hover {
+#custom-brave:hover, #custom-wallet:hover, #custom-security:hover, #custom-gameroom:hover, #custom-bbs:hover, #custom-terminal:hover, #custom-files:hover {
   border-color: #22d3ee;
   color: #ffffff;
 }

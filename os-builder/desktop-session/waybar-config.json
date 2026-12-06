@@ -3,7 +3,7 @@
   "position": "top",
   "height": 34,
   "spacing": 4,
-  "modules-left": ["custom/rad", "custom/brave", "custom/wallet", "custom/security", "custom/gameroom", "custom/terminal", "custom/files"],
+  "modules-left": ["custom/rad", "custom/brave", "custom/wallet", "custom/security", "custom/gameroom", "custom/bbs", "custom/terminal", "custom/files"],
   "modules-center": ["clock"],
   "modules-right": ["custom/pq", "cpu", "memory", "network", "custom/settings", "custom/power"],
 
@@ -31,6 +31,11 @@
     "format": "🕹️ Games",
     "on-click": "sh -c 'rad-browser --app=http://127.0.0.1:7420/gameroom &'",
     "tooltip": "Open 1980s Retro Game Room"
+  },
+  "custom/bbs": {
+    "format": "📡 BBS",
+    "on-click": "sh -c 'rad-browser --app=http://127.0.0.1:7420/bbs &'",
+    "tooltip": "Open Retro BBS Dialer (Terminal & Web BBSes)"
   },
   "custom/terminal": {
     "format": ">_ Term",

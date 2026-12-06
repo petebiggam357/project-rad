@@ -101,6 +101,26 @@ fn handle_connection(mut stream: TcpStream, session_token: &str) {
         ("GET", "/settings") | ("GET", "/settings.html") => {
             serve_html_with_token(&mut stream, "ui/settings.html", session_token);
         }
+        ("GET", "/bbs") | ("GET", "/bbs.html") => {
+            serve_html_with_token(&mut stream, "ui/bbs.html", session_token);
+        }
+        ("POST", "/api/bbs-dial") => {
+            if auth_token != session_token {
+                send_response(&mut stream, "403 Forbidden", "application/json", r#"{"error":"invalid token"}"#);
+                return;
+            }
+            let parts: Vec<&str> = body.split('|').collect();
+            let raw_name = parts.first().map(|s| s.trim()).unwrap_or("Retro BBS");
+            let host = parts.get(1).map(|s| s.trim()).unwrap_or("");
+            let port = parts.get(2).map(|s| s.trim()).unwrap_or("23");
+            let proto = parts.get(3).map(|s| s.trim()).unwrap_or("telnet");
+            let safe_name = sanitize_bbs_name(raw_name);
+            let json = match is_valid_bbs_target(host, port, proto) {
+                Ok(port_num) => launch_bbs_terminal(&safe_name, host, port_num, proto),
+                Err(err) => format!(r#"{{"ok":false,"error":"{}"}}"#, json_escape(&err)),
+            };
+            send_response(&mut stream, "200 OK", "application/json", &json);
+        }
         ("GET", "/gameroom-bg.jpg") => {
             serve_asset_binary(&mut stream, "ui/gameroom-bg.jpg", "image/jpeg");
         }
@@ -1584,6 +1604,105 @@ fn apply_desktop_power(action: &str) -> String {
     }
 }
 
+fn sanitize_bbs_name(name: &str) -> String {
+    let mut cleaned: String = name
+        .trim()
+        .chars()
+        .map(|c| if c == ' ' { '_' } else { c })
+        .filter(|c| c.is_ascii_alphanumeric() || *c == '_' || *c == '-')
+        .take(40)
+        .collect();
+    if cleaned.is_empty() {
+        cleaned = "Retro_BBS".to_string();
+    }
+    cleaned
+}
+
+fn is_valid_bbs_target(host: &str, port: &str, proto: &str) -> Result<u16, String> {
+    if host.is_empty() || host.len() > 253 {
+        return Err("BBS hostname is required (max 253 chars).".to_string());
+    }
+    if host.starts_with('-') || host.starts_with('.') || host.ends_with('.') || !host.contains('.') {
+        return Err("BBS hostname must be a valid domain or IP address.".to_string());
+    }
+    if !host
+        .chars()
+        .all(|c| c.is_ascii_alphanumeric() || c == '.' || c == '-')
+    {
+        return Err("BBS hostname contains invalid characters.".to_string());
+    }
+    let port_num: u16 = port
+        .parse()
+        .ok()
+        .filter(|&p| p >= 1)
+        .ok_or_else(|| "BBS port must be a number between 1 and 65535.".to_string())?;
+    if proto != "telnet" && proto != "ssh" {
+        return Err("Unsupported BBS protocol (use telnet or ssh).".to_string());
+    }
+    Ok(port_num)
+}
+
+fn launch_bbs_terminal(name: &str, host: &str, port: u16, proto: &str) -> String {
+    const TERMS: &[&str] = &[
+        "tubular",
+        "foot",
+        "cosmic-term",
+        "kitty",
+        "alacritty",
+        "xfce4-terminal",
+        "konsole",
+        "gnome-terminal",
+        "xterm",
+        "x-terminal-emulator",
+    ];
+    let Some(term) = TERMS.iter().copied().find(|t| find_in_path(t)) else {
+        return r#"{"ok":false,"error":"No supported terminal emulator found in PATH (expected tubular, foot, kitty, or xterm)."}"#.to_string();
+    };
+
+    let port_s = port.to_string();
+    let dialer = if Path::new("/usr/bin/rad-bbs-dial").is_file() {
+        Some("/usr/bin/rad-bbs-dial")
+    } else if Path::new("os-builder/desktop-session/rad-bbs-dial").is_file() {
+        Some("os-builder/desktop-session/rad-bbs-dial")
+    } else {
+        None
+    };
+
+    let mut cmd = std::process::Command::new(term);
+    if term == "gnome-terminal" {
+        cmd.arg("--");
+    } else if term != "kitty" {
+        cmd.arg("-e");
+    }
+
+    if let Some(script) = dialer {
+        cmd.args(["sh", script, name, host, &port_s, proto]);
+    } else {
+        let inline = if proto == "ssh" {
+            r#"clear; printf 'ATDT %s:%s (ssh)\n' "$1" "$2"; ssh -o StrictHostKeyChecking=accept-new -p "$2" "$1"; printf '\nNO CARRIER — Press Enter to close...'; read _"#
+        } else {
+            r#"clear; printf 'ATDT %s:%s (telnet)\nCONNECT 57600/ARQ\n' "$1" "$2"; if command -v luit >/dev/null 2>&1 && command -v telnet >/dev/null 2>&1; then luit -encoding CP437 telnet "$1" "$2"; elif command -v telnet >/dev/null 2>&1; then telnet "$1" "$2"; else nc "$1" "$2"; fi; printf '\nNO CARRIER — Press Enter to close...'; read _"#
+        };
+        cmd.args(["sh", "-c", inline, "_", host, &port_s]);
+    }
+
+    match cmd.spawn() {
+        Ok(_) => format!(
+            r#"{{"ok":true,"terminal":"{}","name":"{}","host":"{}","port":{},"proto":"{}"}}"#,
+            json_escape(term),
+            json_escape(name),
+            json_escape(host),
+            port,
+            json_escape(proto)
+        ),
+        Err(e) => format!(
+            r#"{{"ok":false,"error":"Failed to spawn terminal '{}': {}"}}"#,
+            json_escape(term),
+            json_escape(&e.to_string())
+        ),
+    }
+}
+
 fn build_doctor_json() -> String {
     format!(
         r#"{{"version":"{}","host_arch":"{}","bwrap":{},"wine":{},"darling":{},"seven_zip":{},"android":{},"ios":{},"xcpu":{},"qemu":{},"squashfs":{},"veritysetup":{}}}"#,
@@ -1709,5 +1828,25 @@ mod tests {
         assert!(is_valid_power_action("screen-off"));
         assert!(is_valid_power_action("suspend"));
         assert!(!is_valid_power_action("rm -rf /"));
+    }
+
+    #[test]
+    fn validates_bbs_targets_and_sanitizes_names() {
+        assert_eq!(is_valid_bbs_target("telehack.com", "23", "telnet"), Ok(23));
+        assert_eq!(is_valid_bbs_target("vert.synchro.net", "23", "telnet"), Ok(23));
+        assert_eq!(is_valid_bbs_target("absinthebbs.net", "1940", "telnet"), Ok(1940));
+        assert_eq!(is_valid_bbs_target("20forbeers.com", "1337", "ssh"), Ok(1337));
+        assert_eq!(is_valid_bbs_target("bbs.bottomlessabyss.net", "2023", "telnet"), Ok(2023));
+
+        assert!(is_valid_bbs_target("", "23", "telnet").is_err());
+        assert!(is_valid_bbs_target("-oProxyCommand=id", "23", "ssh").is_err());
+        assert!(is_valid_bbs_target("bad;rm -rf /", "23", "telnet").is_err());
+        assert!(is_valid_bbs_target("localhost", "23", "telnet").is_err());
+        assert!(is_valid_bbs_target("telehack.com", "0", "telnet").is_err());
+        assert!(is_valid_bbs_target("telehack.com", "70000", "telnet").is_err());
+        assert!(is_valid_bbs_target("telehack.com", "23", "http").is_err());
+
+        assert_eq!(sanitize_bbs_name("ACiD Black Flag!"), "ACiD_Black_Flag");
+        assert_eq!(sanitize_bbs_name("   !!!   "), "Retro_BBS");
     }
 }

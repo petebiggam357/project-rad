@@ -1,0 +1,391 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>RAD Retro BBS Dialer — Terminal &amp; Web BBS Directory</title>
+  <style>
+    :root {
+      --bg: #050811;
+      --glass: rgba(13, 20, 38, 0.84);
+      --border: rgba(56, 189, 248, 0.28);
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --cyan: #22d3ee;
+      --purple: #e879f9;
+      --emerald: #34d399;
+      --amber: #fbbf24;
+      --pink: #f472b6;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+      background:
+        radial-gradient(850px 450px at 12% 0%, rgba(34, 211, 238, 0.16), transparent 60%),
+        radial-gradient(750px 450px at 88% 10%, rgba(251, 191, 36, 0.14), transparent 60%),
+        var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      padding: 20px 20px 64px;
+    }
+    .topbar {
+      max-width: 1120px; margin: 0 auto 20px;
+      display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 12px;
+      padding: 14px 20px; border-radius: 16px;
+      background: var(--glass); border: 1px solid var(--border); backdrop-filter: blur(18px);
+    }
+    .brand { display: flex; align-items: center; gap: 10px; font-weight: 800; font-size: 18px; }
+    .nav { display: flex; gap: 8px; flex-wrap: wrap; }
+    .nav a {
+      text-decoration: none; color: #cbd5e1; font-size: 12.5px; font-weight: 700;
+      padding: 7px 13px; border-radius: 999px; background: rgba(15, 23, 42, 0.85);
+      border: 1px solid rgba(148, 163, 184, 0.22);
+    }
+    .nav a.active, .nav a:hover { border-color: var(--cyan); color: var(--cyan); }
+    .wrap { max-width: 1120px; margin: 0 auto; display: grid; gap: 18px; }
+    .card {
+      background: var(--glass); border: 1px solid var(--border);
+      border-radius: 18px; padding: 20px 22px; backdrop-filter: blur(18px);
+      display: grid; gap: 14px;
+    }
+    .head { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 10px; }
+    .title { font-size: 16px; font-weight: 800; }
+    .sub { font-size: 12.5px; color: var(--muted); }
+    .pill {
+      font-size: 11px; font-weight: 700; padding: 3px 10px; border-radius: 999px;
+      background: rgba(52, 211, 153, 0.14); color: var(--emerald);
+      border: 1px solid rgba(52, 211, 153, 0.35);
+    }
+    .pill.amber { background: rgba(251, 191, 36, 0.14); color: var(--amber); border-color: rgba(251, 191, 36, 0.38); }
+    .pill.pq { background: rgba(232, 121, 249, 0.14); color: var(--purple); border-color: rgba(232, 121, 249, 0.35); }
+    .bbs-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 14px; }
+    .bbs-item {
+      background: #040712; border: 1px solid rgba(56, 189, 248, 0.25);
+      border-radius: 14px; padding: 15px 16px;
+      display: flex; flex-direction: column; justify-content: space-between; gap: 12px;
+      transition: border-color 0.15s ease, transform 0.15s ease;
+    }
+    .bbs-item:hover { border-color: var(--cyan); transform: translateY(-2px); }
+    .bbs-top { display: flex; align-items: flex-start; justify-content: space-between; gap: 8px; }
+    .bbs-name { font-weight: 800; font-size: 14.5px; color: #f8fafc; }
+    .bbs-addr {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 12px; color: var(--amber); margin-top: 3px;
+    }
+    .bbs-desc { font-size: 12.5px; color: var(--muted); line-height: 1.45; margin-top: 6px; }
+    .actions { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+    .btn {
+      border: none; border-radius: 10px; padding: 9px 14px;
+      font-weight: 800; font-size: 12.5px; cursor: pointer; text-decoration: none;
+      color: #050811; background: linear-gradient(135deg, var(--cyan), #60a5fa);
+      display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+    }
+    .btn.amber { background: linear-gradient(135deg, var(--amber), #f97316); color: #050811; }
+    .btn.secondary {
+      background: rgba(15, 23, 42, 0.9); color: #f8fafc;
+      border: 1px solid rgba(148, 163, 184, 0.35);
+    }
+    .btn.secondary:hover { border-color: var(--cyan); color: var(--cyan); }
+    .row { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
+    input, select {
+      background: #030712; color: #f8fafc;
+      border: 1px solid rgba(56, 189, 248, 0.4);
+      border-radius: 10px; padding: 10px 13px; font-size: 13px; font-weight: 600;
+    }
+    input { min-width: 220px; flex: 1; }
+    .modem-crt {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 12px; color: #6ee7b7; background: #020617;
+      padding: 12px 14px; border-radius: 12px;
+      border: 1px solid rgba(52, 211, 153, 0.35); white-space: pre-wrap;
+    }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">📡 RAD Retro BBS Dialer <span class="pill amber">57600/ARQ • Telnet &amp; Web fTelnet</span></div>
+    <nav class="nav">
+      <a href="/">🚀 Control Center</a>
+      <a href="/wallet">💎 RAD Vault</a>
+      <a href="/security">🛡️ Security Suite</a>
+      <a href="/gameroom">🕹️ Game Room</a>
+      <a href="/bbs" class="active">📡 BBS</a>
+      <a href="/settings">⚙️ Settings</a>
+    </nav>
+  </header>
+
+  <main class="wrap">
+    <!-- Live Modem Status Readout -->
+    <section class="card" style="padding:16px 20px; border-color:rgba(251,191,36,0.4);">
+      <div class="head">
+        <div>
+          <div class="title">📟 Hayes V.90 / Tubular Terminal Auto-Dialer</div>
+          <div class="sub">Click any Terminal BBS below to open it automatically inside <code>Tubular</code> with CP437 ANSI art support — or right-click anywhere on the desktop → <strong>📡 Retro BBS</strong>.</div>
+        </div>
+        <span class="pill pq">ATZ OK • UTF-8 + CP437</span>
+      </div>
+      <div class="modem-crt" id="modemStatus">ATZ OK — READY. Select any board below to auto-dial in Tubular Terminal or open a Web-Based BBS in Brave.</div>
+    </section>
+
+    <!-- Verified Active Terminal BBSes -->
+    <section class="card">
+      <div class="head">
+        <div>
+          <div class="title">🖥️ Active Telnet BBSes (Auto-Launch in Terminal)</div>
+          <div class="sub">Direct TCP connections opened via <code>rad-bbs-dial</code> inside <code>Tubular</code> / <code>foot</code>. Press <code>Ctrl+]</code> then type <code>quit</code> to hang up cleanly.</div>
+        </div>
+        <span class="pill">7 Verified Active Nodes</span>
+      </div>
+
+      <div class="bbs-grid">
+        <div class="bbs-item">
+          <div>
+            <div class="bbs-top">
+              <div class="bbs-name">Telehack</div>
+              <span class="pill">ARPANET / UNIX</span>
+            </div>
+            <div class="bbs-addr">telehack.com : 23 (Telnet)</div>
+            <div class="bbs-desc">Simulated 1980s ARPANET &amp; Unix mainframe featuring 26,000+ hosts, adventure games, net commands, and classic BBS lore.</div>
+          </div>
+          <div class="actions">
+            <button class="btn" onclick="dialBbs('Telehack', 'telehack.com', 23, 'telnet')">📞 Dial in Terminal</button>
+            <a class="btn secondary" href="https://telehack.com/" target="_blank" rel="noopener noreferrer">🌐 Web</a>
+          </div>
+        </div>
+
+        <div class="bbs-item">
+          <div>
+            <div class="bbs-top">
+              <div class="bbs-name">Vertrauen</div>
+              <span class="pill">SYNCHRONET HUB</span>
+            </div>
+            <div class="bbs-addr">vert.synchro.net : 23 (Telnet)</div>
+            <div class="bbs-desc">The official Synchronet BBS development headquarters with live FidoNet/DOVE-Net echomail, door games, and file libraries.</div>
+          </div>
+          <div class="actions">
+            <button class="btn" onclick="dialBbs('Vertrauen_Synchronet', 'vert.synchro.net', 23, 'telnet')">📞 Dial in Terminal</button>
+            <a class="btn secondary" href="https://vert.synchro.net/" target="_blank" rel="noopener noreferrer">🌐 Web</a>
+          </div>
+        </div>
+
+        <div class="bbs-item">
+          <div>
+            <div class="bbs-top">
+              <div class="bbs-name">Level 29 (Fozzy's Board)</div>
+              <span class="pill">RETROCOMPUTING</span>
+            </div>
+            <div class="bbs-addr">bbs.fozztexx.com : 23 (Telnet)</div>
+            <div class="bbs-desc">Well-known retrocomputing community board hosted by Fozzy featuring vintage hardware discussions, doors, and ANSI screens.</div>
+          </div>
+          <div class="actions">
+            <button class="btn" onclick="dialBbs('Level_29', 'bbs.fozztexx.com', 23, 'telnet')">📞 Dial in Terminal</button>
+          </div>
+        </div>
+
+        <div class="bbs-item">
+          <div>
+            <div class="bbs-top">
+              <div class="bbs-name">ACiD Black Flag</div>
+              <span class="pill pq">ANSI ARTSCENE</span>
+            </div>
+            <div class="bbs-addr">blackflag.acid.org : 23 (Telnet)</div>
+            <div class="bbs-desc">Legendary ACiD Productions artscene flagship with classic ANSI packs, underground message networks, and vintage door games.</div>
+          </div>
+          <div class="actions">
+            <button class="btn" onclick="dialBbs('ACiD_Black_Flag', 'blackflag.acid.org', 23, 'telnet')">📞 Dial in Terminal</button>
+          </div>
+        </div>
+
+        <div class="bbs-item">
+          <div>
+            <div class="bbs-top">
+              <div class="bbs-name">aBSiNTHE BBS</div>
+              <span class="pill pq">AMIGA / ANSI</span>
+            </div>
+            <div class="bbs-addr">absinthebbs.net : 1940 (Telnet)</div>
+            <div class="bbs-desc">Vibrant Amiga-centric bulletin board showcasing custom ANSI/ASCII art galleries, demos, apps, and active community boards.</div>
+          </div>
+          <div class="actions">
+            <button class="btn" onclick="dialBbs('aBSiNTHE_BBS', 'absinthebbs.net', 1940, 'telnet')">📞 Dial in Terminal</button>
+          </div>
+        </div>
+
+        <div class="bbs-item">
+          <div>
+            <div class="bbs-top">
+              <div class="bbs-name">20 For Beers BBS</div>
+              <span class="pill amber">DOORS &amp; FILES</span>
+            </div>
+            <div class="bbs-addr">20forbeers.com : 1337 (Telnet)</div>
+            <div class="bbs-desc">One of the most active modern BBSes on the net, packed with multi-player TradeWars/LORD doors, message nets, and retro files.</div>
+          </div>
+          <div class="actions">
+            <button class="btn" onclick="dialBbs('20_For_Beers', '20forbeers.com', 1337, 'telnet')">📞 Dial in Terminal</button>
+          </div>
+        </div>
+
+        <div class="bbs-item">
+          <div>
+            <div class="bbs-top">
+              <div class="bbs-name">The Bottomless Abyss</div>
+              <span class="pill amber">INFOSEC &amp; GAMES</span>
+            </div>
+            <div class="bbs-addr">bbs.bottomlessabyss.net : 2023 (Telnet)</div>
+            <div class="bbs-desc">Contemporary BBS focused on cybersecurity discussions, active message conferences, and inter-BBS competitive door tournaments.</div>
+          </div>
+          <div class="actions">
+            <button class="btn" onclick="dialBbs('Bottomless_Abyss', 'bbs.bottomlessabyss.net', 2023, 'telnet')">📞 Dial in Terminal</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Web-Based BBSes & Live Browser fTelnet Portals -->
+    <section class="card">
+      <div class="head">
+        <div>
+          <div class="title">🌐 Web-Based BBSes &amp; Live Browser Directories</div>
+          <div class="sub">Play directly inside Brave Browser via HTML5 WebSockets / <code>fTelnet</code> or browse 1,000+ active boards worldwide.</div>
+        </div>
+        <span class="pill amber">Zero Client Required</span>
+      </div>
+
+      <div class="bbs-grid">
+        <div class="bbs-item">
+          <div>
+            <div class="bbs-top">
+              <div class="bbs-name">Telehack Web Terminal</div>
+              <span class="pill">WEB TERMINAL</span>
+            </div>
+            <div class="bbs-addr">https://telehack.com/</div>
+            <div class="bbs-desc">Instant browser terminal into Telehack's simulated 1980s ARPANET &amp; Unix command environment.</div>
+          </div>
+          <div class="actions">
+            <a class="btn amber" href="https://telehack.com/" target="_blank" rel="noopener noreferrer">🌐 Open in Browser</a>
+          </div>
+        </div>
+
+        <div class="bbs-item">
+          <div>
+            <div class="bbs-top">
+              <div class="bbs-name">Vertrauen Web &amp; fTelnet Portal</div>
+              <span class="pill">WEB + FTELNET</span>
+            </div>
+            <div class="bbs-addr">https://vert.synchro.net/</div>
+            <div class="bbs-desc">Browse Synchronet forums, file areas, and launch an embedded browser fTelnet session directly from vert.synchro.net.</div>
+          </div>
+          <div class="actions">
+            <a class="btn amber" href="https://vert.synchro.net/" target="_blank" rel="noopener noreferrer">🌐 Open in Browser</a>
+          </div>
+        </div>
+
+        <div class="bbs-item">
+          <div>
+            <div class="bbs-top">
+              <div class="bbs-name">Telnet BBS Guide (1,000+ Boards)</div>
+              <span class="pill pq">WEB DIRECTORY + FTELNET</span>
+            </div>
+            <div class="bbs-addr">https://www.telnetbbsguide.com/</div>
+            <div class="bbs-desc">Searchable master directory of active Telnet/SSH BBSes — many listings include 1-click in-browser fTelnet play links.</div>
+          </div>
+          <div class="actions">
+            <a class="btn amber" href="https://www.telnetbbsguide.com/" target="_blank" rel="noopener noreferrer">🌐 Open in Browser</a>
+          </div>
+        </div>
+
+        <div class="bbs-item">
+          <div>
+            <div class="bbs-top">
+              <div class="bbs-name">Synchronet Live BBS List</div>
+              <span class="pill">LIVE STATUS MATRIX</span>
+            </div>
+            <div class="bbs-addr">https://synchro.net/sbbslist.html</div>
+            <div class="bbs-desc">Real-time directory of online Synchronet BBS nodes with active web/Telnet/SSH endpoints and user counts.</div>
+          </div>
+          <div class="actions">
+            <a class="btn amber" href="https://synchro.net/sbbslist.html" target="_blank" rel="noopener noreferrer">🌐 Open in Browser</a>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Custom BBS Modem Dialer -->
+    <section class="card">
+      <div class="head">
+        <div>
+          <div class="title">☎️ Custom Modem Quick-Dialer</div>
+          <div class="sub">Enter any Telnet or SSH BBS hostname and port to dial it automatically inside your terminal.</div>
+        </div>
+      </div>
+
+      <div class="row">
+        <input id="customHost" type="text" placeholder="Hostname (e.g. telehack.com or vert.synchro.net)" value="" />
+        <input id="customPort" type="number" min="1" max="65535" value="23" style="max-width:120px; flex:0;" />
+        <select id="customProto">
+          <option value="telnet">Telnet</option>
+          <option value="ssh">SSH</option>
+        </select>
+        <button class="btn" onclick="dialCustomBbs()">📞 Dial in Terminal</button>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    const TOKEN = window.__RAD_TOKEN__ || "";
+
+    function playModemChirp() {
+      try {
+        const AC = window.AudioContext || window.webkitAudioContext;
+        if (!AC) return;
+        const ctx = new AC();
+        const freqs = [980, 1180, 1650, 2100];
+        freqs.forEach((f, idx) => {
+          const osc = ctx.createOscillator();
+          const gain = ctx.createGain();
+          osc.type = "sine";
+          osc.frequency.value = f;
+          const t0 = ctx.currentTime + idx * 0.045;
+          gain.gain.setValueAtTime(0.035, t0);
+          gain.gain.exponentialRampToValueAtTime(0.001, t0 + 0.04);
+          osc.connect(gain);
+          gain.connect(ctx.destination);
+          osc.start(t0);
+          osc.stop(t0 + 0.042);
+        });
+      } catch (_) {}
+    }
+
+    async function dialBbs(name, host, port, proto) {
+      const box = document.getElementById("modemStatus");
+      box.textContent = `ATDT ${host}:${port} (${proto.toUpperCase()}) — Launching Tubular Terminal...`;
+      playModemChirp();
+      try {
+        const res = await fetch("/api/bbs-dial", {
+          method: "POST",
+          headers: { "X-Rad-Token": TOKEN },
+          body: `${name}|${host}|${port}|${proto}`
+        });
+        const data = await res.json();
+        if (data.ok) {
+          box.textContent = `CONNECT 57600/ARQ — Opened ${data.name.replace(/_/g, " ")} (${data.host}:${data.port} via ${data.proto}) inside '${data.terminal}' terminal.`;
+        } else {
+          box.textContent = `NO DIALTONE — ${data.error || "Failed to launch terminal."}`;
+        }
+      } catch (e) {
+        box.textContent = `NO CARRIER — Request error: ${e}`;
+      }
+    }
+
+    function dialCustomBbs() {
+      const host = document.getElementById("customHost").value.trim();
+      const port = document.getElementById("customPort").value.trim() || "23";
+      const proto = document.getElementById("customProto").value;
+      if (!host) {
+        document.getElementById("modemStatus").textContent = "ERROR — Enter a BBS hostname first (e.g. telehack.com).";
+        return;
+      }
+      dialBbs(host.replace(/[^A-Za-z0-9_-]/g, "_"), host, port, proto);
+    }
+  </script>
+</body>
+</html>

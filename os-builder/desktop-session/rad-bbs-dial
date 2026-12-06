@@ -1,0 +1,87 @@
+#!/bin/sh
+# Project RAD OS — Retro BBS Auto-Dialer for Tubular Terminal
+# Usage: rad-bbs-dial <Name> <Host> [Port] [telnet|ssh]
+
+set -u
+
+RAW_NAME="${1:-Retro_BBS}"
+HOST="${2:-}"
+PORT="${3:-23}"
+PROTO="${4:-telnet}"
+
+BOARD_NAME="$(printf '%s' "$RAW_NAME" | tr '_' ' ')"
+
+# Strict input validation against flag injection or shell metacharacters
+case "$HOST" in
+  ""|-*|.*|*[^A-Za-z0-9.-]*)
+    echo "error: invalid BBS hostname: '$HOST'"
+    printf "Press Enter to close terminal..."
+    read _
+    exit 1
+    ;;
+  *.*)
+    ;;
+  *)
+    echo "error: hostname must contain a domain dot: '$HOST'"
+    printf "Press Enter to close terminal..."
+    read _
+    exit 1
+    ;;
+esac
+
+case "$PORT" in
+  ""|*[!0-9]*)
+    echo "error: invalid BBS port: '$PORT'"
+    printf "Press Enter to close terminal..."
+    read _
+    exit 1
+    ;;
+esac
+if [ "$PORT" -lt 1 ] || [ "$PORT" -gt 65535 ]; then
+  echo "error: BBS port out of range (1..65535): '$PORT'"
+  printf "Press Enter to close terminal..."
+  read _
+  exit 1
+fi
+
+if [ "$PROTO" != "telnet" ] && [ "$PROTO" != "ssh" ]; then
+  echo "error: unsupported BBS protocol '$PROTO' (expected telnet or ssh)"
+  printf "Press Enter to close terminal..."
+  read _
+  exit 1
+fi
+
+clear
+printf '\033[1;36m░░▒▒▓▓ PROJECT RAD // RETRO BBS MODEM DIALER ▓▓▒▒░░\033[0m\n'
+printf '\033[1;33mBoard   :\033[0m %s\n' "$BOARD_NAME"
+printf '\033[1;33mAddress :\033[0m %s:%s (%s)\n' "$HOST" "$PORT" "$PROTO"
+printf '\033[1;32mATDT %s:%s\033[0m\n' "$HOST" "$PORT"
+printf '\033[1;35mCONNECT 57600/ARQ/V.90\033[0m\n'
+if [ "$PROTO" = "ssh" ]; then
+  printf '\033[0;37mDisconnect hint: type ~. or Ctrl+D\033[0m\n'
+else
+  printf '\033[0;37mDisconnect hint: Ctrl+] then type quit\033[0m\n'
+fi
+printf '\033[1;36m-----------------------------------------------------\033[0m\n'
+
+if [ "$PROTO" = "ssh" ]; then
+  if command -v ssh >/dev/null 2>&1; then
+    ssh -o StrictHostKeyChecking=accept-new -p "$PORT" "$HOST"
+  else
+    echo "error: OpenSSH client (ssh) is not installed."
+  fi
+else
+  if command -v luit >/dev/null 2>&1 && command -v telnet >/dev/null 2>&1; then
+    luit -encoding CP437 telnet "$HOST" "$PORT"
+  elif command -v telnet >/dev/null 2>&1; then
+    telnet "$HOST" "$PORT"
+  elif command -v nc >/dev/null 2>&1; then
+    nc "$HOST" "$PORT"
+  else
+    echo "error: no telnet or nc client found. Install via: sudo apt install inetutils-telnet"
+  fi
+fi
+
+printf '\n\033[1;31mNO CARRIER (session closed)\033[0m\n'
+printf 'Press Enter to close terminal...'
+read _
