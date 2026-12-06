@@ -108,9 +108,10 @@ flowchart TD
 3. Set **Name:** `Project RAD OS`, **Type:** `Linux`, **Version:** `Debian (64-bit)` → **Next**.
 4. Set **Memory:** `2048 MB`, **Processors:** `2`, and **check `Enable EFI (special OSes only)`** *(required for UEFI boot)* → **Next**.
 5. Select **`Use an Existing Virtual Hard Disk File`**, click the **folder icon** → **Add** → pick `project-rad-0.0.1-alpha-x86_64.vdi` → **Choose** → **Finish**.
-6. Click **Start** — boots automatically into the **Flagship Obsidian + Synthwave Wayland Desktop** (user `rad`, password `rad`), with **Brave Browser** (default browser with Retro theme), **`💎 RAD Vault ATM`** (`/wallet` — interactive pixel-art Crypto ATM with real `secp256k1`/`Ed25519` key derivation for `$XRP`, `$XAH`, `$BTC`, `$ETH`, `$SOL`, `$XMR`, `$ZEC`, `AES-256-CBC + PBKDF2-600k + HKDF-HMAC-SHA256`, live mainnet RPC balances & native DEX rails), **`🛡️ RAD Security Suite`** (`/security` — 1-click Install/Launch/Uninstall for ClamTk, OpenSnitch, KeePassXC, rkhunter, BleachBit, WireGuard/Tor, Hybrid PQ), **`🕹️ RAD Game Room`** (`/gameroom` — interactive 1980s pixel-art CRT bedroom with recursive ROM folder scanner & RetroArch), and **`Tubular` Power Terminal**!
+6. Click **Start** — boots automatically into the **Flagship Obsidian + Synthwave Wayland Desktop** (user `rad`, password `rad`), with **Brave Browser** (default browser with Retro theme), **`💎 RAD Vault ATM`** (`/wallet` — interactive pixel-art Crypto ATM with real `secp256k1`/`Ed25519` key derivation for `$XRP`, `$XAH`, `$BTC`, `$ETH`, `$SOL`, `$XMR`, `$ZEC`, `AES-256-CBC + PBKDF2-600k + HKDF-HMAC-SHA256`, live mainnet RPC balances & native DEX rails), **`🛡️ RAD Security Suite`** (`/security` — 1-click Install/Launch/Uninstall for ClamTk, OpenSnitch, KeePassXC, rkhunter, BleachBit, WireGuard/Tor, Hybrid PQ), **`🕹️ RAD Game Room`** (`/gameroom` — interactive 1980s pixel-art CRT bedroom with recursive ROM folder scanner & RetroArch), **`⚙️ Desktop Settings`** (`/settings` + right-click desktop menu for Background wallpapers, Display Resolution/Scale, and Power & Sleep timers), and **`Tubular` Power Terminal**!
 
 **Dual-First Desktop & Terminal Shortcuts:**
+- `Right-Click Desktop` → Context Menu (**🖼️ Background**, **🖥️ Display & Resolution**, **🔋 Power & Sleep**, **⚙️ Desktop Settings**, Apps)
 - `Super + Enter` → Instant `Tubular` Power Terminal (`104×32`) | `Super + Space` → Top-Left Neon Glass App Menu (`fuzzel`) | `Super + E` → File Manager (`pcmanfm`)
 - `Super + Left / Right / Up` → Window Snapping & Maximize | `Alt + Tab` → Switch Windows | `Ctrl + Alt + F2` → Raw TTY Console (or pick **Terminal-Only Mode** in GRUB)
 
@@ -147,10 +148,10 @@ rad-run serve                              # Opens the live Control Center UI at
 
 ## Developer Quickstart
 
-Zero external crates — builds offline in under 1 second and runs **26 unit tests** across all three workspace crates:
+Zero external crates — builds offline in under 1 second and runs **27 unit tests** across all three workspace crates:
 
 ```bash
-# 1. Run all 26 workspace tests (binary parsers, SHA-256, RIPEMD-160, Keccak-256, EIP-55, Bech32, WOTS+ PQ, 7-chain AES-256 vault, x402 hash-chain, USB drive filters)
+# 1. Run all 27 workspace tests (binary parsers, SHA-256, RIPEMD-160, Keccak-256, EIP-55, Bech32, WOTS+ PQ, 7-chain AES-256 vault, desktop settings, x402 hash-chain, USB drive filters)
 cargo test --workspace
 
 # 2. Build release binaries (`rad-run`, `rad-sign`, `rad-flasher`)

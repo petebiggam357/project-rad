@@ -11,6 +11,112 @@
       <action name="Execute" command="rad-browser --app=http://127.0.0.1:7420/" />
     </item>
     <separator />
+    <item label="⚙️ Desktop Settings (Full GUI)">
+      <action name="Execute" command="rad-browser --app=http://127.0.0.1:7420/settings" />
+    </item>
+    <menu id="bg-menu" label="🖼️ Background">
+      <item label="🌌 Synthwave Horizon Grid (Default)">
+        <action name="Execute" command="rad-desktop-ctl wallpaper synthwave-grid.jpg" />
+      </item>
+      <item label="⭐ 80s Arcade Neon Starfield">
+        <action name="Execute" command="rad-desktop-ctl wallpaper arcade-stars.jpg" />
+      </item>
+      <item label="✨ Midnight Pixel Gold">
+        <action name="Execute" command="rad-desktop-ctl wallpaper pixel-gold.jpg" />
+      </item>
+      <separator />
+      <item label="🖼️ Visual Wallpaper Picker...">
+        <action name="Execute" command="rad-browser --app=http://127.0.0.1:7420/settings" />
+      </item>
+    </menu>
+    <menu id="display-menu" label="🖥️ Display &amp; Resolution">
+      <item label="1280 × 800 (Default)">
+        <action name="Execute" command="rad-desktop-ctl resolution 1280x800" />
+      </item>
+      <item label="1280 × 720 (720p HD)">
+        <action name="Execute" command="rad-desktop-ctl resolution 1280x720" />
+      </item>
+      <item label="1366 × 768 (Laptop)">
+        <action name="Execute" command="rad-desktop-ctl resolution 1366x768" />
+      </item>
+      <item label="1440 × 900 (16:10 Wide)">
+        <action name="Execute" command="rad-desktop-ctl resolution 1440x900" />
+      </item>
+      <item label="1600 × 900 (HD+)">
+        <action name="Execute" command="rad-desktop-ctl resolution 1600x900" />
+      </item>
+      <item label="1920 × 1080 (1080p Full HD)">
+        <action name="Execute" command="rad-desktop-ctl resolution 1920x1080" />
+      </item>
+      <item label="2560 × 1440 (1440p QHD)">
+        <action name="Execute" command="rad-desktop-ctl resolution 2560x1440" />
+      </item>
+      <item label="3840 × 2160 (4K UHD)">
+        <action name="Execute" command="rad-desktop-ctl resolution 3840x2160" />
+      </item>
+      <separator />
+      <menu id="scale-menu" label="🔍 UI Scale">
+        <item label="100% (1.0×)">
+          <action name="Execute" command="rad-desktop-ctl scale 1" />
+        </item>
+        <item label="125% (1.25×)">
+          <action name="Execute" command="rad-desktop-ctl scale 1.25" />
+        </item>
+        <item label="150% (1.5×)">
+          <action name="Execute" command="rad-desktop-ctl scale 1.5" />
+        </item>
+        <item label="200% (2.0× HiDPI)">
+          <action name="Execute" command="rad-desktop-ctl scale 2" />
+        </item>
+      </menu>
+    </menu>
+    <menu id="power-menu" label="🔋 Power &amp; Sleep">
+      <item label="🔒 Lock Screen">
+        <action name="Execute" command="rad-desktop-ctl power lock" />
+      </item>
+      <item label="🌙 Turn Screen Off">
+        <action name="Execute" command="rad-desktop-ctl power screen-off" />
+      </item>
+      <item label="💤 Sleep / Suspend">
+        <action name="Execute" command="rad-desktop-ctl power suspend" />
+      </item>
+      <menu id="screen-sleep-menu" label="⏱️ Screen Sleep Timer">
+        <item label="5 Minutes">
+          <action name="Execute" command="rad-desktop-ctl sleep 5 keep" />
+        </item>
+        <item label="15 Minutes (Default)">
+          <action name="Execute" command="rad-desktop-ctl sleep 15 keep" />
+        </item>
+        <item label="30 Minutes">
+          <action name="Execute" command="rad-desktop-ctl sleep 30 keep" />
+        </item>
+        <item label="Never">
+          <action name="Execute" command="rad-desktop-ctl sleep 0 keep" />
+        </item>
+      </menu>
+      <menu id="sys-sleep-menu" label="⏱️ Auto-Suspend Timer">
+        <item label="15 Minutes">
+          <action name="Execute" command="rad-desktop-ctl sleep keep 15" />
+        </item>
+        <item label="30 Minutes">
+          <action name="Execute" command="rad-desktop-ctl sleep keep 30" />
+        </item>
+        <item label="60 Minutes">
+          <action name="Execute" command="rad-desktop-ctl sleep keep 60" />
+        </item>
+        <item label="Never (Default)">
+          <action name="Execute" command="rad-desktop-ctl sleep keep 0" />
+        </item>
+      </menu>
+      <separator />
+      <item label="🔄 Reboot">
+        <action name="Execute" command="rad-desktop-ctl power reboot" />
+      </item>
+      <item label="⏻ Shut Down">
+        <action name="Execute" command="rad-desktop-ctl power poweroff" />
+      </item>
+    </menu>
+    <separator />
     <menu id="security-menu" label="🛡️ Security Suite">
       <item label="🛡️ RAD Security Center (GUI)">
         <action name="Execute" command="rad-browser --app=http://127.0.0.1:7420/security" />
@@ -28,7 +134,7 @@
         <action name="Execute" command="bleachbit" />
       </item>
       <item label="🕵️ Rootkit Hunter Scan">
-        <action name="Execute" command="tubular -e sh -c 'sudo rkhunter --check --sk; read -p \"Press Enter...\" _'" />
+        <action name="Execute" command="tubular -e sh -c 'sudo rkhunter --check --sk; echo Press Enter to close...; read _'" />
       </item>
     </menu>
     <menu id="games-menu" label="🕹️ Games">
@@ -39,9 +145,6 @@
         <action name="Execute" command="retroarch" />
       </item>
     </menu>
-    <item label="⚙️ Desktop Settings (Wallpaper &amp; Resolution)">
-      <action name="Execute" command="rad-browser --app=http://127.0.0.1:7420/settings" />
-    </item>
     <item label=">_ Tubular Terminal">
       <action name="Execute" command="tubular" />
     </item>
@@ -50,10 +153,10 @@
     </item>
     <separator />
     <item label="🔄 Reboot">
-      <action name="Execute" command="systemctl reboot" />
+      <action name="Execute" command="rad-desktop-ctl power reboot" />
     </item>
     <item label="⏻ Shut Down">
-      <action name="Execute" command="systemctl poweroff" />
+      <action name="Execute" command="rad-desktop-ctl power poweroff" />
     </item>
   </menu>
 </openbox_menu>

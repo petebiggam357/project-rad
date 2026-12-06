@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>RAD Desktop Settings — Wallpaper &amp; Display Resolution</title>
+  <title>RAD Desktop Settings — Wallpaper, Display &amp; Power</title>
   <style>
     :root {
       --bg: #050811;
@@ -84,6 +84,8 @@
       font-weight: 800; font-size: 12.5px; cursor: pointer;
       color: #050811; background: linear-gradient(135deg, var(--cyan), var(--pink));
     }
+    .btn.secondary { background: rgba(15, 23, 42, 0.9); color: #f8fafc; border: 1px solid rgba(148, 163, 184, 0.35); }
+    .btn.danger { background: rgba(251, 113, 133, 0.16); color: #fda4af; border: 1px solid rgba(251, 113, 133, 0.45); }
     .status-box {
       font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
       font-size: 12px; color: #6ee7b7; background: #030712;
@@ -94,7 +96,7 @@
 </head>
 <body>
   <header class="topbar">
-    <div class="brand">⚙️ RAD Desktop Settings <span class="pill pq">Wallpaper • Display Resolution</span></div>
+    <div class="brand">⚙️ RAD Desktop Settings <span class="pill pq">Wallpaper • Display • Power &amp; Sleep</span></div>
     <nav class="nav">
       <a href="/">🚀 Control Center</a>
       <a href="/wallet">💎 RAD Vault</a>
@@ -110,7 +112,7 @@
       <div class="head">
         <div>
           <div class="title">🖼️ Desktop Background Wallpaper</div>
-          <div class="sub">Click any Project RAD wallpaper to apply immediately and persist across reboots (`swaybg`).</div>
+          <div class="sub">Click any Project RAD wallpaper to apply immediately and persist across reboots (`swaybg`). Tip: right-click anywhere on the desktop for quick Background, Resolution &amp; Power/Sleep controls.</div>
         </div>
         <span class="pill" id="activeWallBadge">ACTIVE: SYNTHWAVE-GRID</span>
       </div>
@@ -185,7 +187,48 @@
         <button class="btn" onclick="applyDisplay()">Apply Resolution &amp; Scale</button>
       </div>
 
-      <div class="status-box" id="settingsLog">Ready. Choose a wallpaper or display resolution above.</div>
+      <div class="status-box" id="settingsLog">Ready. Choose a wallpaper, display resolution, or power/sleep setting.</div>
+    </section>
+
+    <!-- Power & Sleep Management -->
+    <section class="card">
+      <div class="head">
+        <div>
+          <div class="title">🔋 Power &amp; Sleep Management</div>
+          <div class="sub">Configure automatic screen blanking &amp; suspend timers (`swayidle`) or trigger instant Lock / Sleep / Power actions.</div>
+        </div>
+        <span class="pill" id="powerBadge">CHECKING TIMERS…</span>
+      </div>
+
+      <div class="row">
+        <label class="sub" for="screenSleepSelect">Screen Auto-Sleep:</label>
+        <select id="screenSleepSelect">
+          <option value="5">5 Minutes</option>
+          <option value="10">10 Minutes</option>
+          <option value="15">15 Minutes (Default)</option>
+          <option value="30">30 Minutes</option>
+          <option value="60">60 Minutes</option>
+          <option value="0">Never</option>
+        </select>
+
+        <label class="sub" for="systemSleepSelect">System Auto-Suspend:</label>
+        <select id="systemSleepSelect">
+          <option value="0">Never (Default)</option>
+          <option value="15">15 Minutes</option>
+          <option value="30">30 Minutes</option>
+          <option value="60">60 Minutes</option>
+        </select>
+
+        <button class="btn" onclick="applySleep()">Save Sleep Timers</button>
+      </div>
+
+      <div class="row">
+        <button class="btn secondary" onclick="runPower('lock', false)">🔒 Lock Screen</button>
+        <button class="btn secondary" onclick="runPower('screen-off', false)">🌙 Screen Off</button>
+        <button class="btn secondary" onclick="runPower('suspend', false)">💤 Sleep / Suspend</button>
+        <button class="btn secondary" onclick="runPower('reboot', true)">🔄 Reboot</button>
+        <button class="btn danger" onclick="runPower('poweroff', true)">⏻ Shut Down</button>
+      </div>
     </section>
   </main>
 
@@ -209,9 +252,14 @@
       markActiveWallpaper(st.wallpaper || "synthwave-grid.jpg");
       if (st.resolution) document.getElementById("resSelect").value = st.resolution;
       if (st.scale) document.getElementById("scaleSelect").value = st.scale;
+      if (st.screen_sleep_min !== undefined) document.getElementById("screenSleepSelect").value = st.screen_sleep_min;
+      if (st.system_sleep_min !== undefined) document.getElementById("systemSleepSelect").value = st.system_sleep_min;
       document.getElementById("wlrBadge").textContent = st.wlr_randr
         ? `OUTPUT: ${st.output || "AUTO"} (READY)`
         : "WAYLAND DISPLAY (PREINSTALLED ON RAD OS)";
+      document.getElementById("powerBadge").textContent = st.swayidle
+        ? `SWAYIDLE READY • SCREEN ${st.screen_sleep_min || "15"}M`
+        : "SAVED POLICY (SWAYIDLE ON RAD OS)";
     }
 
     async function setWallpaper(name) {
@@ -233,6 +281,30 @@
         method: "POST",
         headers: { "X-Rad-Token": window.__RAD_TOKEN__ || "" },
         body: `${mode}|${scale}`,
+      }).then((r) => r.json());
+      log(res.ok ? `✅ ${res.message}` : `⚠️ ${res.error}`, !res.ok);
+    }
+
+    async function applySleep() {
+      const scr = document.getElementById("screenSleepSelect").value;
+      const sys = document.getElementById("systemSleepSelect").value;
+      log(`Updating sleep policy (Screen: ${scr}m, Suspend: ${sys}m)…`);
+      const res = await fetch("/api/desktop-settings/sleep", {
+        method: "POST",
+        headers: { "X-Rad-Token": window.__RAD_TOKEN__ || "" },
+        body: `${scr}|${sys}`,
+      }).then((r) => r.json());
+      log(res.ok ? `✅ ${res.message}` : `⚠️ ${res.error}`, !res.ok);
+      if (res.ok) loadSettings();
+    }
+
+    async function runPower(action, askConfirm) {
+      if (askConfirm && !confirm(`Confirm system ${action}?`)) return;
+      log(`Triggering power action '${action}'…`);
+      const res = await fetch("/api/desktop-settings/power", {
+        method: "POST",
+        headers: { "X-Rad-Token": window.__RAD_TOKEN__ || "" },
+        body: action,
       }).then((r) => r.json());
       log(res.ok ? `✅ ${res.message}` : `⚠️ ${res.error}`, !res.ok);
     }

@@ -133,6 +133,23 @@ fn handle_connection(mut stream: TcpStream, session_token: &str) {
             let json = apply_desktop_display(mode.trim(), scale.trim());
             send_response(&mut stream, "200 OK", "application/json", &json);
         }
+        ("POST", "/api/desktop-settings/sleep") => {
+            if auth_token != session_token {
+                send_response(&mut stream, "403 Forbidden", "application/json", r#"{"error":"invalid token"}"#);
+                return;
+            }
+            let (screen_min, system_min) = body.split_once('|').unwrap_or((body.trim(), "0"));
+            let json = apply_desktop_sleep(screen_min.trim(), system_min.trim());
+            send_response(&mut stream, "200 OK", "application/json", &json);
+        }
+        ("POST", "/api/desktop-settings/power") => {
+            if auth_token != session_token {
+                send_response(&mut stream, "403 Forbidden", "application/json", r#"{"error":"invalid token"}"#);
+                return;
+            }
+            let json = apply_desktop_power(body.trim());
+            send_response(&mut stream, "200 OK", "application/json", &json);
+        }
         ("GET", "/favicon.ico") => {
             const FAVICON_SVG: &str = r##"<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect width="64" height="64" rx="14" fill="#050811"/><polygon points="32,8 56,32 32,56 8,32" fill="none" stroke="#22d3ee" stroke-width="5"/><polygon points="32,18 46,32 32,46 18,32" fill="#e879f9"/></svg>"##;
             send_binary(&mut stream, "200 OK", "image/svg+xml", FAVICON_SVG.as_bytes());
@@ -1290,6 +1307,27 @@ fn manage_ollama_docker(action: &str, model_raw: &str) -> String {
     )
 }
 
+#[derive(Debug, Clone, PartialEq, Eq)]
+struct DesktopConf {
+    wallpaper: String,
+    resolution: String,
+    scale: String,
+    screen_sleep_min: String,
+    system_sleep_min: String,
+}
+
+impl Default for DesktopConf {
+    fn default() -> Self {
+        Self {
+            wallpaper: "synthwave-grid.jpg".to_string(),
+            resolution: "1280x800".to_string(),
+            scale: "1".to_string(),
+            screen_sleep_min: "15".to_string(),
+            system_sleep_min: "0".to_string(),
+        }
+    }
+}
+
 fn desktop_conf_path() -> std::path::PathBuf {
     let base = std::env::var_os("XDG_CONFIG_HOME")
         .map(std::path::PathBuf::from)
@@ -1298,32 +1336,60 @@ fn desktop_conf_path() -> std::path::PathBuf {
     base.join("project-rad").join("desktop.conf")
 }
 
-fn load_desktop_conf() -> (String, String, String) {
-    let mut wall = "synthwave-grid.jpg".to_string();
-    let mut res = "1280x800".to_string();
-    let mut scale = "1".to_string();
-    if let Ok(text) = fs::read_to_string(desktop_conf_path()) {
-        for line in text.lines() {
-            if let Some((k, v)) = line.split_once('=') {
-                match k.trim() {
-                    "WALLPAPER" => wall = v.trim().to_string(),
-                    "RESOLUTION" => res = v.trim().to_string(),
-                    "SCALE" => scale = v.trim().to_string(),
-                    _ => {}
-                }
+fn parse_desktop_conf(text: &str) -> DesktopConf {
+    let mut cfg = DesktopConf::default();
+    for line in text.lines() {
+        if let Some((k, v)) = line.split_once('=') {
+            let val = v.trim();
+            if val.is_empty() {
+                continue;
+            }
+            match k.trim() {
+                "WALLPAPER" => cfg.wallpaper = val.to_string(),
+                "RESOLUTION" => cfg.resolution = val.to_string(),
+                "SCALE" => cfg.scale = val.to_string(),
+                "SCREEN_SLEEP_MIN" => cfg.screen_sleep_min = val.to_string(),
+                "SYSTEM_SLEEP_MIN" => cfg.system_sleep_min = val.to_string(),
+                _ => {}
             }
         }
     }
-    (wall, res, scale)
+    cfg
 }
 
-fn save_desktop_conf(wall: &str, res: &str, scale: &str) -> Result<(), String> {
+fn format_desktop_conf(cfg: &DesktopConf) -> String {
+    format!(
+        "WALLPAPER={}\nRESOLUTION={}\nSCALE={}\nSCREEN_SLEEP_MIN={}\nSYSTEM_SLEEP_MIN={}\n",
+        cfg.wallpaper, cfg.resolution, cfg.scale, cfg.screen_sleep_min, cfg.system_sleep_min
+    )
+}
+
+fn load_desktop_conf() -> DesktopConf {
+    match fs::read_to_string(desktop_conf_path()) {
+        Ok(text) => parse_desktop_conf(&text),
+        Err(_) => DesktopConf::default(),
+    }
+}
+
+fn save_desktop_conf(cfg: &DesktopConf) -> Result<(), String> {
     let p = desktop_conf_path();
     if let Some(parent) = p.parent() {
         fs::create_dir_all(parent).map_err(|e| e.to_string())?;
     }
-    let content = format!("WALLPAPER={}\nRESOLUTION={}\nSCALE={}\n", wall, res, scale);
-    fs::write(p, content).map_err(|e| e.to_string())
+    fs::write(p, format_desktop_conf(cfg)).map_err(|e| e.to_string())
+}
+
+fn is_valid_sleep_pair(screen_min: &str, system_min: &str) -> bool {
+    let valid_screen = matches!(screen_min, "0" | "5" | "10" | "15" | "30" | "60");
+    let valid_system = matches!(system_min, "0" | "15" | "30" | "60");
+    valid_screen && valid_system
+}
+
+fn is_valid_power_action(action: &str) -> bool {
+    matches!(
+        action,
+        "lock" | "screen-off" | "suspend" | "hibernate" | "reboot" | "poweroff"
+    )
 }
 
 fn detect_primary_wayland_output() -> Option<String> {
@@ -1341,15 +1407,21 @@ fn detect_primary_wayland_output() -> Option<String> {
 }
 
 fn desktop_settings_json() -> String {
-    let (wall, res, scale) = load_desktop_conf();
+    let cfg = load_desktop_conf();
     let wlr = find_in_path("wlr-randr");
+    let swayidle = find_in_path("swayidle");
+    let swaylock = find_in_path("swaylock");
     let out = detect_primary_wayland_output().unwrap_or_default();
     format!(
-        r#"{{"wallpaper":"{}","resolution":"{}","scale":"{}","wlr_randr":{},"output":"{}"}}"#,
-        json_escape(&wall),
-        json_escape(&res),
-        json_escape(&scale),
+        r#"{{"wallpaper":"{}","resolution":"{}","scale":"{}","screen_sleep_min":"{}","system_sleep_min":"{}","wlr_randr":{},"swayidle":{},"swaylock":{},"output":"{}"}}"#,
+        json_escape(&cfg.wallpaper),
+        json_escape(&cfg.resolution),
+        json_escape(&cfg.scale),
+        json_escape(&cfg.screen_sleep_min),
+        json_escape(&cfg.system_sleep_min),
         wlr,
+        swayidle,
+        swaylock,
         json_escape(&out)
     )
 }
@@ -1359,8 +1431,9 @@ fn apply_desktop_wallpaper(name: &str) -> String {
     if !allowed {
         return r#"{"ok":false,"error":"Unknown wallpaper ID"}"#.to_string();
     }
-    let (_, res, scale) = load_desktop_conf();
-    let _ = save_desktop_conf(name, &res, &scale);
+    let mut cfg = load_desktop_conf();
+    cfg.wallpaper = name.to_string();
+    let _ = save_desktop_conf(&cfg);
 
     // Resolve installed or local wallpaper path
     let sys_path = format!("/usr/share/project-rad/ui/wallpapers/{}", name);
@@ -1391,8 +1464,10 @@ fn apply_desktop_display(mode: &str, scale: &str) -> String {
     if !valid_mode || !valid_scale {
         return r#"{"ok":false,"error":"Unsupported resolution or scale preset"}"#.to_string();
     }
-    let (wall, _, _) = load_desktop_conf();
-    let _ = save_desktop_conf(&wall, mode, scale);
+    let mut cfg = load_desktop_conf();
+    cfg.resolution = mode.to_string();
+    cfg.scale = scale.to_string();
+    let _ = save_desktop_conf(&cfg);
 
     if let Some(output) = detect_primary_wayland_output() {
         // Try standard --mode first, then --custom-mode (works on VirtualBox virtual displays!)
@@ -1421,6 +1496,72 @@ fn apply_desktop_display(mode: &str, scale: &str) -> String {
         r#"{{"ok":true,"message":"Saved {} @ {}x to ~/.config/project-rad/desktop.conf (applies live via wlr-randr on Project RAD OS)."}}"#,
         mode, scale
     )
+}
+
+fn apply_desktop_sleep(screen_min: &str, system_min: &str) -> String {
+    if !is_valid_sleep_pair(screen_min, system_min) {
+        return r#"{"ok":false,"error":"Invalid sleep timer preset"}"#.to_string();
+    }
+    let mut cfg = load_desktop_conf();
+    cfg.screen_sleep_min = screen_min.to_string();
+    cfg.system_sleep_min = system_min.to_string();
+    if let Err(e) = save_desktop_conf(&cfg) {
+        return format!(r#"{{"ok":false,"error":"{}"}}"#, json_escape(&e));
+    }
+
+    if find_in_path("rad-desktop-ctl") {
+        match std::process::Command::new("rad-desktop-ctl")
+            .args(["sleep", screen_min, system_min])
+            .status()
+        {
+            Ok(s) if s.success() => format!(
+                r#"{{"ok":true,"message":"Sleep timers updated (Screen: {}m, Auto-Suspend: {}m) and saved across reboots!"}}"#,
+                screen_min, system_min
+            ),
+            _ => r#"{"ok":false,"error":"Saved sleep timers, but rad-desktop-ctl reported an error."}"#.to_string(),
+        }
+    } else {
+        format!(
+            r#"{{"ok":true,"message":"Saved sleep policy (Screen: {}m, Suspend: {}m) to ~/.config/project-rad/desktop.conf (applies live via swayidle on Project RAD OS)."}}"#,
+            screen_min, system_min
+        )
+    }
+}
+
+fn apply_desktop_power(action: &str) -> String {
+    if !is_valid_power_action(action) {
+        return r#"{"ok":false,"error":"Unsupported power action"}"#.to_string();
+    }
+    if find_in_path("rad-desktop-ctl") {
+        let _ = std::process::Command::new("rad-desktop-ctl")
+            .args(["power", action])
+            .spawn();
+        return format!(
+            r#"{{"ok":true,"message":"Executing power action '{}'..."}}"#,
+            action
+        );
+    }
+    match action {
+        "suspend" | "hibernate" | "reboot" | "poweroff" => {
+            if find_in_path("systemctl") {
+                let _ = std::process::Command::new("systemctl").arg(action).spawn();
+                format!(r#"{{"ok":true,"message":"Triggered systemctl {}."}}"#, action)
+            } else {
+                r#"{"ok":false,"error":"systemctl not available on this host."}"#.to_string()
+            }
+        }
+        "lock" => {
+            if find_in_path("swaylock") {
+                let _ = std::process::Command::new("swaylock")
+                    .args(["-f", "-c", "050811"])
+                    .spawn();
+                r#"{"ok":true,"message":"Screen locked."}"#.to_string()
+            } else {
+                r#"{"ok":false,"error":"swaylock is preinstalled on Project RAD OS."}"#.to_string()
+            }
+        }
+        _ => r#"{"ok":false,"error":"rad-desktop-ctl is preinstalled on Project RAD OS for Wayland screen DPMS off."}"#.to_string(),
+    }
 }
 
 fn build_doctor_json() -> String {
@@ -1520,5 +1661,33 @@ mod tests {
         let j = build_doctor_json();
         assert!(j.starts_with('{') && j.ends_with('}'));
         assert!(j.contains("\"host_arch\""));
+    }
+
+    #[test]
+    fn desktop_conf_round_trip_and_sleep_power_validation() {
+        let mut cfg = DesktopConf::default();
+        assert_eq!(cfg.wallpaper, "synthwave-grid.jpg");
+        assert_eq!(cfg.screen_sleep_min, "15");
+        assert_eq!(cfg.system_sleep_min, "0");
+
+        cfg.wallpaper = "arcade-stars.jpg".to_string();
+        cfg.resolution = "1920x1080".to_string();
+        cfg.scale = "1.25".to_string();
+        cfg.screen_sleep_min = "30".to_string();
+        cfg.system_sleep_min = "60".to_string();
+
+        let serialized = format_desktop_conf(&cfg);
+        let parsed = parse_desktop_conf(&serialized);
+        assert_eq!(parsed, cfg);
+
+        assert!(is_valid_sleep_pair("15", "0"));
+        assert!(is_valid_sleep_pair("0", "60"));
+        assert!(!is_valid_sleep_pair("99", "0"));
+        assert!(!is_valid_sleep_pair("15", "5"));
+
+        assert!(is_valid_power_action("lock"));
+        assert!(is_valid_power_action("screen-off"));
+        assert!(is_valid_power_action("suspend"));
+        assert!(!is_valid_power_action("rm -rf /"));
     }
 }

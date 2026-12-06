@@ -87,12 +87,13 @@ DEBIAN_FRONTEND=noninteractive chroot "$ROOTFS_DIR" apt-get install -y --no-inst
   grub-efi-amd64-bin grub2-common dosfstools e2fsprogs \
   network-manager ca-certificates curl gnupg sudo bash-completion \
   bubblewrap nftables openssh-server cryptsetup-bin squashfs-tools \
-  labwc waybar fuzzel foot pcmanfm swaybg wlr-randr papirus-icon-theme \
+  labwc waybar fuzzel foot pcmanfm swaybg swayidle swaylock wlr-randr papirus-icon-theme \
   libgl1-mesa-dri mesa-vulkan-drivers fonts-dejavu-core fonts-noto-color-emoji librsvg2-bin xwayland \
   clamav clamtk keepassxc rkhunter bleachbit wireguard-tools tor torsocks libhidapi-hidraw0
 
-# Optional OpenSnitch anti-spyware / AI egress firewall (install if present in Debian Trixie)
+# Optional OpenSnitch anti-spyware / AI egress firewall & wlopm Wayland DPMS control (install if present in Debian Trixie)
 DEBIAN_FRONTEND=noninteractive chroot "$ROOTFS_DIR" apt-get install -y --no-install-recommends opensnitch python3-opensnitch-ui || true
+DEBIAN_FRONTEND=noninteractive chroot "$ROOTFS_DIR" apt-get install -y --no-install-recommends wlopm || true
 
 # Install official Brave Browser from Brave's signed Debian APT repository
 curl -fsSL https://brave-browser-apt-release.s3.brave.com/brave-browser-archive-keyring.gpg \
@@ -153,6 +154,10 @@ cp "${ROOT_DIR}/os-builder/desktop-session/autostart" "${ROOTFS_DIR}/etc/xdg/lab
 cp "${ROOT_DIR}/os-builder/desktop-session/rc.xml" "${ROOTFS_DIR}/etc/xdg/labwc/rc.xml"
 cp "${ROOT_DIR}/os-builder/desktop-session/menu.xml" "${ROOTFS_DIR}/etc/xdg/labwc/menu.xml"
 cp "${ROOT_DIR}/os-builder/desktop-session/themerc" "${ROOTFS_DIR}/etc/xdg/labwc/themerc"
+mkdir -p "${ROOTFS_DIR}/usr/share/themes/ProjectRAD/openbox-3"
+cp "${ROOT_DIR}/os-builder/desktop-session/themerc" "${ROOTFS_DIR}/usr/share/themes/ProjectRAD/openbox-3/themerc"
+cp "${ROOT_DIR}/os-builder/desktop-session/rad-desktop-ctl" "${ROOTFS_DIR}/usr/bin/rad-desktop-ctl"
+chmod +x "${ROOT_DIR}/usr/bin/rad-desktop-ctl"
 cp "${ROOT_DIR}/os-builder/desktop-session/waybar-config.json" "${ROOTFS_DIR}/etc/xdg/waybar/config.jsonc"
 cp "${ROOT_DIR}/os-builder/desktop-session/waybar-style.css" "${ROOTFS_DIR}/etc/xdg/waybar/style.css"
 cp "${ROOT_DIR}/os-builder/desktop-session/fuzzel.ini" "${ROOTFS_DIR}/etc/xdg/fuzzel/fuzzel.ini"

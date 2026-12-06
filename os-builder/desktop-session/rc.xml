@@ -6,6 +6,15 @@
     <font name="DejaVu Sans" size="10" />
   </theme>
 
+  <mouse>
+    <default />
+    <context name="Root">
+      <mousebind button="Right" action="Press">
+        <action name="ShowMenu" menu="root-menu" />
+      </mousebind>
+    </context>
+  </mouse>
+
   <keyboard>
     <!-- COSMIC-style Power-Terminal & Launcher Keybindings -->
     <keybind key="W-Return">

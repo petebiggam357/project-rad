@@ -1,0 +1,250 @@
+#!/bin/sh
+# Project RAD OS — Unified Desktop Settings & Power Control Helper
+# Manages wallpaper (swaybg), display resolution/scale (wlr-randr), sleep timers (swayidle), and power actions.
+
+set -eu
+
+CONF_DIR="${XDG_CONFIG_HOME:-$HOME/.config}/project-rad"
+CONF_FILE="${CONF_DIR}/desktop.conf"
+
+# Defaults
+WALLPAPER="synthwave-grid.jpg"
+RESOLUTION="1280x800"
+SCALE="1"
+SCREEN_SLEEP_MIN="15"
+SYSTEM_SLEEP_MIN="0"
+
+load_conf() {
+  if [ -f "$CONF_FILE" ]; then
+    while IFS='=' read -r k v; do
+      case "$k" in
+        WALLPAPER)        [ -n "$v" ] && WALLPAPER="$v" ;;
+        RESOLUTION)       [ -n "$v" ] && RESOLUTION="$v" ;;
+        SCALE)            [ -n "$v" ] && SCALE="$v" ;;
+        SCREEN_SLEEP_MIN) [ -n "$v" ] && SCREEN_SLEEP_MIN="$v" ;;
+        SYSTEM_SLEEP_MIN) [ -n "$v" ] && SYSTEM_SLEEP_MIN="$v" ;;
+      esac
+    done < "$CONF_FILE"
+  fi
+}
+
+save_conf() {
+  mkdir -p "$CONF_DIR"
+  cat > "$CONF_FILE" <<EOF
+WALLPAPER=${WALLPAPER}
+RESOLUTION=${RESOLUTION}
+SCALE=${SCALE}
+SCREEN_SLEEP_MIN=${SCREEN_SLEEP_MIN}
+SYSTEM_SLEEP_MIN=${SYSTEM_SLEEP_MIN}
+EOF
+}
+
+valid_wallpaper() {
+  case "$1" in
+    synthwave-grid.jpg|arcade-stars.jpg|pixel-gold.jpg) return 0 ;;
+    *) return 1 ;;
+  esac
+}
+
+valid_resolution() {
+  case "$1" in
+    1280x800|1280x720|1366x768|1440x900|1600x900|1920x1080|2560x1440|3840x2160) return 0 ;;
+    *) return 1 ;;
+  esac
+}
+
+valid_scale() {
+  case "$1" in
+    1|1.25|1.5|2) return 0 ;;
+    *) return 1 ;;
+  esac
+}
+
+valid_screen_sleep() {
+  case "$1" in
+    0|5|10|15|30|60) return 0 ;;
+    *) return 1 ;;
+  esac
+}
+
+valid_system_sleep() {
+  case "$1" in
+    0|15|30|60) return 0 ;;
+    *) return 1 ;;
+  esac
+}
+
+detect_output() {
+  if command -v wlr-randr >/dev/null 2>&1; then
+    wlr-randr 2>/dev/null | awk '/^[^ ]/{print $1; exit}'
+  fi
+}
+
+apply_wallpaper() {
+  target=""
+  if [ -f "/usr/share/project-rad/ui/wallpapers/${WALLPAPER}" ]; then
+    target="/usr/share/project-rad/ui/wallpapers/${WALLPAPER}"
+  elif [ -f "/usr/share/project-rad/wallpaper.jpg" ]; then
+    target="/usr/share/project-rad/wallpaper.jpg"
+  elif [ -f "/usr/share/project-rad/wallpaper.png" ]; then
+    target="/usr/share/project-rad/wallpaper.png"
+  fi
+  if [ -n "$target" ] && command -v swaybg >/dev/null 2>&1; then
+    pkill -x swaybg 2>/dev/null || true
+    nohup swaybg -i "$target" -m fill >/tmp/rad-swaybg.log 2>&1 &
+  fi
+}
+
+apply_display() {
+  if command -v wlr-randr >/dev/null 2>&1; then
+    out=$(detect_output || true)
+    if [ -n "$out" ]; then
+      wlr-randr --output "$out" --mode "$RESOLUTION" --scale "$SCALE" >/tmp/rad-display.log 2>&1 \
+        || wlr-randr --output "$out" --custom-mode "$RESOLUTION" --scale "$SCALE" >/tmp/rad-display.log 2>&1 \
+        || true
+    fi
+  fi
+}
+
+apply_sleep_timers() {
+  pkill -x swayidle 2>/dev/null || true
+  if [ "$SCREEN_SLEEP_MIN" = "0" ] && [ "$SYSTEM_SLEEP_MIN" = "0" ]; then
+    return 0
+  fi
+  if ! command -v swayidle >/dev/null 2>&1; then
+    return 0
+  fi
+
+  out=$(detect_output || true)
+  if command -v wlopm >/dev/null 2>&1; then
+    dpms_off="wlopm --off '*'"
+    dpms_on="wlopm --on '*'"
+  elif [ -n "$out" ] && command -v wlr-randr >/dev/null 2>&1; then
+    dpms_off="wlr-randr --output $out --off"
+    dpms_on="wlr-randr --output $out --on"
+  else
+    dpms_off="true"
+    dpms_on="true"
+  fi
+
+  if [ "$SCREEN_SLEEP_MIN" != "0" ] && [ "$SYSTEM_SLEEP_MIN" != "0" ]; then
+    scr_sec=$((SCREEN_SLEEP_MIN * 60))
+    sys_sec=$((SYSTEM_SLEEP_MIN * 60))
+    nohup swayidle -w \
+      timeout "$scr_sec" "$dpms_off" \
+      resume "$dpms_on" \
+      timeout "$sys_sec" "systemctl suspend" \
+      >/tmp/rad-swayidle.log 2>&1 &
+  elif [ "$SCREEN_SLEEP_MIN" != "0" ]; then
+    scr_sec=$((SCREEN_SLEEP_MIN * 60))
+    nohup swayidle -w \
+      timeout "$scr_sec" "$dpms_off" \
+      resume "$dpms_on" \
+      >/tmp/rad-swayidle.log 2>&1 &
+  else
+    sys_sec=$((SYSTEM_SLEEP_MIN * 60))
+    nohup swayidle -w \
+      timeout "$sys_sec" "systemctl suspend" \
+      >/tmp/rad-swayidle.log 2>&1 &
+  fi
+}
+
+cmd="${1:-}"
+load_conf
+
+case "$cmd" in
+  wallpaper)
+    w="${2:-}"
+    if ! valid_wallpaper "$w"; then
+      echo "error: invalid wallpaper '$w'" >&2
+      exit 1
+    fi
+    WALLPAPER="$w"
+    save_conf
+    apply_wallpaper
+    ;;
+  resolution)
+    res="${2:-}"
+    sc="${3:-$SCALE}"
+    if ! valid_resolution "$res" || ! valid_scale "$sc"; then
+      echo "error: invalid resolution '$res' or scale '$sc'" >&2
+      exit 1
+    fi
+    RESOLUTION="$res"
+    SCALE="$sc"
+    save_conf
+    apply_display
+    ;;
+  scale)
+    sc="${2:-}"
+    if ! valid_scale "$sc"; then
+      echo "error: invalid scale '$sc'" >&2
+      exit 1
+    fi
+    SCALE="$sc"
+    save_conf
+    if command -v wlr-randr >/dev/null 2>&1; then
+      out=$(detect_output || true)
+      if [ -n "$out" ]; then
+        wlr-randr --output "$out" --scale "$SCALE" >/tmp/rad-display.log 2>&1 || true
+      fi
+    fi
+    ;;
+  sleep)
+    scr="${2:-keep}"
+    sys="${3:-keep}"
+    if [ "$scr" != "keep" ]; then
+      if ! valid_screen_sleep "$scr"; then
+        echo "error: invalid screen sleep timer '$scr'" >&2
+        exit 1
+      fi
+      SCREEN_SLEEP_MIN="$scr"
+    fi
+    if [ "$sys" != "keep" ]; then
+      if ! valid_system_sleep "$sys"; then
+        echo "error: invalid system sleep timer '$sys'" >&2
+        exit 1
+      fi
+      SYSTEM_SLEEP_MIN="$sys"
+    fi
+    save_conf
+    apply_sleep_timers
+    ;;
+  power)
+    act="${2:-}"
+    case "$act" in
+      lock)
+        if command -v swaylock >/dev/null 2>&1; then
+          nohup swaylock -f -c 050811 --ring-color 22d3ee --key-hl-color f472b6 >/tmp/rad-swaylock.log 2>&1 &
+        fi
+        ;;
+      screen-off)
+        out=$(detect_output || true)
+        (
+          sleep 1
+          if command -v wlopm >/dev/null 2>&1; then
+            wlopm --off '*' >/dev/null 2>&1 || true
+          elif [ -n "$out" ] && command -v wlr-randr >/dev/null 2>&1; then
+            wlr-randr --output "$out" --off >/dev/null 2>&1 || true
+          fi
+        ) &
+        ;;
+      suspend|hibernate|reboot|poweroff)
+        exec systemctl "$act"
+        ;;
+      *)
+        echo "error: invalid power action '$act'" >&2
+        exit 1
+        ;;
+    esac
+    ;;
+  apply)
+    apply_display
+    apply_wallpaper
+    apply_sleep_timers
+    ;;
+  *)
+    echo "Usage: rad-desktop-ctl {wallpaper|resolution|scale|sleep|power|apply} ..." >&2
+    exit 1
+    ;;
+esac
