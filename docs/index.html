@@ -1,0 +1,372 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Project RAD OS — Post-Quantum, Zero-Trust Portable OS (v0.0.1-alpha)</title>
+  <meta name="description" content="Compact USB-bootable &amp; VirtualBox OS running Linux, Windows (.exe/.msi), macOS (.dmg), Android (.apk), and iOS (.ipa) inside Zero-Trust sandboxes with Hybrid PQ signing, 7-Chain Crypto ATM Vault, 1980s Game Room, and 1-Click Docker Ollama Copilot." />
+  <link rel="icon" type="image/svg+xml" href="logo.svg" />
+  <style>
+    :root {
+      --bg: #040712;
+      --surface: #0b1121;
+      --card: #101930;
+      --border: #1e293b;
+      --border-glow: rgba(34, 211, 238, 0.45);
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --cyan: #22d3ee;
+      --purple: #e879f9;
+      --pink: #f472b6;
+      --emerald: #34d399;
+      --amber: #fbbf24;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+      background:
+        radial-gradient(1000px 480px at 12% 0%, rgba(34, 211, 238, 0.14), transparent 60%),
+        radial-gradient(900px 480px at 88% 8%, rgba(232, 121, 249, 0.14), transparent 60%),
+        var(--bg);
+      color: var(--text);
+      line-height: 1.6;
+    }
+    .wrap { max-width: 1080px; margin: 0 auto; padding: 26px 20px 72px; }
+    nav {
+      display: flex; align-items: center; justify-content: space-between; gap: 16px;
+      padding-bottom: 22px; border-bottom: 1px solid var(--border); flex-wrap: wrap;
+    }
+    .logo-row {
+      display: flex; align-items: center; gap: 12px; text-decoration: none;
+      color: var(--text); font-weight: 800; font-size: 18px; letter-spacing: .02em;
+    }
+    .logo-row img { width: 36px; height: 36px; }
+    .nav-links { display: flex; gap: 18px; align-items: center; flex-wrap: wrap; }
+    .nav-links a { color: var(--muted); text-decoration: none; font-weight: 600; font-size: 14px; }
+    .nav-links a:hover { color: var(--cyan); }
+    .hero { padding: 40px 0 32px; text-align: center; }
+    .pill {
+      display: inline-block; padding: 5px 14px; border-radius: 999px;
+      background: rgba(34, 211, 238, 0.12); color: var(--cyan);
+      border: 1px solid rgba(34, 211, 238, 0.36);
+      font-size: 12px; font-weight: 700; letter-spacing: .05em; text-transform: uppercase;
+    }
+    .banner-frame {
+      margin: 22px auto 12px;
+      border-radius: 18px;
+      overflow: hidden;
+      border: 1px solid var(--border-glow);
+      box-shadow: 0 22px 60px rgba(0, 0, 0, 0.65), 0 0 36px rgba(34, 211, 238, 0.14);
+      background: #050811;
+    }
+    .banner-frame img { display: block; width: 100%; height: auto; }
+    h1 {
+      font-size: clamp(30px, 5vw, 50px); line-height: 1.12;
+      margin: 20px auto 14px; max-width: 880px;
+      background: linear-gradient(135deg, #f8fafc 20%, #22d3ee 65%, #e879f9 100%);
+      -webkit-background-clip: text; background-clip: text; color: transparent;
+    }
+    .sub { color: var(--muted); font-size: 17.5px; max-width: 780px; margin: 0 auto 28px; }
+    .cta-row { display: flex; gap: 12px; justify-content: center; flex-wrap: wrap; margin-bottom: 16px; }
+    .btn {
+      display: inline-block; padding: 12px 20px; border-radius: 10px;
+      font-weight: 700; text-decoration: none; border: 1px solid #334155;
+      color: var(--text); background: var(--surface); transition: transform .14s ease, border-color .14s ease;
+    }
+    .btn:hover { transform: translateY(-1px); border-color: var(--cyan); }
+    .btn.primary { background: linear-gradient(135deg, var(--cyan), #60a5fa); color: #04101f; border-color: var(--cyan); }
+    .btn.pink { background: linear-gradient(135deg, var(--pink), var(--purple)); color: #090514; border-color: var(--pink); }
+    .btn.amber { background: var(--amber); color: #1c1917; border-color: var(--amber); }
+    .stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(145px, 1fr)); gap: 12px; margin: 32px 0; }
+    .stat {
+      background: var(--card); border: 1px solid var(--border); border-radius: 12px;
+      padding: 16px 12px; text-align: center;
+    }
+    .stat strong { display: block; font-size: 26px; color: var(--cyan); }
+    .stat span { font-size: 11.5px; color: var(--muted); text-transform: uppercase; letter-spacing: .04em; }
+    h2 { font-size: 26px; margin: 52px 0 12px; }
+    .section-lead { color: var(--muted); margin-top: 0; margin-bottom: 18px; }
+    .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 16px; }
+    .showcase-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(290px, 1fr)); gap: 16px; margin-top: 18px; }
+    .card {
+      background: var(--card); border: 1px solid var(--border); border-radius: 14px; padding: 20px;
+    }
+    .card h3 { margin: 0 0 8px; font-size: 17px; color: var(--text); }
+    .card p { margin: 0; color: var(--muted); font-size: 14px; }
+    .shot-card {
+      background: var(--card); border: 1px solid var(--border); border-radius: 14px;
+      overflow: hidden; text-decoration: none; color: var(--text);
+      display: flex; flex-direction: column; transition: border-color .15s ease, transform .15s ease;
+    }
+    .shot-card:hover { border-color: var(--cyan); transform: translateY(-2px); }
+    .shot-card img { display: block; width: 100%; aspect-ratio: 16 / 9; object-fit: cover; image-rendering: pixelated; }
+    .shot-body { padding: 15px 17px; }
+    .shot-title { font-weight: 800; color: var(--cyan); margin-bottom: 4px; font-size: 15.5px; }
+    .shot-desc { font-size: 13px; color: var(--muted); }
+    .wall-thumbs {
+      display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; padding: 10px 10px 0; background: #050811;
+    }
+    .wall-thumbs img { aspect-ratio: 16 / 9; border-radius: 6px; border: 1px solid #1e293b; }
+    .dl-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 12px; margin-top: 16px; }
+    .dl-card {
+      background: var(--surface); border: 1px solid var(--border); border-radius: 12px;
+      padding: 16px; text-decoration: none; color: var(--text); display: flex; flex-direction: column; gap: 6px;
+      transition: border-color .15s ease;
+    }
+    .dl-card:hover { border-color: var(--cyan); }
+    .dl-card .os { font-weight: 800; color: var(--cyan); }
+    .dl-card .meta { font-size: 12.5px; color: var(--muted); }
+    .dl-card .file { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 11.5px; color: #7dd3fc; word-break: break-all; }
+    pre {
+      background: var(--surface); border: 1px solid var(--border); border-radius: 12px;
+      padding: 16px; overflow: auto; font-size: 13px; color: #e2e8f0; margin-top: 16px;
+    }
+    table { width: 100%; border-collapse: collapse; background: var(--card); border: 1px solid var(--border); border-radius: 14px; overflow: hidden; }
+    th, td { padding: 13px 16px; text-align: left; border-bottom: 1px solid var(--border); font-size: 14px; }
+    th { background: var(--surface); color: var(--cyan); font-size: 12px; text-transform: uppercase; letter-spacing: .05em; }
+    td { color: var(--muted); }
+    td strong { color: var(--text); }
+    .demo-banner {
+      border: 1px solid var(--border); border-radius: 16px; overflow: hidden; background: #050811;
+      margin-bottom: 18px;
+    }
+    .demo-banner img { display: block; width: 100%; height: auto; }
+    .notice {
+      margin-top: 44px; padding: 18px; border-radius: 12px; background: var(--surface);
+      border: 1px solid var(--border); color: var(--muted); font-size: 13px;
+    }
+    footer { margin-top: 32px; text-align: center; color: var(--muted); font-size: 13px; }
+    footer a { color: var(--cyan); text-decoration: none; }
+    footer a:hover { text-decoration: underline; }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <nav>
+      <a class="logo-row" href="#">
+        <img src="logo.svg" alt="Project RAD Logo" />
+        <span>PROJECT RAD</span>
+      </a>
+      <div class="nav-links">
+        <a href="#showcase">Live Demos</a>
+        <a href="#downloads">Downloads</a>
+        <a href="#features">What's Inside</a>
+        <a href="#threat-model">Threat Model</a>
+        <a href="https://github.com/petebiggam357/project-rad" target="_blank" rel="noopener">GitHub Repo</a>
+      </div>
+    </nav>
+
+    <section class="hero">
+      <span class="pill">Open Source • v0.0.1-alpha • Zero Dependencies • Post-Quantum • USB Bootable</span>
+      <div class="banner-frame">
+        <img src="banner.svg" alt="PROJECT RAD — Animated 3D Pixel-Graffiti Post-Quantum Portable OS" />
+      </div>
+      <h1>The Post-Quantum, Zero-Trust, Portable OS for Every App</h1>
+      <p class="sub">
+        Boot a compact Debian + Wayland desktop from USB or VirtualBox and run Linux, Windows (<code>.exe/.msi</code>), macOS (<code>.dmg</code>), Android (<code>.apk</code>), and iOS (<code>.ipa</code>) apps inside Bubblewrap + Landlock sandboxes — complete with a 7-Chain Crypto ATM Vault, 1980s CRT Game Room, 1-Click Docker Ollama Copilot, and Hybrid PQ security.
+      </p>
+      <div class="cta-row">
+        <a id="smart-dl" class="btn primary" href="https://github.com/petebiggam357/project-rad/releases/tag/v0.0.1-alpha">Download v0.0.1-alpha</a>
+        <a class="btn pink" href="demo/gameroom.html">Play Live CRT Game Room</a>
+        <a class="btn amber" href="demo/inspector.html">Launch Binary Inspector Demo</a>
+        <a class="btn" href="https://github.com/petebiggam357/project-rad" target="_blank" rel="noopener">View on GitHub</a>
+      </div>
+    </section>
+
+    <section class="stats">
+      <div class="stat"><strong>5</strong><span>App Platforms</span></div>
+      <div class="stat"><strong>7</strong><span>Vault Crypto Chains</span></div>
+      <div class="stat"><strong>&lt; 1 GB</strong><span>Core USB Footprint</span></div>
+      <div class="stat"><strong>600k</strong><span>PBKDF2-HMAC Vault</span></div>
+      <div class="stat"><strong>27</strong><span>Rust Unit Tests</span></div>
+      <div class="stat"><strong>0</strong><span>External Crates</span></div>
+    </section>
+
+    <section id="showcase">
+      <h2>Explore Interactive Demos &amp; Built-In OS Apps (Zero Install)</h2>
+      <p class="section-lead">Try the live browser previews below or inspect what boots out-of-the-box inside Project RAD OS:</p>
+
+      <div class="demo-banner">
+        <img src="demo.svg" alt="Project RAD Terminal Boot Splash and Zero-Trust Binary Inspection Preview" />
+      </div>
+
+      <div class="showcase-grid">
+        <a class="shot-card" href="demo/gameroom.html">
+          <img src="assets/gameroom-bg.jpg" alt="1980s Pixel-Art Game Room with Playable CRT TV" />
+          <div class="shot-body">
+            <div class="shot-title">1. 🕹️ Interactive 1980s Game Room (Play Now)</div>
+            <div class="shot-desc">Play NEON PONG '84 live in your browser on the 482px CRT TV. On RAD OS, pick any ROM folder to auto-scan and play NES, SNES, Atari, Genesis, GBA, N64 &amp; PS1 games.</div>
+          </div>
+        </a>
+
+        <a class="shot-card" href="#downloads">
+          <img src="assets/wallet-atm-bg.jpg" alt="RAD Vault Crypto ATM Multi-Chain Wallet" />
+          <div class="shot-body">
+            <div class="shot-title">2. 💎 RAD Vault ATM (7-Chain Encrypted Wallet)</div>
+            <div class="shot-desc">Real secp256k1 &amp; Ed25519 keys for $XRP, $XAH, $BTC, $ETH, $SOL, $XMR &amp; $ZEC with AES-256 + 600k PBKDF2 + HKDF-HMAC, live RPC balances &amp; native DEX links.</div>
+          </div>
+        </a>
+
+        <a class="shot-card" href="demo/inspector.html">
+          <div style="padding:18px; background:#050811; aspect-ratio:16/9; display:flex; flex-direction:column; justify-content:center; gap:8px; font-family:ui-monospace,monospace; font-size:12px;">
+            <div style="color:#22d3ee; font-weight:800;">$ rad-run inspect game.exe app.apk retro.ipa</div>
+            <div style="color:#34d399;">[ELF / PE / Mach-O / APK / IPA] → Bubblewrap + Landlock</div>
+            <div style="color:#e879f9;">Hybrid PQ Verify: WOTS+-SHA256 + Ed25519 → PASS</div>
+            <div style="color:#fbbf24;">x402 Spend Guard: 25¢ / $5.00 daily → ALLOW_AUTO</div>
+          </div>
+          <div class="shot-body">
+            <div class="shot-title">3. 🧪 Binary Inspector &amp; x402 Simulator (Try Live)</div>
+            <div class="shot-desc">Drop any local executable or installer to inspect its header client-side and test deterministic x402 agent spending guardrails.</div>
+          </div>
+        </a>
+
+        <div class="shot-card">
+          <div class="wall-thumbs">
+            <img src="assets/synthwave-grid.jpg" alt="Synthwave Horizon Grid Wallpaper" />
+            <img src="assets/arcade-stars.jpg" alt="80s Arcade Starfield Wallpaper" />
+            <img src="assets/pixel-gold.jpg" alt="Midnight Pixel Gold Wallpaper" />
+          </div>
+          <div class="shot-body">
+            <div class="shot-title">4. ⚙️ Synthwave Wayland Desktop &amp; Controls</div>
+            <div class="shot-desc">Right-click anywhere on the desktop (or click ⚙️) to switch between 3 retro pixel-art wallpapers, display resolutions, UI scaling, and sleep/power timers.</div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="downloads">
+      <h2>Download Project RAD OS &amp; USB RADIZER (v0.0.1-alpha)</h2>
+      <p class="section-lead">Boot inside VirtualBox in minutes, flash any removable USB drive with USB RADIZER, or run <code>rad-run</code> directly on Linux:</p>
+
+      <div class="dl-grid">
+        <a class="dl-card" href="https://github.com/petebiggam357/project-rad/releases/download/v0.0.1-alpha/project-rad-0.0.1-alpha-x86_64.vdi.zst">
+          <span class="os">VirtualBox UEFI VM (.vdi.zst)</span>
+          <span class="meta">Full Obsidian + Synthwave OS image (~1.12 GB compressed)</span>
+          <span class="file">project-rad-0.0.1-alpha-x86_64.vdi.zst</span>
+        </a>
+        <a class="dl-card" href="https://github.com/petebiggam357/project-rad/releases/download/v0.0.1-alpha/project-rad-0.0.1-alpha-x86_64.img.zst">
+          <span class="os">Live USB / SSD Image (.img.zst)</span>
+          <span class="meta">Amnesic RAM, LUKS2 Persistence, or Installer</span>
+          <span class="file">project-rad-0.0.1-alpha-x86_64.img.zst</span>
+        </a>
+        <a class="dl-card" href="https://github.com/petebiggam357/project-rad/releases/download/v0.0.1-alpha/usb-radizer-linux-x86_64">
+          <span class="os">USB RADIZER — Linux</span>
+          <span class="meta">601 KB GUI Flasher (SHA-256 verified)</span>
+          <span class="file">usb-radizer-linux-x86_64</span>
+        </a>
+        <a class="dl-card" href="https://github.com/petebiggam357/project-rad/releases/download/v0.0.1-alpha/usb-radizer-windows-x86_64.exe">
+          <span class="os">USB RADIZER — Windows</span>
+          <span class="meta">Zero-dependency Outrun USB Flasher</span>
+          <span class="file">usb-radizer-windows-x86_64.exe</span>
+        </a>
+        <a class="dl-card" href="https://github.com/petebiggam357/project-rad/releases/download/v0.0.1-alpha/rad-run-linux-x86_64">
+          <span class="os">rad-run Runtime — Linux x86_64</span>
+          <span class="meta">Static musl Zero-Trust Sandbox &amp; Control Center</span>
+          <span class="file">rad-run-linux-x86_64</span>
+        </a>
+        <a class="dl-card" href="https://github.com/petebiggam357/project-rad/releases/download/v0.0.1-alpha/SHA256SUMS.txt">
+          <span class="os">Release Digests &amp; PQ Sigs</span>
+          <span class="meta">SHA-256 + Hybrid WOTS+/Ed25519 verification</span>
+          <span class="file">SHA256SUMS.txt</span>
+        </a>
+      </div>
+
+      <pre><code># 1. Boot the VirtualBox VM (extract .vdi.zst &amp; attach in VirtualBox with "Enable EFI" checked):
+zstd -d project-rad-0.0.1-alpha-x86_64.vdi.zst
+
+# 2. Or build from source &amp; launch the Control Center UI locally (zero external crates):
+git clone https://github.com/petebiggam357/project-rad.git &amp;&amp; cd project-rad
+cargo test --workspace &amp;&amp; cargo run --release --bin rad-run -- serve</code></pre>
+    </section>
+
+    <section id="features">
+      <h2>What's Inside Project RAD OS</h2>
+      <div class="grid">
+        <div class="card">
+          <h3>Universal VM-Free Sandbox</h3>
+          <p>Runs native Linux ELFs &amp; AppImages plus on-demand <code>.rad-ext</code> layers for Windows (<code>.exe/.msi</code>), macOS (<code>.dmg</code>), Android (<code>.apk</code>), and iOS (<code>.ipa</code>) with multi-CPU Box64/FEX translation.</p>
+        </div>
+        <div class="card">
+          <h3>Hybrid PQ &amp; Security Suite</h3>
+          <p>Pure-Rust WOTS+-SHA256-MERKLE16 + Ed25519 image verification (<code>rad-sign</code>), ML-KEM TLS/SSH, Landlock LSM, and 1-click Install/Launch/Uninstall for ClamTk, OpenSnitch, KeePassXC, rkhunter, BleachBit &amp; WireGuard/Tor.</p>
+        </div>
+        <div class="card">
+          <h3>7-Chain RAD Vault ATM</h3>
+          <p>Pixel-art Crypto ATM generating real <code>secp256k1</code> / <code>Ed25519</code> keys for XRP, Xahau, Bitcoin, Ethereum/L2s, Solana, Monero &amp; Zcash, encrypted at rest with AES-256 + 600k PBKDF2 + HKDF-HMAC.</p>
+        </div>
+        <div class="card">
+          <h3>1-Click Docker Ollama &amp; x402</h3>
+          <p>Deploy a private loopback-only Ollama container with secret-redacted workspace snapshots alongside a hash-chained HTTP 402 USDC spend ledger enforcing per-tx and daily caps outside the LLM.</p>
+        </div>
+        <div class="card">
+          <h3>1980s CRT Game Room</h3>
+          <p>Pick any ROM folder on your drive for recursive scanning across NES, SNES, Atari, Genesis, GB/GBA, N64, PS1 &amp; Arcade — play inside the CRT TV, pop out at custom resolutions, or launch RetroArch.</p>
+        </div>
+        <div class="card">
+          <h3>Portable Desktop &amp; Tubular</h3>
+          <p>Obsidian + Synthwave Wayland desktop (<code>labwc</code>, <code>waybar</code>, <code>fuzzel</code>), Brave Browser with Retro policy, Tubular terminal, and full right-click wallpaper, resolution, and power/sleep menus.</p>
+        </div>
+      </div>
+    </section>
+
+    <section id="threat-model">
+      <h2>Threat Model: Quantum &amp; AI Attacks</h2>
+      <table>
+        <thead>
+          <tr>
+            <th>Real-World Threat</th>
+            <th>Project RAD Structural Defense</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><strong>Quantum "Harvest Now, Decrypt Later"</strong></td>
+            <td>Hybrid PQ signatures (<code>WOTS+-SHA256-MERKLE16</code> + <code>Ed25519</code>), ML-KEM hybrid TLS/SSH, and <code>LUKS2 AES-256-XTS</code>.</td>
+          </tr>
+          <tr>
+            <td><strong>AI-Generated / Polymorphic Malware</strong></td>
+            <td>Structural containment: read-only <code>dm-verity</code> SquashFS extensions, Landlock LSM, Bubblewrap <code>--unshare-all</code>, and network-deny defaults.</td>
+          </tr>
+          <tr>
+            <td><strong>Prompt-Injected Agents &amp; Wallet Drainers</strong></td>
+            <td>Read-only <code>/workspace</code> with secret redaction, OS-isolated encrypted vault, and deterministic <strong>x402</strong> spend caps enforced in Rust outside the model.</td>
+          </tr>
+          <tr>
+            <td><strong>Untrusted Host Hardware / Forensics</strong></td>
+            <td>Amnesic Live RAM USB mode with zero host disk writes, or switch cleanly to LUKS2 encrypted persistence on the same USB key.</td>
+          </tr>
+        </tbody>
+      </table>
+    </section>
+
+    <div class="notice">
+      <strong>Pre-Release Security Notice (v0.0.1-alpha):</strong> Project RAD is an early-alpha research and developer operating system. Test with small amounts and keep offline encrypted backups (<code>.radbak</code> + 256-bit recovery seeds) when using RAD Vault ATM.
+    </div>
+
+    <footer>
+      Built with Zero External Rust Dependencies • Dual-Licensed MIT / Apache-2.0 •
+      <a href="https://github.com/petebiggam357/project-rad">Repository</a> •
+      <a href="https://github.com/petebiggam357/project-rad/releases/tag/v0.0.1-alpha">Releases</a> •
+      <a href="https://github.com/petebiggam357/project-rad/blob/master/ARCHITECTURE.md">Architecture</a> •
+      <a href="https://github.com/petebiggam357/project-rad/blob/master/SECURITY.md">Security</a>
+    </footer>
+  </div>
+
+  <script>
+    (function () {
+      const ua = navigator.userAgent || "";
+      const dl = document.getElementById("smart-dl");
+      if (!dl) return;
+      const base = "https://github.com/petebiggam357/project-rad/releases/download/v0.0.1-alpha/";
+      if (/Win/i.test(ua)) {
+        dl.href = base + "usb-radizer-windows-x86_64.exe";
+        dl.textContent = "Download USB RADIZER for Windows";
+      } else if (/Linux/i.test(ua)) {
+        dl.href = base + "usb-radizer-linux-x86_64";
+        dl.textContent = "Download USB RADIZER for Linux";
+      }
+    })();
+  </script>
+</body>
+</html>

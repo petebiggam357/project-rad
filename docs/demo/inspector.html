@@ -1,0 +1,248 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Project RAD — Universal Binary Inspector &amp; x402 Demo</title>
+  <link rel="icon" type="image/svg+xml" href="../logo.svg" />
+  <style>
+    :root {
+      --bg: #050811;
+      --glass: rgba(13, 20, 38, 0.85);
+      --border: rgba(56, 189, 248, 0.28);
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --cyan: #22d3ee;
+      --purple: #e879f9;
+      --emerald: #34d399;
+      --amber: #fbbf24;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+      background:
+        radial-gradient(900px 450px at 15% 0%, rgba(34, 211, 238, 0.16), transparent 60%),
+        radial-gradient(800px 450px at 85% 10%, rgba(232, 121, 249, 0.14), transparent 60%),
+        var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      padding: 20px 20px 64px;
+    }
+    .topbar {
+      max-width: 1060px; margin: 0 auto 20px;
+      display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 12px;
+      padding: 14px 20px; border-radius: 16px;
+      background: var(--glass); border: 1px solid var(--border); backdrop-filter: blur(18px);
+    }
+    .brand { display: flex; align-items: center; gap: 10px; font-weight: 800; font-size: 16px; }
+    .nav { display: flex; gap: 8px; flex-wrap: wrap; }
+    .nav a {
+      text-decoration: none; color: #cbd5e1; font-size: 12.5px; font-weight: 700;
+      padding: 7px 13px; border-radius: 999px; background: rgba(15, 23, 42, 0.85);
+      border: 1px solid rgba(148, 163, 184, 0.22);
+    }
+    .nav a.active, .nav a:hover { border-color: var(--cyan); color: var(--cyan); }
+    .wrap { max-width: 1060px; margin: 0 auto; display: grid; gap: 18px; }
+    .card {
+      background: var(--glass); border: 1px solid var(--border);
+      border-radius: 18px; padding: 22px; backdrop-filter: blur(18px);
+      display: grid; gap: 14px;
+    }
+    .head { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 10px; }
+    .title { font-size: 16px; font-weight: 800; }
+    .sub { font-size: 12.5px; color: var(--muted); }
+    .dropzone {
+      border: 2px dashed rgba(56, 189, 248, 0.45); border-radius: 14px;
+      padding: 28px 20px; text-align: center; cursor: pointer;
+      background: rgba(3, 7, 18, 0.65); transition: border-color 0.18s ease, background 0.18s ease;
+    }
+    .dropzone.dragover, .dropzone:hover { border-color: var(--cyan); background: rgba(34, 211, 238, 0.08); }
+    .demo-pills { display: flex; gap: 8px; flex-wrap: wrap; }
+    .demo-btn {
+      background: rgba(15, 23, 42, 0.9); color: #cbd5e1;
+      border: 1px solid rgba(148, 163, 184, 0.28); border-radius: 8px;
+      padding: 6px 11px; font-size: 12px; font-weight: 700; cursor: pointer;
+    }
+    .demo-btn:hover { border-color: var(--cyan); color: var(--cyan); }
+    .kv-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 10px; }
+    .kv {
+      background: rgba(3, 7, 18, 0.72); border: 1px solid rgba(148, 163, 184, 0.2);
+      border-radius: 10px; padding: 11px 13px;
+    }
+    .kv label { display: block; font-size: 10.5px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.06em; margin-bottom: 4px; }
+    .kv span { font-size: 13px; font-weight: 800; color: var(--cyan); }
+    .cmd-box {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 12.5px; color: #6ee7b7; background: #020617;
+      padding: 12px 14px; border-radius: 10px; border: 1px solid rgba(52, 211, 153, 0.3);
+      display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap;
+    }
+    .btn {
+      border: none; border-radius: 9px; padding: 8px 14px;
+      font-weight: 800; font-size: 12px; cursor: pointer;
+      color: #050811; background: linear-gradient(135deg, var(--cyan), #60a5fa);
+    }
+    .opts { display: flex; gap: 14px; flex-wrap: wrap; font-size: 12.5px; color: #cbd5e1; }
+    .opts label { display: flex; align-items: center; gap: 6px; cursor: pointer; }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">🧪 PROJECT RAD // BINARY INSPECTOR &amp; x402 POLICY DEMO</div>
+    <nav class="nav">
+      <a href="../index.html">← Back to Overview</a>
+      <a href="inspector.html" class="active">🧪 Binary Inspector</a>
+      <a href="gameroom.html">🕹️ Game Room CRT</a>
+      <a href="https://github.com/petebiggam357/project-rad/releases/tag/v0.0.1-alpha" target="_blank" rel="noopener">📦 Download OS</a>
+    </nav>
+  </header>
+
+  <main class="wrap">
+    <section class="card">
+      <div class="head">
+        <div>
+          <div class="title">Zero-Trust Universal Binary Inspector (Client-Side)</div>
+          <div class="sub">Drop any real <code>ELF</code>, <code>.exe</code>, <code>.msi</code>, <code>.dmg</code>, <code>.apk</code>, <code>.ipa</code>, or script below — magic bytes are inspected locally in your browser (nothing is uploaded).</div>
+        </div>
+      </div>
+
+      <div class="dropzone" id="dropzone" onclick="document.getElementById('fileInput').click()">
+        <strong style="font-size:15px;">Drop any binary or installer here to inspect its header &amp; Zero-Trust sandbox route</strong>
+        <div class="sub" style="margin-top:6px;">or click to browse local files — or test presets below</div>
+        <input id="fileInput" type="file" style="display:none;" />
+      </div>
+
+      <div class="demo-pills">
+        <button class="demo-btn" onclick="simulate('/bin/ls', 'Linux ELF Executable', 'x86_64', 'Native Linux (Sandboxed)', 'Core Only')">🐧 Linux ELF (/bin/ls)</button>
+        <button class="demo-btn" onclick="simulate('game.exe', 'Windows PE (.exe/.dll)', 'x86_64 / x86', 'Wine/Proton + DXVK', 'rad-win.ext')">🪟 Windows (.exe)</button>
+        <button class="demo-btn" onclick="simulate('installer.msi', 'Windows Installer (.msi)', 'arch-agnostic', 'Wine msiexec (Isolated Prefix)', 'rad-win.ext')">📦 Windows (.msi)</button>
+        <button class="demo-btn" onclick="simulate('app.apk', 'Android App Package (.apk)', 'arch-agnostic', 'Waydroid / ATL (VM-Free)', 'rad-android.ext')">🤖 Android (.apk)</button>
+        <button class="demo-btn" onclick="simulate('retro.ipa', 'iOS App Archive (.ipa)', 'arm64', 'touchHLE / Darling (VM-Free)', 'rad-ios.ext')">📱 iOS (.ipa)</button>
+        <button class="demo-btn" onclick="simulate('tool.dmg', 'macOS Disk Image (.dmg)', 'arch-agnostic', 'DMG Unpacker + Darling', 'rad-mac.ext')">🍎 macOS (.dmg)</button>
+      </div>
+
+      <div class="kv-grid">
+        <div class="kv"><label>Target File</label><span id="resFile">/bin/ls</span></div>
+        <div class="kv"><label>Detected Format</label><span id="resFormat">Linux ELF Executable</span></div>
+        <div class="kv"><label>CPU Architecture</label><span id="resArch">x86_64</span></div>
+        <div class="kv"><label>Sandbox Runner &amp; Extension</label><span id="resRunner">Native Linux • Core Only</span></div>
+      </div>
+
+      <div class="opts">
+        <label><input type="checkbox" id="optNet" onchange="updateCmd()" /> Allow Network (<code>--allow-net</code>)</label>
+        <label><input type="checkbox" id="optPersist" onchange="updateCmd()" /> Persistent Sandbox Home (<code>--persistent</code>)</label>
+        <label><input type="checkbox" id="optAi" onchange="updateCmd()" /> AI-Agent Mode (<code>--ai-agent --ro-workspace .</code>)</label>
+        <label><input type="checkbox" id="optPq" checked onchange="updateCmd()" /> Require Hybrid PQ Signature (<code>--verify-key</code>)</label>
+      </div>
+
+      <div class="cmd-box">
+        <code id="cmdPreview">rad-run run --verify-key os-builder/dist/keys /bin/ls</code>
+        <button class="btn" id="copyBtn" onclick="copyCmd()">Copy CLI</button>
+      </div>
+    </section>
+
+    <section class="card">
+      <div class="head">
+        <div>
+          <div class="title">Deterministic x402 Agent Spend-Guard Simulator</div>
+          <div class="sub">Mirrors <code>rad-run crypto</code> rules: autonomous USDC micro-caps require allowlisted endpoints + human approval above 50¢/tx or $5.00/day.</div>
+        </div>
+      </div>
+
+      <div style="display:flex; gap:10px; flex-wrap:wrap; align-items:center;">
+        <input id="x402Amt" type="number" value="25" min="0" style="width:100px; background:#030712; color:#f8fafc; border:1px solid rgba(56,189,248,0.4); border-radius:9px; padding:8px 11px; font-size:13px;" />
+        <span class="sub">cents (USDC)</span>
+        <label class="sub" style="display:flex; align-items:center; gap:6px;"><input id="x402Allow" type="checkbox" checked /> Allowlisted Merchant Rail</label>
+        <button class="btn" onclick="evalX402()">Evaluate Policy</button>
+      </div>
+      <div class="cmd-box" id="x402Out">ALLOW_AUTO: 25¢ is within the 50¢ per-tx cap on an allowlisted rail.</div>
+    </section>
+  </main>
+
+  <script>
+    let currentFile = "/bin/ls";
+    function simulate(name, fmt, arch, runner, ext) {
+      currentFile = name;
+      document.getElementById("resFile").textContent = name;
+      document.getElementById("resFormat").textContent = fmt;
+      document.getElementById("resArch").textContent = arch;
+      document.getElementById("resRunner").textContent = `${runner} • ${ext}`;
+      updateCmd();
+    }
+    function updateCmd() {
+      const parts = ["rad-run", "run"];
+      if (document.getElementById("optNet").checked) parts.push("--allow-net");
+      if (document.getElementById("optPersist").checked) parts.push("--persistent");
+      if (document.getElementById("optAi").checked) parts.push("--ai-agent", "--ro-workspace", ".");
+      if (document.getElementById("optPq").checked) parts.push("--verify-key", "os-builder/dist/keys");
+      parts.push(currentFile);
+      document.getElementById("cmdPreview").textContent = parts.join(" ");
+    }
+    function copyCmd() {
+      navigator.clipboard?.writeText(document.getElementById("cmdPreview").textContent);
+      const b = document.getElementById("copyBtn");
+      b.textContent = "Copied!";
+      setTimeout(() => (b.textContent = "Copy CLI"), 1400);
+    }
+    function inspectDroppedFile(file) {
+      const reader = new FileReader();
+      reader.onload = (e) => {
+        const b = new Uint8Array(e.target.result);
+        const ext = (file.name.split(".").pop() || "").toLowerCase();
+        if (b.length >= 20 && b[0] === 0x7f && b[1] === 0x45 && b[2] === 0x4c && b[3] === 0x46) {
+          const m = b[18] | (b[19] << 8);
+          const arch = m === 0x3e ? "x86_64" : m === 0xb7 ? "arm64" : m === 0xf3 ? "riscv64" : "x86/other";
+          const isAppImg = b[8] === 0x41 && b[9] === 0x49 && (b[10] === 0x02 || b[10] === 0x01);
+          simulate(file.name, isAppImg ? "Linux AppImage" : "Linux ELF Executable", arch, "Native Linux (Sandboxed)", "Core Only");
+        } else if (b.length >= 2 && b[0] === 0x4d && b[1] === 0x5a) {
+          simulate(file.name, "Windows PE (.exe/.dll)", "x86_64 / x86", "Wine/Proton + DXVK", "rad-win.ext");
+        } else if (b.length >= 4 && b[0] === 0xd0 && b[1] === 0xcf && b[2] === 0x11 && b[3] === 0xe0 && ext === "msi") {
+          simulate(file.name, "Windows Installer (.msi)", "arch-agnostic", "Wine msiexec (Isolated Prefix)", "rad-win.ext");
+        } else if (b.length >= 4 && b[0] === 0x50 && b[1] === 0x4b && b[2] === 0x03 && b[3] === 0x04) {
+          if (ext === "apk") simulate(file.name, "Android App Package (.apk)", "arch-agnostic", "Waydroid / ATL (VM-Free)", "rad-android.ext");
+          else if (ext === "ipa") simulate(file.name, "iOS App Archive (.ipa)", "arm64", "touchHLE / Darling (VM-Free)", "rad-ios.ext");
+          else simulate(file.name, "ZIP Archive", "arch-agnostic", "Blocked (Unknown Executable)", "None");
+        } else if (ext === "dmg") {
+          simulate(file.name, "macOS Disk Image (.dmg)", "arch-agnostic", "DMG Unpacker + Darling", "rad-mac.ext");
+        } else if (b.length >= 2 && b[0] === 0x23 && b[1] === 0x21) {
+          simulate(file.name, "Executable Script (#!)", "arch-agnostic", "Native Script (Sandboxed)", "Core Only");
+        } else {
+          simulate(file.name, "Unknown Binary Format", "unknown", "Blocked (Zero-Trust Policy)", "None");
+        }
+      };
+      reader.readAsArrayBuffer(file.slice(0, 512));
+    }
+    const dz = document.getElementById("dropzone");
+    const fi = document.getElementById("fileInput");
+    dz.addEventListener("dragover", (e) => { e.preventDefault(); dz.classList.add("dragover"); });
+    dz.addEventListener("dragleave", () => dz.classList.remove("dragover"));
+    dz.addEventListener("drop", (e) => {
+      e.preventDefault(); dz.classList.remove("dragover");
+      if (e.dataTransfer.files[0]) inspectDroppedFile(e.dataTransfer.files[0]);
+    });
+    fi.addEventListener("change", (e) => { if (e.target.files[0]) inspectDroppedFile(e.target.files[0]); });
+
+    function evalX402() {
+      const amt = parseInt(document.getElementById("x402Amt").value || "0", 10);
+      const allow = document.getElementById("x402Allow").checked;
+      const out = document.getElementById("x402Out");
+      if (amt <= 0) {
+        out.style.color = "#fb7185";
+        out.textContent = "DENY: Spend amount must be > 0 cents.";
+      } else if (!allow) {
+        out.style.color = "#fb7185";
+        out.textContent = `DENY: Endpoint not in x402 allowlist — ${amt}¢ transaction blocked outside LLM.`;
+      } else if (amt > 500) {
+        out.style.color = "#fb7185";
+        out.textContent = `DENY: ${amt}¢ exceeds $5.00/day hard cap.`;
+      } else if (amt > 50) {
+        out.style.color = "#fbbf24";
+        out.textContent = `REQUIRE_HUMAN_APPROVAL: ${amt}¢ exceeds 50¢ autonomous cap — prompt user or hardware signer.`;
+      } else {
+        out.style.color = "#6ee7b7";
+        out.textContent = `ALLOW_AUTO: ${amt}¢ is within the 50¢ per-tx cap on an allowlisted rail.`;
+      }
+    }
+  </script>
+</body>
+</html>
