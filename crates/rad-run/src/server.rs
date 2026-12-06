@@ -1,6 +1,10 @@
 use crate::agent::{build_safe_workspace_snapshot, probe_local_ai, query_local_ollama};
 use crate::compat::recommend_profile;
 use crate::crypto::{default_ledger_path, evaluate_x402_payment, verify_and_sum_ledger, X402Decision};
+use crate::encryption_proof::{
+    format_audit_json, format_verification_json, run_system_encryption_audit,
+    verify_vault_with_passphrase,
+};
 use crate::inspector::{host_arch, inspect_file};
 use crate::landlock::probe_kernel_security;
 use crate::router::{backend_available, find_in_path, plan_execution};
@@ -326,6 +330,22 @@ EJS_color = "#22d3ee";
                     json_escape(&bak.display().to_string()),
                     sha
                 ),
+                Err(e) => format!(r#"{{"ok":false,"error":"{}"}}"#, json_escape(&e)),
+            };
+            send_response(&mut stream, "200 OK", "application/json", &json);
+        }
+        ("GET", "/api/encryption-proof") => {
+            let json = format_audit_json(&run_system_encryption_audit());
+            send_response(&mut stream, "200 OK", "application/json", &json);
+        }
+        ("POST", "/api/vault-verify-proof") => {
+            if auth_token != session_token {
+                send_response(&mut stream, "403 Forbidden", "application/json", r#"{"error":"invalid token"}"#);
+                return;
+            }
+            let vp = default_vault_path();
+            let json = match verify_vault_with_passphrase(&vp, body.trim()) {
+                Ok(v) => format_verification_json(&v),
                 Err(e) => format!(r#"{{"ok":false,"error":"{}"}}"#, json_escape(&e)),
             };
             send_response(&mut stream, "200 OK", "application/json", &json);

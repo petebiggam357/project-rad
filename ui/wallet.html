@@ -427,7 +427,7 @@
     <section class="card">
       <div class="head">
         <div>
-          <div class="title">Encrypted Storage & Zero-Custody Security Log</div>
+          <div class="title">Encrypted Storage &amp; Zero-Custody Security Log</div>
           <div class="sub" id="vaultMeta">Checking local encrypted vault status…</div>
         </div>
         <div style="display:flex; gap:8px; flex-wrap:wrap;">
@@ -436,6 +436,37 @@
         </div>
       </div>
       <div class="status-log" id="vaultLog">RAD ATM Ready. Click any token ($XRP, $XAH, $BTC, $ETH, $SOL, $XMR, $ZEC) on the ATM to create or unlock your production multi-chain vault.</div>
+    </section>
+
+    <!-- Live On-Disk Proof of Encryption & Self-Verification -->
+    <section class="card" style="border-color:rgba(52,211,153,0.38);">
+      <div class="head">
+        <div>
+          <div class="title">🔐 On-Disk Proof of Encryption</div>
+          <div class="sub">Verifiable byte-level evidence that your vault is encrypted at rest (`chmod 0600`), salted, HMAC-authenticated, and leak-free.</div>
+        </div>
+        <div style="display:flex; gap:8px; flex-wrap:wrap; align-items:center;">
+          <span class="pill" id="wProofBadge">CHECKING…</span>
+          <a class="btn secondary" href="/security">🛡️ Full OS Encryption Audit</a>
+        </div>
+      </div>
+
+      <div class="kv-grid">
+        <div class="kv"><label>Magic &amp; Salt Header</label><span id="wProofMagic">-</span></div>
+        <div class="kv"><label>POSIX Permissions</label><span id="wProofMode">-</span></div>
+        <div class="kv"><label>Shannon Entropy</label><span id="wProofEntropy">-</span></div>
+        <div class="kv"><label>Plaintext ASCII Scan</label><span id="wProofLeak">-</span></div>
+      </div>
+
+      <div class="kv-grid">
+        <div class="kv"><label>Vault File SHA-256</label><span id="wProofSha" style="font-size:11px; color:#7dd3fc;">-</span></div>
+        <div class="kv"><label>Ciphertext Hex Preview (post-salt)</label><span id="wProofCipher" style="font-size:11px; color:#c4b5fd;">-</span></div>
+      </div>
+
+      <div style="display:flex; gap:8px; flex-wrap:wrap; align-items:center;">
+        <input id="wProofPass" type="password" placeholder="Enter vault passphrase to run cryptographic MAC + zero-leak proof…" style="flex:1; min-width:240px; background:#030712; color:#f8fafc; border:1px solid rgba(56,189,248,0.32); border-radius:9px; padding:9px 12px; font-size:12.5px;" onkeydown="if(event.key==='Enter') verifyWalletProof()" />
+        <button class="btn" onclick="verifyWalletProof()">✅ Run Cryptographic Proof Check</button>
+      </div>
     </section>
   </main>
 
@@ -535,6 +566,46 @@
           ? "ENCRYPTED VAULT DETECTED • SELECT TOKEN OR INSERT CARD"
           : "NO VAULT YET • SELECT ANY TOKEN TO CREATE";
       }
+      refreshWalletProof();
+    }
+
+    async function refreshWalletProof() {
+      try {
+        const a = await fetch("/api/encryption-proof").then((r) => r.json());
+        const v = a.vault || {};
+        const badge = document.getElementById("wProofBadge");
+        if (!badge) return;
+        const ok = v.exists && v.magic_valid && v.permissions_strict && !v.plaintext_ascii_leak;
+        badge.textContent = v.exists ? (ok ? "VERIFIED AT REST" : "CHECK") : "NO VAULT YET";
+        badge.style.color = ok ? "#34d399" : "#fbbf24";
+        document.getElementById("wProofMagic").textContent = v.exists ? `${v.magic} (${v.openssl_salted ? "Salted__" : "no salt"})` : "Not created yet";
+        document.getElementById("wProofMode").textContent = v.exists ? `${v.file_mode} (${v.permissions_strict ? "STRICT" : "WARN"})` : "-";
+        document.getElementById("wProofEntropy").textContent = v.exists ? `${Number(v.shannon_entropy || 0).toFixed(3)} / 8.000 bits/B` : "-";
+        document.getElementById("wProofLeak").textContent = v.exists ? (v.plaintext_ascii_leak ? "⚠️ DETECTED" : "✅ 0 CLEARTEXT LEAKS") : "-";
+        document.getElementById("wProofSha").textContent = v.file_sha256 || "-";
+        document.getElementById("wProofCipher").textContent = v.ciphertext_hex_preview ? v.ciphertext_hex_preview + "…" : "-";
+      } catch (_) {}
+    }
+
+    async function verifyWalletProof() {
+      const pass = document.getElementById("wProofPass")?.value || "";
+      if (!pass) return log("Enter your vault passphrase in the On-Disk Proof box first.", true);
+      log("Running cryptographic HMAC-SHA256 + AES-256-CBC + 7-chain zero-leak verification…");
+      const res = await fetch("/api/vault-verify-proof", {
+        method: "POST",
+        headers: { "X-Rad-Token": window.__RAD_TOKEN__ || "" },
+        body: pass,
+      }).then((r) => r.json());
+      if (!res.ok) return log("PROOF VERIFICATION FAILED: " + res.error, true);
+      log(
+        `✅ CRYPTOGRAPHIC PROOF PASSED!\n` +
+        `Vault ID          : ${res.vault_id} (${res.magic})\n` +
+        `HKDF-HMAC-SHA256  : ${res.hmac_mac_verified ? "PASS" : "FAIL"}\n` +
+        `AES-256 Decrypt   : ${res.aes_decrypt_verified ? "PASS" : "FAIL"} (${res.derived_chains_count} chains)\n` +
+        `Zero Seed/AddrLeak: ${res.zero_seed_leak && res.zero_address_leak ? "PASS (0 cleartext bytes on disk)" : "FAIL"}\n` +
+        `Certificate SHA256: ${res.certificate_sha256}`
+      );
+      refreshWalletProof();
     }
 
     function highlightButton(sym) {
@@ -791,6 +862,7 @@
         return;
       }
       log(`ENCRYPTED .RADBAK RECEIPT EXPORTED!\nFile   : ${res.backup_path}\nSHA-256: ${res.sha256}`);
+      refreshWalletProof();
       if (vaultData) {
         const prev = document.getElementById("crtIdleStatus");
         if (prev) prev.textContent = "BACKUP RECEIPT SAVED";

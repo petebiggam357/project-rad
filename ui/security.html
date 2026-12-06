@@ -83,6 +83,23 @@
       padding: 12px 14px; border-radius: 10px;
       border: 1px solid rgba(52, 211, 153, 0.28); white-space: pre-wrap;
     }
+    .proof-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 12px; }
+    .proof-box {
+      background: rgba(3, 7, 18, 0.78); border: 1px solid rgba(56, 189, 248, 0.24);
+      border-radius: 12px; padding: 13px 15px; display: grid; gap: 6px;
+    }
+    .forensics-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 10px; }
+    .kv {
+      background: #030712; border: 1px solid rgba(148, 163, 184, 0.2);
+      border-radius: 10px; padding: 9px 12px;
+    }
+    .kv label { display: block; font-size: 10.5px; color: var(--muted); text-transform: uppercase; letter-spacing: .05em; margin-bottom: 3px; }
+    .kv code { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 11.5px; color: #7dd3fc; word-break: break-all; }
+    .pass-input {
+      flex: 1; min-width: 220px; background: #030712; color: var(--text);
+      border: 1px solid rgba(56, 189, 248, 0.35); border-radius: 9px; padding: 9px 12px; font-size: 12.5px;
+    }
+    .pass-input:focus { outline: none; border-color: var(--cyan); }
   </style>
 </head>
 <body>
@@ -98,6 +115,64 @@
   </header>
 
   <main class="wrap">
+    <!-- Live Proof of Encryption & Independent Verification Center -->
+    <section class="card" style="padding:20px 22px; border-color:rgba(34,211,238,0.45);">
+      <div class="head">
+        <div>
+          <div class="title" style="font-size:17px;">🔐 Live Proof of Encryption &amp; Independent Verification</div>
+          <div class="sub">Inspects real on-disk bytes, entropy, file permissions, kernel disk/swap state, PQ TLS/SSH, and x402 hash chains — never trusts claims without cryptographic proof.</div>
+        </div>
+        <div class="actions">
+          <button class="btn secondary" onclick="loadEncryptionProof()">🔄 Re-Audit All</button>
+          <button class="btn" onclick="downloadProofReport()">📄 Download Proof Report (.txt)</button>
+        </div>
+      </div>
+
+      <div class="proof-grid">
+        <div class="proof-box">
+          <div class="head"><strong>1. Vault At-Rest Forensics</strong><span class="pill warn" id="pVaultBadge">CHECKING</span></div>
+          <div class="sub" id="pVaultDetail">Inspecting encrypted vault header, HMAC &amp; entropy…</div>
+        </div>
+        <div class="proof-box">
+          <div class="head"><strong>2. Disk / LUKS2 &amp; Swap Leaks</strong><span class="pill warn" id="pDiskBadge">CHECKING</span></div>
+          <div class="sub" id="pDiskDetail">Probing root filesystem &amp; /proc/swaps…</div>
+        </div>
+        <div class="proof-box">
+          <div class="head"><strong>3. PQ TLS/SSH &amp; Kernel LSM</strong><span class="pill pq" id="pPqBadge">CHECKING</span></div>
+          <div class="sub" id="pPqDetail">Auditing OpenSSL ML-KEM, SSH PQ KEX, Landlock &amp; Seccomp…</div>
+        </div>
+        <div class="proof-box">
+          <div class="head"><strong>4. x402 Chain &amp; .radbak Sync</strong><span class="pill" id="pLedgerBadge">CHECKING</span></div>
+          <div class="sub" id="pLedgerDetail">Verifying SHA-256 hash chain &amp; encrypted backups…</div>
+        </div>
+      </div>
+
+      <div class="forensics-grid">
+        <div class="kv"><label>Envelope Magic Header</label><code id="fMagic">-</code></div>
+        <div class="kv"><label>POSIX Permissions</label><code id="fMode">-</code></div>
+        <div class="kv"><label>Shannon Entropy (0–8 bits/B)</label><code id="fEntropy">-</code></div>
+        <div class="kv"><label>Zero-Plaintext ASCII Leak</label><code id="fLeak">-</code></div>
+        <div class="kv"><label>PBKDF2 Salt (8 Bytes)</label><code id="fSalt">-</code></div>
+        <div class="kv"><label>HKDF-HMAC-SHA256 Tag</label><code id="fHmac">-</code></div>
+        <div class="kv"><label>Vault File SHA-256</label><code id="fSha">-</code></div>
+        <div class="kv"><label>Raw AES Ciphertext Preview</label><code id="fCipherPreview">-</code></div>
+      </div>
+
+      <div class="actions" style="background:rgba(3,7,18,0.65); padding:12px; border-radius:12px; border:1px solid rgba(52,211,153,0.28);">
+        <input id="proofPassInput" class="pass-input" type="password" placeholder="Enter RAD Vault passphrase to run live HMAC + AES + 7-chain zero-leak proof…" onkeydown="if(event.key==='Enter') runVaultCryptoVerify()" />
+        <button class="btn launch" onclick="runVaultCryptoVerify()">✅ Verify Vault Cryptography &amp; Zero-Plaintext Leak</button>
+      </div>
+      <div class="console" id="proofVerifyOut">Passphrase not entered — passive byte forensics above work without unlocking. Enter passphrase to verify HKDF-HMAC + AES decryption + zero-address/seed leak certificate.</div>
+
+      <div>
+        <div class="head" style="margin-bottom:6px;">
+          <span class="sub"><strong>Verify Independently Yourself</strong> (run these standard Linux tools on your host or inside Tubular):</span>
+          <button class="btn secondary" style="padding:5px 10px; font-size:11px;" onclick="copyVerifyCmds()">Copy Commands</button>
+        </div>
+        <pre class="cmd" id="indepCmds" style="white-space:pre-wrap; line-height:1.45;">rad encryption-audit</pre>
+      </div>
+    </section>
+
     <section class="card" style="padding:18px 22px;">
       <div class="head">
         <div>
@@ -253,6 +328,122 @@
       logSec(res.ok ? res.message : `Notice: ${res.error}`, !res.ok);
     }
 
+    let lastAuditData = null;
+    let lastVerifyData = null;
+
+    async function loadEncryptionProof() {
+      if (!window.__RAD_TOKEN__) return;
+      try {
+        const a = await fetch("/api/encryption-proof").then((r) => r.json());
+        lastAuditData = a;
+        const v = a.vault || {};
+        const d = a.disk || {};
+        const s = a.swap || {};
+        const pq = a.pq || {};
+        const l = a.ledger || {};
+
+        const vOk = v.exists && v.magic_valid && v.permissions_strict && !v.plaintext_ascii_leak;
+        const vBadge = document.getElementById("pVaultBadge");
+        vBadge.className = v.exists ? (vOk ? "pill" : "pill warn") : "pill warn";
+        vBadge.textContent = v.exists ? (vOk ? "ENCRYPTED" : "CHECK") : "NO VAULT";
+        document.getElementById("pVaultDetail").textContent = v.exists
+          ? `${v.size_bytes}B • ${v.magic} • chmod ${v.file_mode} • ${v.openssl_salted ? "Salted__" : "unsalted"}`
+          : `No vault created yet at ${v.path}. Create one in RAD Vault ATM.`;
+
+        const dOk = d.luks_active || d.amnesic_live_ram;
+        const dBadge = document.getElementById("pDiskBadge");
+        dBadge.className = (dOk && s.status !== "WARN") ? "pill" : "pill warn";
+        dBadge.textContent = d.luks_active ? "LUKS2 ON" : d.amnesic_live_ram ? "LIVE RAM" : "SWAP " + (s.status || "?");
+        document.getElementById("pDiskDetail").textContent = `Root: ${d.status} (${d.root_fstype}) • Swap: ${s.status}`;
+
+        const pqBadge = document.getElementById("pPqBadge");
+        pqBadge.className = "pill pq";
+        pqBadge.textContent = pq.mlkem_supported ? "ML-KEM + LSM" : "HYBRID PQ";
+        document.getElementById("pPqDetail").textContent =
+          `${pq.openssl_version || "OpenSSL"} • ML-KEM: ${pq.mlkem_supported} • SSH PQ: ${pq.ssh_pq_kex_configured} • Landlock: ${pq.landlock_enabled}`;
+
+        const lBadge = document.getElementById("pLedgerBadge");
+        lBadge.className = l.valid ? "pill" : "pill warn";
+        lBadge.textContent = l.valid ? "VERIFIED" : "TAMPER!";
+        document.getElementById("pLedgerDetail").textContent =
+          `x402 Chain: ${l.entries} tx (${l.valid ? "VALID" : l.error}) • Backups: ${v.backup_count || 0} (.radbak, match=${!!v.latest_backup_matches_vault})`;
+
+        document.getElementById("fMagic").textContent = v.exists ? `${v.magic} (${v.openssl_salted ? "Salted__" : "no salt hdr"})` : "Not created yet";
+        document.getElementById("fMode").textContent = v.exists ? `${v.file_mode} (${v.permissions_strict ? "STRICT 0600" : "PERMISSIVE!"})` : "-";
+        document.getElementById("fEntropy").textContent = v.exists ? `${Number(v.shannon_entropy || 0).toFixed(3)} / 8.000 bits/B` : "-";
+        document.getElementById("fLeak").textContent = v.exists ? (v.plaintext_ascii_leak ? "⚠️ SUSPICIOUS ASCII FOUND" : "✅ PASS (0 cleartext markers)") : "-";
+        document.getElementById("fSalt").textContent = v.salt_hex || "-";
+        document.getElementById("fHmac").textContent = v.hmac_tag_hex || "-";
+        document.getElementById("fSha").textContent = v.file_sha256 || "-";
+        document.getElementById("fCipherPreview").textContent = v.ciphertext_hex_preview ? v.ciphertext_hex_preview + "…" : "-";
+
+        document.getElementById("indepCmds").textContent =
+          `# All-in-one CLI audit (text or JSON):\n` +
+          `rad encryption-audit\n` +
+          `# Independent standard Linux tools on your vault & disks:\n` +
+          `stat -c '%a %s %n' "${v.path || "~/.local/share/project-rad/rad-vault.enc"}"\n` +
+          `sha256sum "${v.path || "~/.local/share/project-rad/rad-vault.enc"}"\n` +
+          `xxd -l 96 "${v.path || "~/.local/share/project-rad/rad-vault.enc"}"\n` +
+          `lsblk -f && swapon --show`;
+      } catch (e) {
+        document.getElementById("proofVerifyOut").textContent = "Failed to load encryption proof: " + e;
+      }
+    }
+
+    async function runVaultCryptoVerify() {
+      const pass = document.getElementById("proofPassInput")?.value || "";
+      const out = document.getElementById("proofVerifyOut");
+      if (!pass) {
+        out.style.color = "#fbbf24";
+        out.textContent = "Enter your RAD Vault passphrase above first to verify HMAC + AES decryption.";
+        return;
+      }
+      out.style.color = "#7dd3fc";
+      out.textContent = "Verifying HKDF-HMAC-SHA256 tag, decrypting AES-256-CBC, deriving all 7 chains & checking disk bytes for cleartext leaks…";
+      const res = await fetch("/api/vault-verify-proof", {
+        method: "POST",
+        headers: { "X-Rad-Token": window.__RAD_TOKEN__ || "" },
+        body: pass,
+      }).then((r) => r.json());
+      if (!res.ok) {
+        out.style.color = "#fb7185";
+        out.textContent = "❌ VERIFICATION FAILED: " + res.error;
+        return;
+      }
+      lastVerifyData = res;
+      out.style.color = "#6ee7b7";
+      out.textContent =
+        `✅ CRYPTOGRAPHIC PROOF VERIFIED (plaintext seed immediately scrubbed from RAM)\n` +
+        `Vault ID          : ${res.vault_id} (${res.magic})\n` +
+        `HKDF-HMAC-SHA256  : ${res.hmac_mac_verified ? "PASS" : "FAIL"}\n` +
+        `AES-256 Decrypt   : ${res.aes_decrypt_verified ? "PASS" : "FAIL"} (${res.derived_chains_count} chains derived)\n` +
+        `Zero Seed Leak    : ${res.zero_seed_leak ? "PASS (0 seed bytes in vault file)" : "FAIL"}\n` +
+        `Zero Address Leak : ${res.zero_address_leak ? "PASS (0 addresses in vault file)" : "FAIL"}\n` +
+        `File SHA-256      : ${res.file_sha256}\n` +
+        `Certificate SHA256: ${res.certificate_sha256}`;
+      loadEncryptionProof();
+    }
+
+    function copyVerifyCmds() {
+      navigator.clipboard?.writeText(document.getElementById("indepCmds").textContent);
+      logSec("Copied independent verification commands to clipboard.");
+    }
+
+    function downloadProofReport() {
+      const lines = [
+        "PROJECT RAD — ENCRYPTION PROOF & VERIFICATION CERTIFICATE",
+        "Generated: " + new Date().toISOString(),
+        "================================================================",
+        JSON.stringify({ audit: lastAuditData, verification: lastVerifyData }, null, 2),
+      ];
+      const blob = new Blob([lines.join("\n")], { type: "text/plain" });
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(blob);
+      a.download = `project-rad-encryption-proof-${Date.now()}.txt`;
+      a.click();
+    }
+
+    loadEncryptionProof();
     loadSuite();
   </script>
 </body>

@@ -3,6 +3,7 @@ mod banner;
 mod compat;
 mod crypto;
 mod crypto_primitives;
+mod encryption_proof;
 mod ext;
 mod inspector;
 mod landlock;
@@ -17,6 +18,7 @@ use agent::cmd_agent;
 use banner::{play_boot_animation, play_secret_1987, PROJECT_RAD_BBS_BANNER, TOTALLY_RADICAL_BANNER};
 use compat::recommend_profile;
 use crypto::cmd_crypto;
+use encryption_proof::cmd_encryption_audit;
 use ext::cmd_ext;
 use inspector::{host_arch, inspect_file};
 use landlock::probe_kernel_security;
@@ -43,6 +45,7 @@ fn print_usage() {
 \x1b[1;36m║\x1b[0m  \x1b[1;96mrad ext <list|fetch|verify>\x1b[0m Manage Hybrid PQ signed `.rad-ext` runtime layers       \x1b[1;36m║\x1b[0m
 \x1b[1;36m║\x1b[0m  \x1b[1;96mrad agent <doctor|init|run>\x1b[0m Local-first AI-Agent runtime & `.rad-agent.toml` guard  \x1b[1;36m║\x1b[0m
 \x1b[1;36m║\x1b[0m  \x1b[1;96mrad crypto <status|x402-*>\x1b[0m  Hardware crypto vault & hash-chained x402 spend caps    \x1b[1;36m║\x1b[0m
+\x1b[1;36m║\x1b[0m  \x1b[1;96mrad encryption-audit [--json]\x1b[0m Proof of encryption report (vault, LUKS, swap, PQ)  \x1b[1;36m║\x1b[0m
 \x1b[1;36m║\x1b[0m  \x1b[1;96mrad serve [--port 7420]\x1b[0m     Start live loopback Control Center UI & JSON API        \x1b[1;36m║\x1b[0m
 \x1b[1;36m║\x1b[0m  \x1b[1;96mrad usb-wizard [--dry-run]\x1b[0m  Interactive USB setup wizard & safe image writer        \x1b[1;36m║\x1b[0m
 \x1b[1;36m║\x1b[0m  \x1b[1;96mrad boot-splash [--fast]\x1b[0m    Play the retro 3D ANSI BBS Project RAD boot animation   \x1b[1;36m║\x1b[0m
@@ -378,6 +381,7 @@ fn main() {
         Some("ext") => cmd_ext(&args[1..]),
         Some("agent") => cmd_agent(&args[1..]),
         Some("crypto") => cmd_crypto(&args[1..]),
+        Some("encryption-audit") => cmd_encryption_audit(&args[1..]),
         Some("usb-wizard") => cmd_usb_wizard(&args[1..]),
         Some("boot-splash") => {
             let fast = args.iter().any(|a| a == "--fast");
