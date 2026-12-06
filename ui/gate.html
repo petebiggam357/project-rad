@@ -1,0 +1,214 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>🛡️ RAD Sandbox Gate — Double-Click Security Prompt</title>
+  <style>
+    :root {
+      --bg: #050811;
+      --glass: rgba(13, 20, 38, 0.88);
+      --border: rgba(56, 189, 248, 0.34);
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --cyan: #22d3ee;
+      --purple: #e879f9;
+      --emerald: #34d399;
+      --amber: #fbbf24;
+      --rose: #fb7185;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+      background:
+        radial-gradient(800px 450px at 15% 0%, rgba(34, 211, 238, 0.16), transparent 60%),
+        radial-gradient(750px 450px at 88% 12%, rgba(232, 121, 249, 0.16), transparent 60%),
+        var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      padding: 20px 18px 48px;
+    }
+    .topbar {
+      max-width: 960px; margin: 0 auto 18px;
+      display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 10px;
+      padding: 13px 18px; border-radius: 16px;
+      background: var(--glass); border: 1px solid var(--border); backdrop-filter: blur(18px);
+    }
+    .brand { display: flex; align-items: center; gap: 10px; font-weight: 800; font-size: 17px; }
+    .nav { display: flex; gap: 7px; flex-wrap: wrap; }
+    .nav a {
+      text-decoration: none; color: #cbd5e1; font-size: 12px; font-weight: 700;
+      padding: 6px 12px; border-radius: 999px; background: rgba(15, 23, 42, 0.85);
+      border: 1px solid rgba(148, 163, 184, 0.22);
+    }
+    .nav a:hover { border-color: var(--cyan); color: var(--cyan); }
+    .wrap { max-width: 960px; margin: 0 auto; display: grid; gap: 16px; }
+    .card {
+      background: var(--glass); border: 1px solid var(--border);
+      border-radius: 18px; padding: 20px 22px; backdrop-filter: blur(18px);
+      display: grid; gap: 14px;
+    }
+    .head { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 10px; }
+    .title { font-size: 16.5px; font-weight: 800; }
+    .sub { font-size: 12.5px; color: var(--muted); }
+    .pill {
+      font-size: 11px; font-weight: 700; padding: 3px 10px; border-radius: 999px;
+      background: rgba(52, 211, 153, 0.14); color: var(--emerald);
+      border: 1px solid rgba(52, 211, 153, 0.35);
+    }
+    .pill.pq { background: rgba(232, 121, 249, 0.14); color: var(--purple); border-color: rgba(232, 121, 249, 0.35); }
+    .row { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
+    input[type="text"] {
+      flex: 1; min-width: 240px;
+      background: #030712; color: #f8fafc;
+      border: 1px solid rgba(56, 189, 248, 0.4);
+      border-radius: 10px; padding: 10px 13px; font-size: 13px; font-family: ui-monospace, monospace;
+    }
+    .kv-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 10px; }
+    .kv {
+      background: #030712; border: 1px solid rgba(148, 163, 184, 0.2);
+      border-radius: 10px; padding: 10px 12px;
+    }
+    .kv label { display: block; font-size: 10.5px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.05em; margin-bottom: 3px; }
+    .kv span { font-size: 12.5px; font-weight: 700; color: #e2e8f0; word-break: break-all; font-family: ui-monospace, monospace; }
+    .toggles { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 10px; }
+    .toggle-box {
+      display: flex; align-items: center; gap: 10px; padding: 11px 13px;
+      background: rgba(3, 7, 18, 0.72); border: 1px solid rgba(56, 189, 248, 0.24);
+      border-radius: 12px; cursor: pointer; font-size: 13px; font-weight: 700;
+    }
+    .btn {
+      border: none; border-radius: 10px; padding: 10px 16px;
+      font-weight: 800; font-size: 13px; cursor: pointer;
+      color: #050811; background: linear-gradient(135deg, var(--emerald), var(--cyan));
+    }
+    .btn.danger { background: rgba(251, 113, 133, 0.16); color: #fda4af; border: 1px solid rgba(251, 113, 133, 0.45); }
+    .btn.secondary { background: rgba(15, 23, 42, 0.9); color: #f8fafc; border: 1px solid rgba(148, 163, 184, 0.35); }
+    .status {
+      font-family: ui-monospace, monospace; font-size: 12px; color: #6ee7b7;
+      background: #020617; padding: 12px 14px; border-radius: 10px;
+      border: 1px solid rgba(52, 211, 153, 0.3); white-space: pre-wrap;
+    }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">🛡️ RAD Zero-Trust Sandbox Gate <span class="pill pq">Bubblewrap + Landlock LSM</span></div>
+    <nav class="nav">
+      <a href="/">🚀 Control Center</a>
+      <a href="/wallet">💎 RAD Vault</a>
+      <a href="/security">🛡️ Security Suite</a>
+      <a href="/gameroom">🕹️ Game Room</a>
+      <a href="/solitaire">🃏 Solitaire</a>
+      <a href="/bbs">📡 BBS</a>
+    </nav>
+  </header>
+
+  <main class="wrap">
+    <section class="card">
+      <div class="head">
+        <div>
+          <div class="title">Inspect Before Execution ("Double-Click Anything")</div>
+          <div class="sub">Verifies binary magic header, CPU architecture, SHA-256 hash, ClamAV/YARA scan, and isolation flags before launching.</div>
+        </div>
+        <span class="pill" id="gateStatusBadge">WAITING</span>
+      </div>
+
+      <div class="row">
+        <input id="filePathInput" type="text" placeholder="/home/rad/Downloads/app.exe (or .apk, .dmg, .AppImage, ELF)" />
+        <button class="btn secondary" onclick="inspectTarget()">🔍 Inspect File</button>
+      </div>
+
+      <div class="kv-grid">
+        <div class="kv"><label>Detected Format</label><span id="gFormat">-</span></div>
+        <div class="kv"><label>Target CPU Arch</label><span id="gArch">-</span></div>
+        <div class="kv"><label>Compat Runner</label><span id="gRunner">-</span></div>
+        <div class="kv"><label>Backend Ready</label><span id="gBackend">-</span></div>
+        <div class="kv"><label>File Size</label><span id="gSize">-</span></div>
+        <div class="kv"><label>ClamAV Pre-Scan</label><span id="gAv">-</span></div>
+      </div>
+
+      <div class="kv">
+        <label>SHA-256 Digest &amp; Security Policy</label>
+        <span id="gSha">-</span>
+        <div class="sub" id="gNote" style="margin-top:4px;"></div>
+      </div>
+
+      <div class="toggles">
+        <label class="toggle-box"><input type="checkbox" id="optAllowNet" /> 🌐 Allow Network (off by default)</label>
+        <label class="toggle-box"><input type="checkbox" id="optPersistent" /> 💾 Persistent Isolated Sandbox Profile</label>
+        <label class="toggle-box"><input type="checkbox" id="optRoWs" checked /> 🔒 Mount Parent Folder Read-Only</label>
+      </div>
+
+      <div class="row">
+        <button class="btn" onclick="launchSandboxed()">▶ Launch in Zero-Trust Sandbox</button>
+        <button class="btn danger" onclick="window.close()">✕ Block &amp; Cancel</button>
+      </div>
+
+      <div class="status" id="gateLog">Select or drop a binary path above, or double-click any .exe / .apk / .dmg / ELF executable in File Manager.</div>
+    </section>
+  </main>
+
+  <script>
+    const TOKEN = window.__RAD_TOKEN__ || "";
+
+    async function inspectTarget() {
+      const path = document.getElementById("filePathInput").value.trim();
+      const log = document.getElementById("gateLog");
+      if (!path) {
+        log.textContent = "Enter a valid local file path first.";
+        return;
+      }
+      log.textContent = `Inspecting ${path} + running SHA-256 / pre-scan…`;
+      try {
+        const res = await fetch("/api/gate-inspect", {
+          method: "POST",
+          headers: { "X-Rad-Token": TOKEN },
+          body: path
+        }).then((r) => r.json());
+        if (!res.ok) {
+          document.getElementById("gateStatusBadge").textContent = "ERROR";
+          log.textContent = `INSPECT ERROR: ${res.error}`;
+          return;
+        }
+        document.getElementById("gateStatusBadge").textContent = res.backend_ready ? "READY TO SANDBOX" : "EXT MISSING";
+        document.getElementById("gFormat").textContent = res.format;
+        document.getElementById("gArch").textContent = res.arch;
+        document.getElementById("gRunner").textContent = res.runner;
+        document.getElementById("gBackend").textContent = res.backend_ready ? "YES (Installed)" : `Install ${res.required_ext || "runtime"}`;
+        document.getElementById("gSize").textContent = `${res.size_bytes.toLocaleString()} bytes`;
+        document.getElementById("gAv").textContent = res.av_scan || "Not scanned";
+        document.getElementById("gSha").textContent = res.sha256;
+        document.getElementById("gNote").textContent = `${res.profile_label}: ${res.security_note}`;
+        document.getElementById("optAllowNet").checked = !!res.recommended_network;
+        document.getElementById("optPersistent").checked = !!res.recommended_persistent;
+        log.textContent = `INSPECTED: ${res.path}\nRunner: ${res.runner} | Sandbox: Bubblewrap + Landlock LSM (Host $HOME hidden)`;
+      } catch (e) {
+        log.textContent = `Request failed: ${e}`;
+      }
+    }
+
+    async function launchSandboxed() {
+      const path = document.getElementById("filePathInput").value.trim();
+      if (!path) return;
+      const allowNet = document.getElementById("optAllowNet").checked ? "1" : "0";
+      const persist = document.getElementById("optPersistent").checked ? "1" : "0";
+      const roWs = document.getElementById("optRoWs").checked ? "1" : "0";
+      const log = document.getElementById("gateLog");
+      log.textContent = `Launching ${path} inside Bubblewrap + Landlock sandbox…`;
+      const res = await fetch("/api/gate-run", {
+        method: "POST",
+        headers: { "X-Rad-Token": TOKEN },
+        body: `${allowNet}|${persist}|${roWs}|${path}`
+      }).then((r) => r.json());
+      log.textContent = res.ok ? `✅ ${res.message}` : `❌ ${res.error}`;
+    }
+
+    const qFile = new URLSearchParams(window.location.search).get("file");
+    if (qFile) {
+      document.getElementById("filePathInput").value = qFile;
+      inspectTarget();
+    }
+  </script>
+</body>
+</html>

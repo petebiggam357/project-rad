@@ -9,8 +9,8 @@ use crate::inspector::{host_arch, inspect_file};
 use crate::landlock::probe_kernel_security;
 use crate::router::{backend_available, find_in_path, plan_execution};
 use crate::vault::{
-    create_encrypted_vault, default_vault_path, export_encrypted_backup, import_encrypted_vault,
-    unlock_encrypted_vault,
+    create_encrypted_vault, default_vault_path, detect_hardware_signers, export_encrypted_backup,
+    import_encrypted_vault, sign_payload_with_vault, unlock_encrypted_vault,
 };
 use rad_pq::wots::random_seed_32;
 use rad_pq::{sha256_file, to_hex, verify_file_hybrid};
@@ -100,6 +100,96 @@ fn handle_connection(mut stream: TcpStream, session_token: &str) {
         }
         ("GET", "/solitaire") | ("GET", "/solitaire.html") => {
             serve_html_with_token(&mut stream, "ui/solitaire.html", session_token);
+        }
+        ("GET", "/gate") | ("GET", "/gate.html") => {
+            serve_html_with_token(&mut stream, "ui/gate.html", session_token);
+        }
+        ("POST", "/api/gate-inspect") => {
+            if auth_token != session_token {
+                send_response(&mut stream, "403 Forbidden", "application/json", r#"{"error":"invalid token"}"#);
+                return;
+            }
+            let json = gate_inspect_file_json(body.trim());
+            send_response(&mut stream, "200 OK", "application/json", &json);
+        }
+        ("POST", "/api/gate-run") => {
+            if auth_token != session_token {
+                send_response(&mut stream, "403 Forbidden", "application/json", r#"{"error":"invalid token"}"#);
+                return;
+            }
+            let parts: Vec<&str> = body.splitn(4, '|').collect();
+            let allow_net = parts.first().map(|s| s.trim() == "1").unwrap_or(false);
+            let persistent = parts.get(1).map(|s| s.trim() == "1").unwrap_or(false);
+            let ro_ws = parts.get(2).map(|s| s.trim() == "1").unwrap_or(true);
+            let file_path = parts.get(3).map(|s| s.trim()).unwrap_or("");
+            let json = gate_launch_sandbox(file_path, allow_net, persistent, ro_ws);
+            send_response(&mut stream, "200 OK", "application/json", &json);
+        }
+        ("POST", "/api/vault-sign") => {
+            if auth_token != session_token {
+                send_response(&mut stream, "403 Forbidden", "application/json", r#"{"error":"invalid token"}"#);
+                return;
+            }
+            let parts: Vec<&str> = body.splitn(3, '|').collect();
+            let sym = parts.first().map(|s| s.trim()).unwrap_or("");
+            let pass = parts.get(1).copied().unwrap_or("");
+            let payload = parts.get(2).copied().unwrap_or("");
+            let vp = default_vault_path();
+            let json = match sign_payload_with_vault(&vp, pass, sym, payload) {
+                Ok(proof) => format!(
+                    r#"{{"ok":true,"symbol":"{}","address":"{}","pubkey_hex":"{}","algorithm":"{}","payload_sha256":"{}","signature_hex":"{}"}}"#,
+                    json_escape(&proof.symbol),
+                    json_escape(&proof.address),
+                    json_escape(&proof.pubkey_hex),
+                    json_escape(&proof.algorithm),
+                    json_escape(&proof.payload_sha256),
+                    json_escape(&proof.signature_hex)
+                ),
+                Err(e) => format!(r#"{{"ok":false,"error":"{}"}}"#, json_escape(&e)),
+            };
+            send_response(&mut stream, "200 OK", "application/json", &json);
+        }
+        ("GET", "/api/hw-signers") => {
+            let devs = detect_hardware_signers();
+            let items: Vec<String> = devs
+                .iter()
+                .map(|d| {
+                    format!(
+                        r#"{{"vendor":"{}","product":"{}","hidraw":"{}"}}"#,
+                        json_escape(&d.vendor),
+                        json_escape(&d.product),
+                        json_escape(&d.hidraw)
+                    )
+                })
+                .collect();
+            let json = format!(r#"{{"count":{},"devices":[{}]}}"#, devs.len(), items.join(","));
+            send_response(&mut stream, "200 OK", "application/json", &json);
+        }
+        ("POST", "/api/clipboard-wipe") => {
+            if auth_token != session_token {
+                send_response(&mut stream, "403 Forbidden", "application/json", r#"{"error":"invalid token"}"#);
+                return;
+            }
+            let secs: u64 = body.trim().parse().unwrap_or(30).clamp(10, 120);
+            let secs_s = secs.to_string();
+            let _ = std::process::Command::new("sh")
+                .args([
+                    "-c",
+                    r#"sleep "$1"; if command -v wl-copy >/dev/null 2>&1; then wl-copy --clear 2>/dev/null || true; elif command -v xclip >/dev/null 2>&1; then printf '' | xclip -selection clipboard 2>/dev/null || true; fi; command -v notify-send >/dev/null 2>&1 && notify-send "RAD Privacy" "Clipboard auto-cleared after ${1}s""#,
+                    "_",
+                    &secs_s,
+                ])
+                .spawn();
+            let json = format!(r#"{{"ok":true,"seconds":{}}}"#, secs);
+            send_response(&mut stream, "200 OK", "application/json", &json);
+        }
+        ("POST", "/api/security-ai-analyze") => {
+            if auth_token != session_token {
+                send_response(&mut stream, "403 Forbidden", "application/json", r#"{"error":"invalid token"}"#);
+                return;
+            }
+            let json = run_ai_security_analysis();
+            send_response(&mut stream, "200 OK", "application/json", &json);
         }
         ("POST", "/api/launch-flowamp") => {
             if auth_token != session_token {
@@ -384,8 +474,9 @@ EJS_color = "#22d3ee";
         ("GET", "/api/security-suite") => {
             let ksec = probe_kernel_security();
             let json = format!(
-                r#"{{"landlock":{},"lsm":"{}","seccomp":{},"bwrap":{},"clamav":{},"clamtk":{},"opensnitch":{},"portmaster":{},"keepassxc":{},"rkhunter":{},"bleachbit":{},"wireshark":{},"nmap":{},"lynis":{},"mat2":{},"yara":{},"wireguard":{},"tor":{}}}"#,
+                r#"{{"landlock":{},"landlock_abi":{},"lsm":"{}","seccomp":{},"bwrap":{},"clamav":{},"clamtk":{},"opensnitch":{},"portmaster":{},"keepassxc":{},"rkhunter":{},"bleachbit":{},"wireshark":{},"nmap":{},"lynis":{},"mat2":{},"yara":{},"wireguard":{},"tor":{}}}"#,
                 ksec.landlock_enabled,
+                ksec.landlock_abi.unwrap_or(0),
                 json_escape(&ksec.apparmor_or_selinux),
                 ksec.seccomp_supported,
                 find_in_path("bwrap"),
@@ -1800,6 +1891,195 @@ fn flowamp_deb_url() -> &'static str {
     "https://github.com/petebiggam357/flowamp/releases/download/v0.0.1-alpha/FlowAmp-0.0.1-alpha-linux-x64.deb"
 }
 
+fn gate_inspect_file_json(path_str: &str) -> String {
+    let p = Path::new(path_str);
+    if path_str.is_empty() || !p.is_file() {
+        return format!(
+            r#"{{"ok":false,"error":"File not found: {}"}}"#,
+            json_escape(path_str)
+        );
+    }
+    let info = match inspect_file(p) {
+        Ok(i) => i,
+        Err(e) => return format!(r#"{{"ok":false,"error":"{}"}}"#, json_escape(&e.to_string())),
+    };
+    let digest = sha256_file(p).map(|d| to_hex(&d)).unwrap_or_default();
+    let filename = p.file_name().and_then(|n| n.to_str()).unwrap_or("target");
+    let sandbox_path = format!("/app/{}", filename);
+    let plan = plan_execution(&info, &sandbox_path, &[]);
+    let profile = recommend_profile(&info.format, filename);
+    let backend_ready = backend_available(&plan);
+
+    let av_scan = if info.file_size <= 25 * 1024 * 1024 && find_in_path("clamscan") {
+        match std::process::Command::new("clamscan")
+            .args(["--no-summary", path_str])
+            .output()
+        {
+            Ok(o) if o.status.success() => "CLEAN (ClamAV 0 threats)".to_string(),
+            Ok(o) if o.status.code() == Some(1) => "THREAT DETECTED BY CLAMAV!".to_string(),
+            _ => "ClamAV DB not updated".to_string(),
+        }
+    } else if find_in_path("clamscan") {
+        "ClamAV available (file > 25MB skipped fast scan)".to_string()
+    } else {
+        "ClamAV not installed (Sandbox isolation still active)".to_string()
+    };
+
+    format!(
+        r#"{{"ok":true,"path":"{}","format":"{}","arch":"{}","size_bytes":{},"sha256":"{}","runner":"{}","backend_ready":{},"required_ext":"{}","profile_label":"{}","security_note":"{}","recommended_network":{},"recommended_persistent":{},"av_scan":"{}"}}"#,
+        json_escape(path_str),
+        json_escape(&info.format.to_string()),
+        json_escape(&info.arch.to_string()),
+        info.file_size,
+        digest,
+        json_escape(&plan.runner_label),
+        backend_ready,
+        json_escape(plan.required_extension.unwrap_or("")),
+        json_escape(profile.label),
+        json_escape(profile.security_note),
+        profile.recommended_network,
+        profile.recommended_persistent,
+        json_escape(&av_scan)
+    )
+}
+
+fn gate_launch_sandbox(file_path: &str, allow_net: bool, persistent: bool, ro_ws: bool) -> String {
+    let p = Path::new(file_path);
+    if file_path.is_empty() || !p.is_file() {
+        return r#"{"ok":false,"error":"Target file does not exist."}"#.to_string();
+    }
+    let rad_bin = if Path::new("/usr/bin/rad-run").is_file() {
+        "/usr/bin/rad-run".to_string()
+    } else {
+        std::env::current_exe()
+            .map(|e| e.display().to_string())
+            .unwrap_or_else(|_| "rad-run".to_string())
+    };
+    let mut cmd_args = vec![rad_bin, "run".to_string()];
+    if allow_net {
+        cmd_args.push("--allow-net".to_string());
+    }
+    if persistent {
+        cmd_args.push("--persistent".to_string());
+    }
+    if ro_ws {
+        if let Some(parent) = p.parent() {
+            cmd_args.push("--ro-workspace".to_string());
+            cmd_args.push(parent.display().to_string());
+        }
+    }
+    cmd_args.push(file_path.to_string());
+
+    const TERMS: &[&str] = &[
+        "tubular",
+        "foot",
+        "cosmic-term",
+        "kitty",
+        "alacritty",
+        "xfce4-terminal",
+        "konsole",
+        "gnome-terminal",
+        "xterm",
+        "x-terminal-emulator",
+    ];
+    let Some(term) = TERMS.iter().copied().find(|t| find_in_path(t)) else {
+        return r#"{"ok":false,"error":"No terminal emulator found to display sandboxed output."}"#.to_string();
+    };
+
+    let mut shell_cmd = String::new();
+    for (idx, _) in cmd_args.iter().enumerate() {
+        if idx > 0 {
+            shell_cmd.push(' ');
+        }
+        shell_cmd.push_str(&format!("\"${}\"", idx + 1));
+    }
+    shell_cmd.push_str("; echo ''; printf 'Sandbox exited — Press Enter to close...'; read _");
+
+    let mut cmd = std::process::Command::new(term);
+    if term == "gnome-terminal" {
+        cmd.arg("--");
+    } else if term != "kitty" {
+        cmd.arg("-e");
+    }
+    cmd.args(["sh", "-c", &shell_cmd, "_"]);
+    for a in &cmd_args {
+        cmd.arg(a);
+    }
+
+    match cmd.spawn() {
+        Ok(_) => format!(
+            r#"{{"ok":true,"message":"Launched '{}' inside Zero-Trust sandbox in '{}' terminal."}}"#,
+            json_escape(file_path),
+            json_escape(term)
+        ),
+        Err(e) => format!(
+            r#"{{"ok":false,"error":"Failed to spawn terminal '{}': {}"}}"#,
+            json_escape(term),
+            json_escape(&e.to_string())
+        ),
+    }
+}
+
+fn build_deterministic_security_analysis() -> String {
+    let audit = run_system_encryption_audit();
+    let ksec = probe_kernel_security();
+    let mut notes = Vec::new();
+    if !audit.vault.exists {
+        notes.push("1. [VAULT] No encrypted RAD Vault created yet. Open /wallet to initialize an AES-256 + 600k PBKDF2 vault.");
+    } else if !audit.vault.permissions_strict {
+        notes.push("1. [VAULT] Restrict vault permissions immediately: chmod 0600 ~/.local/share/project-rad/rad-vault.enc");
+    } else {
+        notes.push("1. [VAULT] OK — Encrypted RADVAULT2 present with strict 0600 permissions and 0 cleartext leaks.");
+    }
+    if !audit.disk.luks_active && !audit.disk.amnesic_live_ram {
+        notes.push("2. [DISK] Root filesystem is unencrypted ext4. For full hardware-theft immunity, boot 'Amnesic Live RAM Mode' in GRUB or use LUKS2 persistence.");
+    } else {
+        notes.push("2. [DISK] OK — Root disk/RAM posture protected.");
+    }
+    if audit.swap.active_swaps > 0 {
+        notes.push("3. [SWAP] Active unencrypted swap detected. Run `sudo swapoff -a` to avoid leaking RAM secrets to disk.");
+    } else {
+        notes.push("3. [SWAP] OK — 0 active swap partitions/files.");
+    }
+    if ksec.landlock_enabled {
+        notes.push("4. [KERNEL] OK — Landlock LSM & Seccomp supported for sandbox confinement.");
+    } else {
+        notes.push("4. [KERNEL] Warning — Landlock LSM disabled by host kernel.");
+    }
+    if audit.ledger.valid {
+        notes.push("5. [LEDGER] OK — x402 hash-chained spend ledger integrity verified.");
+    } else {
+        notes.push("5. [LEDGER] ALERT — x402 ledger failed SHA-256 chain check!");
+    }
+    notes.join("\n")
+}
+
+fn run_ai_security_analysis() -> String {
+    let summary = build_deterministic_security_analysis();
+    if ollama_api_reachable() {
+        let prompt = format!(
+            "You are Project RAD OS Offline Security Analyst. Summarize the most important 3 remediation actions concisely from this redacted system audit:\n{}",
+            summary
+        );
+        let model = "llama3.2";
+        if let Ok(reply) = query_local_ollama(model, &prompt) {
+            return format!(
+                r#"{{"ok":true,"source":"local-ollama ({})","analysis":"{}"}}"#,
+                json_escape(model),
+                json_escape(&reply)
+            );
+        }
+    }
+    let fallback = format!(
+        "{}\n\n(Tip: Start 1-Click Docker Ollama in Control Center for natural-language AI explanations.)",
+        summary
+    );
+    format!(
+        r#"{{"ok":true,"source":"deterministic-offline-audit","analysis":"{}"}}"#,
+        json_escape(&fallback)
+    )
+}
+
 fn launch_flowamp() -> String {
     let mut cmd = if Path::new("/usr/bin/rad-flowamp").is_file() {
         std::process::Command::new("/usr/bin/rad-flowamp")
@@ -2102,5 +2382,15 @@ mod tests {
         let url = flowamp_deb_url();
         assert!(url.starts_with("https://github.com/petebiggam357/flowamp/releases/"));
         assert!(url.ends_with(".deb"));
+    }
+
+    #[test]
+    fn deterministic_security_analysis_produces_structured_report() {
+        let report = build_deterministic_security_analysis();
+        assert!(report.contains("1. [VAULT]"));
+        assert!(report.contains("2. [DISK]"));
+        assert!(report.contains("3. [SWAP]"));
+        assert!(report.contains("4. [KERNEL]"));
+        assert!(report.contains("5. [LEDGER]"));
     }
 }

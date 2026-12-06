@@ -9,14 +9,27 @@
 #   - Zero-Trust Bubblewrap, Landlock, nftables egress firewall, Hybrid PQ `rad-run` & `rad-sign`
 #
 # Usage:
-#   sudo ./os-builder/build-debian-usb.sh [--arch x86_64]
+#   sudo ./os-builder/build-debian-usb.sh [--arch x86_64] [--profile full|core]
 
 set -euo pipefail
 
 ARCH="x86_64"
-if [[ "${1:-}" == "--arch" && -n "${2:-}" ]]; then
-  ARCH="$2"
-fi
+PROFILE="full"
+while [[ $# -gt 0 ]]; do
+  case "$1" in
+    --arch)
+      ARCH="${2:-x86_64}"
+      shift 2
+      ;;
+    --profile)
+      PROFILE="${2:-full}"
+      shift 2
+      ;;
+    *)
+      shift
+      ;;
+  esac
+done
 
 if [[ "$EUID" -ne 0 ]]; then
   echo "error: build-debian-usb.sh requires root (sudo) for debootstrap, chroot, and loop mounting."
@@ -94,19 +107,23 @@ DEBIAN_FRONTEND=noninteractive chroot "$ROOTFS_DIR" apt-get install -y --no-inst
 # Optional OpenSnitch anti-spyware / AI egress firewall & wlopm Wayland DPMS control (install if present in Debian Trixie)
 DEBIAN_FRONTEND=noninteractive chroot "$ROOTFS_DIR" apt-get install -y --no-install-recommends opensnitch python3-opensnitch-ui || true
 DEBIAN_FRONTEND=noninteractive chroot "$ROOTFS_DIR" apt-get install -y --no-install-recommends wlopm || true
-# Optional Safing Portmaster privacy firewall & encrypted DNS (disabled at boot by default to avoid OpenSnitch nfqueue conflict; auto-starts on launch)
-DEBIAN_FRONTEND=noninteractive chroot "$ROOTFS_DIR" apt-get install -y --no-install-recommends libnetfilter-queue1 || true
-if curl -fsSL "https://updates.safing.io/latest/linux_amd64/packages/portmaster-installer.deb" -o "${ROOTFS_DIR}/tmp/portmaster-installer.deb"; then
-  DEBIAN_FRONTEND=noninteractive chroot "$ROOTFS_DIR" apt-get install -y /tmp/portmaster-installer.deb || true
-  rm -f "${ROOTFS_DIR}/tmp/portmaster-installer.deb"
-  chroot "$ROOTFS_DIR" systemctl disable portmaster 2>/dev/null || true
-fi
-# Packet capture, network/hardening audit, metadata anonymiser & YARA malware rules (allow non-root capture via wireshark group)
-echo "wireshark-common wireshark-common/install-setuid boolean true" | chroot "$ROOTFS_DIR" debconf-set-selections 2>/dev/null || true
-DEBIAN_FRONTEND=noninteractive chroot "$ROOTFS_DIR" apt-get install -y --no-install-recommends wireshark tshark nmap lynis mat2 yara || true
+# Wayland desktop notifications, screenshots, clipboard guard & audio mixer
+DEBIAN_FRONTEND=noninteractive chroot "$ROOTFS_DIR" apt-get install -y --no-install-recommends mako-notifier libnotify-bin grim slurp wl-clipboard alsa-utils pipewire-audio wireplumber || true
 # Retro BBS terminal dialer tools (Telnet, Netcat & CP437 ANSI art translator)
-DEBIAN_FRONTEND=noninteractive chroot "$ROOTFS_DIR" apt-get install -y --no-install-recommends inetutils-telnet netcat-openbsd || true
-DEBIAN_FRONTEND=noninteractive chroot "$ROOTFS_DIR" apt-get install -y --no-install-recommends luit || true
+DEBIAN_FRONTEND=noninteractive chroot "$ROOTFS_DIR" apt-get install -y --no-install-recommends inetutils-telnet netcat-openbsd luit || true
+
+if [[ "$PROFILE" == "full" ]]; then
+  # Optional Safing Portmaster privacy firewall & encrypted DNS (disabled at boot by default to avoid OpenSnitch nfqueue conflict; auto-starts on launch)
+  DEBIAN_FRONTEND=noninteractive chroot "$ROOTFS_DIR" apt-get install -y --no-install-recommends libnetfilter-queue1 || true
+  if curl -fsSL "https://updates.safing.io/latest/linux_amd64/packages/portmaster-installer.deb" -o "${ROOTFS_DIR}/tmp/portmaster-installer.deb"; then
+    DEBIAN_FRONTEND=noninteractive chroot "$ROOTFS_DIR" apt-get install -y /tmp/portmaster-installer.deb || true
+    rm -f "${ROOTFS_DIR}/tmp/portmaster-installer.deb"
+    chroot "$ROOTFS_DIR" systemctl disable portmaster 2>/dev/null || true
+  fi
+  # Packet capture, network/hardening audit, metadata anonymiser & YARA malware rules (allow non-root capture via wireshark group)
+  echo "wireshark-common wireshark-common/install-setuid boolean true" | chroot "$ROOTFS_DIR" debconf-set-selections 2>/dev/null || true
+  DEBIAN_FRONTEND=noninteractive chroot "$ROOTFS_DIR" apt-get install -y --no-install-recommends wireshark tshark nmap lynis mat2 yara || true
+fi
 
 # Install official Brave Browser from Brave's signed Debian APT repository
 curl -fsSL https://brave-browser-apt-release.s3.brave.com/brave-browser-archive-keyring.gpg \
@@ -118,19 +135,20 @@ DEBIAN_FRONTEND=noninteractive chroot "$ROOTFS_DIR" apt-get install -y --no-inst
 # Make Brave Browser the OS-wide default browser
 chroot "$ROOTFS_DIR" update-alternatives --set x-www-browser /usr/bin/brave-browser-stable 2>/dev/null || true
 
-# Install RetroArch & open-source libretro cores for Game Room (optional cores won't fail build)
-DEBIAN_FRONTEND=noninteractive chroot "$ROOTFS_DIR" apt-get install -y --no-install-recommends retroarch || true
-DEBIAN_FRONTEND=noninteractive chroot "$ROOTFS_DIR" apt-get install -y --no-install-recommends \
-  libretro-nestopia libretro-snes9x libretro-mgba libretro-genesisplusgx libretro-mupen64plus-next || true
+if [[ "$PROFILE" == "full" ]]; then
+  # Install RetroArch & open-source libretro cores for Game Room (optional cores won't fail build)
+  DEBIAN_FRONTEND=noninteractive chroot "$ROOTFS_DIR" apt-get install -y --no-install-recommends retroarch || true
+  DEBIAN_FRONTEND=noninteractive chroot "$ROOTFS_DIR" apt-get install -y --no-install-recommends \
+    libretro-nestopia libretro-snes9x libretro-mgba libretro-genesisplusgx libretro-mupen64plus-next || true
 
-# Pre-install Docker engine for 1-Click Docker Ollama Copilot & PipeWire audio (optional)
-DEBIAN_FRONTEND=noninteractive chroot "$ROOTFS_DIR" apt-get install -y --no-install-recommends docker.io || true
-DEBIAN_FRONTEND=noninteractive chroot "$ROOTFS_DIR" apt-get install -y --no-install-recommends pipewire-audio wireplumber || true
+  # Pre-install Docker engine for 1-Click Docker Ollama Copilot (optional)
+  DEBIAN_FRONTEND=noninteractive chroot "$ROOTFS_DIR" apt-get install -y --no-install-recommends docker.io || true
 
-# Pre-install FlowAmp Music Player (.deb from https://github.com/petebiggam357/flowamp)
-if curl -fsSL "https://github.com/petebiggam357/flowamp/releases/download/v0.0.1-alpha/FlowAmp-0.0.1-alpha-linux-x64.deb" -o "${ROOTFS_DIR}/tmp/flowamp.deb"; then
-  DEBIAN_FRONTEND=noninteractive chroot "$ROOTFS_DIR" apt-get install -y /tmp/flowamp.deb || true
-  rm -f "${ROOTFS_DIR}/tmp/flowamp.deb"
+  # Pre-install FlowAmp Music Player (.deb from https://github.com/petebiggam357/flowamp)
+  if curl -fsSL "https://github.com/petebiggam357/flowamp/releases/download/v0.0.1-alpha/FlowAmp-0.0.1-alpha-linux-x64.deb" -o "${ROOTFS_DIR}/tmp/flowamp.deb"; then
+    DEBIAN_FRONTEND=noninteractive chroot "$ROOTFS_DIR" apt-get install -y /tmp/flowamp.deb || true
+    rm -f "${ROOTFS_DIR}/tmp/flowamp.deb"
+  fi
 fi
 
 echo "[3/6] Installing Project RAD runtime, Wallet & Security GUIs, Brave policy, Wallpaper & user 'rad'..."
@@ -144,6 +162,7 @@ mkdir -p \
   "${ROOTFS_DIR}/etc/xdg/waybar" \
   "${ROOTFS_DIR}/etc/xdg/fuzzel" \
   "${ROOTFS_DIR}/etc/xdg/foot" \
+  "${ROOTFS_DIR}/etc/xdg/mako" \
   "${ROOTFS_DIR}/etc/ssh/sshd_config.d" \
   "${ROOTFS_DIR}/etc/sysctl.d" \
   "${ROOTFS_DIR}/etc/nftables.d" \
@@ -161,6 +180,7 @@ cp "${ROOT_DIR}/ui/gameroom-bg.jpg" "${ROOTFS_DIR}/usr/share/project-rad/ui/game
 cp "${ROOT_DIR}/ui/settings.html" "${ROOTFS_DIR}/usr/share/project-rad/ui/settings.html"
 cp "${ROOT_DIR}/ui/solitaire.html" "${ROOTFS_DIR}/usr/share/project-rad/ui/solitaire.html"
 cp "${ROOT_DIR}/ui/bbs.html" "${ROOTFS_DIR}/usr/share/project-rad/ui/bbs.html"
+cp "${ROOT_DIR}/ui/gate.html" "${ROOTFS_DIR}/usr/share/project-rad/ui/gate.html"
 mkdir -p "${ROOTFS_DIR}/usr/share/project-rad/ui/wallpapers"
 cp "${ROOT_DIR}/ui/wallpapers/"*.jpg "${ROOTFS_DIR}/usr/share/project-rad/ui/wallpapers/"
 cp "${ROOT_DIR}/os-builder/configs/rad-brave-policy.json" "${ROOTFS_DIR}/etc/brave/policies/managed/rad-policy.json"
@@ -184,6 +204,15 @@ cp "${ROOT_DIR}/os-builder/desktop-session/rad-bbs-dial" "${ROOTFS_DIR}/usr/bin/
 chmod +x "${ROOTFS_DIR}/usr/bin/rad-bbs-dial"
 cp "${ROOT_DIR}/os-builder/desktop-session/rad-flowamp" "${ROOTFS_DIR}/usr/bin/rad-flowamp"
 chmod +x "${ROOTFS_DIR}/usr/bin/rad-flowamp"
+cp "${ROOT_DIR}/os-builder/desktop-session/rad-first-boot" "${ROOTFS_DIR}/usr/bin/rad-first-boot"
+chmod +x "${ROOTFS_DIR}/usr/bin/rad-first-boot"
+cp "${ROOT_DIR}/os-builder/desktop-session/rad-screenshot" "${ROOTFS_DIR}/usr/bin/rad-screenshot"
+chmod +x "${ROOTFS_DIR}/usr/bin/rad-screenshot"
+cp "${ROOT_DIR}/os-builder/desktop-session/rad-clip-guard" "${ROOTFS_DIR}/usr/bin/rad-clip-guard"
+chmod +x "${ROOTFS_DIR}/usr/bin/rad-clip-guard"
+cp "${ROOT_DIR}/os-builder/desktop-session/rad-gate" "${ROOTFS_DIR}/usr/bin/rad-gate"
+chmod +x "${ROOTFS_DIR}/usr/bin/rad-gate"
+cp "${ROOT_DIR}/os-builder/desktop-session/mako.conf" "${ROOTFS_DIR}/etc/xdg/mako/config"
 cp "${ROOT_DIR}/os-builder/desktop-session/waybar-config.json" "${ROOTFS_DIR}/etc/xdg/waybar/config.jsonc"
 cp "${ROOT_DIR}/os-builder/desktop-session/waybar-style.css" "${ROOTFS_DIR}/etc/xdg/waybar/style.css"
 cp "${ROOT_DIR}/os-builder/desktop-session/fuzzel.ini" "${ROOTFS_DIR}/etc/xdg/fuzzel/fuzzel.ini"
@@ -215,6 +244,7 @@ chmod +x "${ROOTFS_DIR}/usr/bin/rad-browser"
 
 # Clean desktop entries for the top-left RAD drop-down menu (and hide raw foot clutter)
 mkdir -p "${ROOTFS_DIR}/usr/share/applications"
+cp "${ROOT_DIR}/desktop/rad-run.desktop" "${ROOTFS_DIR}/usr/share/applications/rad-run.desktop"
 cat > "${ROOTFS_DIR}/usr/share/applications/rad-wallet.desktop" <<'EOF'
 [Desktop Entry]
 Name=RAD Vault ATM (Multi-Chain Wallet)
@@ -404,6 +434,11 @@ menuentry "Project RAD OS 0.0.1-alpha — Graphical Wayland Desktop (Debian)" {
     initrd /boot/initrd.img
 }
 
+menuentry "Project RAD OS 0.0.1-alpha — Amnesic Live RAM Mode (Zero Host Writes)" {
+    linux /boot/vmlinuz root=LABEL=RAD_CORE ro rootwait rad.mode=ram toram quiet loglevel=3 tsc=nowatchdog
+    initrd /boot/initrd.img
+}
+
 menuentry "Project RAD OS 0.0.1-alpha — Terminal-Only Mode (Zero-Overhead CLI)" {
     linux /boot/vmlinuz root=LABEL=RAD_CORE rw rootwait rad.mode=cli loglevel=3 tsc=nowatchdog
     initrd /boot/initrd.img
@@ -438,13 +473,19 @@ umount "${ROOTFS_DIR}/sys"
 umount "${ROOTFS_DIR}/proc"
 umount "${ROOTFS_DIR}/dev"
 
-echo "[5/6] Creating 4800 MB GPT USB disk image (${USB_IMG})..."
+IMG_MB="4800"
+PART_END="4799MiB"
+if [[ "$PROFILE" == "core" ]]; then
+  IMG_MB="2400"
+  PART_END="2399MiB"
+fi
+echo "[5/6] Creating ${IMG_MB} MB GPT USB disk image (${USB_IMG}, profile=${PROFILE})..."
 rm -f "$USB_IMG"
-truncate -s 4800M "$USB_IMG"
+truncate -s "${IMG_MB}M" "$USB_IMG"
 parted -s "$USB_IMG" mklabel gpt
 parted -s "$USB_IMG" mkpart ESP fat32 1MiB 193MiB
 parted -s "$USB_IMG" set 1 esp on
-parted -s "$USB_IMG" mkpart RAD_CORE ext4 193MiB 4799MiB
+parted -s "$USB_IMG" mkpart RAD_CORE ext4 193MiB "$PART_END"
 
 LOOP_DEV="$(losetup --find --show --partscan "$USB_IMG")"
 partprobe "$LOOP_DEV" 2>/dev/null || true

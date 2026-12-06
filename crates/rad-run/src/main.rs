@@ -25,7 +25,7 @@ use landlock::probe_kernel_security;
 use profiles::{prepare_app_sandbox, scan_extracted_macos_apps};
 use rad_pq::{sha256_file, to_hex, verify_file_hybrid};
 use router::{backend_available, find_in_path, plan_execution};
-use sandbox::{execute_sandboxed, SandboxConfig};
+use sandbox::{execute_sandboxed, execute_with_native_landlock, SandboxConfig};
 use server::serve_ui;
 use usb_wizard::cmd_usb_wizard;
 use std::env;
@@ -323,11 +323,6 @@ fn cmd_run(args: &[String]) -> i32 {
         return 1;
     }
 
-    if !dry_run && !find_in_path("bwrap") {
-        eprintln!("error: Bubblewrap (`bwrap`) is required for Zero-Trust sandboxing.");
-        return 1;
-    }
-
     if !dry_run && !backend_available(&plan) {
         eprintln!(
             "error: required runner '{}' is not installed on this host.",
@@ -339,10 +334,37 @@ fn cmd_run(args: &[String]) -> i32 {
         return 1;
     }
 
+    if !dry_run && !find_in_path("bwrap") {
+        eprintln!("[WARN] Bubblewrap (`bwrap`) not found; falling back to native Linux Landlock LSM enforcement.");
+        let mut cmd = std::process::Command::new(&plan.command[0]);
+        cmd.args(&plan.command[1..]);
+        let mut ro_paths = vec![
+            "/usr".to_string(),
+            "/bin".to_string(),
+            "/sbin".to_string(),
+            "/lib".to_string(),
+            "/lib64".to_string(),
+            "/etc".to_string(),
+            path_str.clone(),
+        ];
+        if let Some(ref ws) = ro_workspace {
+            ro_paths.push(ws.display().to_string());
+        }
+        let rw_paths = vec!["/tmp".to_string()];
+        return match execute_with_native_landlock(&mut cmd, &ro_paths, &rw_paths) {
+            Ok(status) => status.code().unwrap_or(0),
+            Err(e) => {
+                eprintln!("error: Landlock execution failed: {}", e);
+                1
+            }
+        };
+    }
+
     let cfg = SandboxConfig {
         allow_network,
         dry_run,
         ai_agent_mode,
+        enforce_landlock: true,
         ro_workspace,
         persistent_paths,
     };

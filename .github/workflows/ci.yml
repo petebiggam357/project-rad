@@ -33,6 +33,23 @@ jobs:
           ./target/release/rad-run agent doctor
           ./target/release/rad-run crypto status
 
+      - name: Validate desktop configs, shell scripts & Control Center HTTP endpoints
+        run: |
+          for s in os-builder/desktop-session/rad-bbs-dial os-builder/desktop-session/rad-flowamp os-builder/desktop-session/rad-first-boot os-builder/desktop-session/rad-screenshot os-builder/desktop-session/rad-clip-guard os-builder/desktop-session/rad-gate os-builder/desktop-session/rad-desktop-ctl os-builder/desktop-session/autostart; do
+            sh -n "$s"
+          done
+          bash -n os-builder/build-debian-usb.sh
+          python3 -c "import xml.etree.ElementTree as ET, json; ET.parse('os-builder/desktop-session/menu.xml'); ET.parse('os-builder/desktop-session/rc.xml'); json.load(open('os-builder/desktop-session/waybar-config.json')); print('Desktop XML/JSON OK')"
+          ./target/release/rad-run serve --port 17420 >/tmp/rad-ci-srv.log 2>&1 &
+          SRV_PID=$!
+          trap "kill $SRV_PID 2>/dev/null || true" EXIT
+          sleep 1
+          for route in / /wallet /security /gameroom /solitaire /bbs /settings /gate /api/doctor /api/encryption-proof /api/security-suite /api/hw-signers; do
+            code=$(curl -s -o /dev/null -w "%{http_code}" "http://127.0.0.1:17420${route}")
+            echo "GET ${route} -> ${code}"
+            test "$code" = "200"
+          done
+
   cross-compile-arm64:
     name: Cross-Compile ARM64 (Apple Silicon / SBCs)
     runs-on: ubuntu-latest

@@ -126,6 +126,7 @@
         </div>
         <div class="actions">
           <button class="btn secondary" onclick="loadEncryptionProof()">🔄 Re-Audit All</button>
+          <button class="btn launch" onclick="runAiSecurityAnalyst()">🤖 Offline AI Security Analyst</button>
           <button class="btn" onclick="downloadProofReport()">📄 Download Proof Report (.txt)</button>
         </div>
       </div>
@@ -173,6 +174,8 @@
         </div>
         <pre class="cmd" id="indepCmds" style="white-space:pre-wrap; line-height:1.45;">rad encryption-audit</pre>
       </div>
+
+      <div class="console" id="aiAnalystOut" style="color:#a5f3fc;">🤖 Offline AI Security Analyst ready — click "Offline AI Security Analyst" above to audit your live encryption/LSM posture using local Ollama (or deterministic offline rules when Ollama is stopped).</div>
     </section>
 
     <section class="card" style="padding:18px 22px;">
@@ -477,6 +480,29 @@
     function copyVerifyCmds() {
       navigator.clipboard?.writeText(document.getElementById("indepCmds").textContent);
       logSec("Copied independent verification commands to clipboard.");
+    }
+
+    async function runAiSecurityAnalyst() {
+      const box = document.getElementById("aiAnalystOut");
+      box.style.color = "#fde047";
+      box.textContent = "Analyzing live Proof of Encryption, swap leaks, Landlock ABI & firewall posture locally…";
+      try {
+        const res = await fetch("/api/security-ai-analyze", {
+          method: "POST",
+          headers: { "X-Rad-Token": window.__RAD_TOKEN__ || "" },
+          body: "analyze"
+        }).then((r) => r.json());
+        if (!res.ok) {
+          box.style.color = "#fb7185";
+          box.textContent = "Analysis error: " + res.error;
+          return;
+        }
+        box.style.color = "#a5f3fc";
+        box.textContent = `[SOURCE: ${res.source}]\n${res.analysis}`;
+      } catch (e) {
+        box.style.color = "#fb7185";
+        box.textContent = "Failed to run security analyst: " + e;
+      }
     }
 
     function downloadProofReport() {

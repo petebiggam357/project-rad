@@ -470,6 +470,33 @@
         <button class="btn" onclick="verifyWalletProof()">✅ Run Cryptographic Proof Check</button>
       </div>
     </section>
+
+    <!-- Offline Cryptographic Signer & USB Hardware Signer Bridge -->
+    <section class="card" style="border-color:rgba(232,121,249,0.38);">
+      <div class="head">
+        <div>
+          <div class="title">✍️ Offline Vault Payload Signer &amp; Hardware Signer Detection</div>
+          <div class="sub">Sign messages or unsigned transaction payloads inside the encrypted vault (`secp256k1` / `Ed25519`) without exposing private keys to the browser, or audit attached Ledger/Trezor/YubiKey HID devices.</div>
+        </div>
+        <button class="btn secondary" onclick="refreshHwSigners()">🔌 Scan USB Hardware Signers</button>
+      </div>
+      <div class="status-log" id="hwSignerStatus" style="color:#c4b5fd;">Scanning /sys/class/hidraw for Ledger, Trezor, and FIDO2/YubiKey devices…</div>
+      <div style="display:flex; gap:8px; flex-wrap:wrap; align-items:center;">
+        <select id="signChain" style="background:#030712; color:#f8fafc; border:1px solid rgba(56,189,248,0.35); border-radius:9px; padding:9px 12px; font-weight:700;">
+          <option value="XRP">$XRP (secp256k1)</option>
+          <option value="XAH">$XAH (secp256k1)</option>
+          <option value="BTC">$BTC (secp256k1)</option>
+          <option value="ETH">$ETH (secp256k1)</option>
+          <option value="SOL">$SOL (Ed25519)</option>
+          <option value="XMR">$XMR (Spend HMAC)</option>
+          <option value="ZEC">$ZEC (secp256k1)</option>
+        </select>
+        <input id="signPass" type="password" placeholder="Vault passphrase…" style="min-width:170px; background:#030712; color:#f8fafc; border:1px solid rgba(56,189,248,0.32); border-radius:9px; padding:9px 12px; font-size:12.5px;" />
+        <input id="signPayload" type="text" placeholder="Message or unsigned tx hash/JSON to sign offline…" style="flex:1; min-width:240px; background:#030712; color:#f8fafc; border:1px solid rgba(56,189,248,0.32); border-radius:9px; padding:9px 12px; font-size:12.5px;" />
+        <button class="btn" onclick="signOfflinePayload()">✍️ Sign Offline</button>
+      </div>
+      <div class="status-log" id="signOut">Enter passphrase + payload and click "Sign Offline" to generate a real signature proof.</div>
+    </section>
   </main>
 
   <script>
@@ -882,7 +909,56 @@
     function copyRecoverySeed() {
       if (!lastRecoverySeed) return;
       navigator.clipboard?.writeText(lastRecoverySeed);
-      log("Copied 256-bit recovery seed to clipboard. Clear clipboard after saving offline!");
+      fetch("/api/clipboard-wipe", {
+        method: "POST",
+        headers: { "X-Rad-Token": window.__RAD_TOKEN__ || "" },
+        body: "30"
+      }).catch(() => {});
+      log("Copied 256-bit recovery seed to clipboard. RAD Privacy Guard will auto-clear clipboard in 30 seconds!");
+    }
+
+    async function refreshHwSigners() {
+      const box = document.getElementById("hwSignerStatus");
+      try {
+        const res = await fetch("/api/hw-signers").then((r) => r.json());
+        if (!res.devices || !res.devices.length) {
+          box.textContent = "No Ledger, Trezor, or FIDO2/YubiKey USB HID devices detected right now. Plug one in (or enable USB passthrough in VirtualBox) and click Scan.";
+        } else {
+          box.textContent = res.devices.map((d) => `DETECTED: ${d.vendor} — ${d.product} (${d.hidraw})`).join("\n");
+        }
+      } catch (e) {
+        box.textContent = "Hardware signer probe failed: " + e;
+      }
+    }
+
+    async function signOfflinePayload() {
+      const sym = document.getElementById("signChain").value;
+      const pass = document.getElementById("signPass").value;
+      const payload = document.getElementById("signPayload").value;
+      const out = document.getElementById("signOut");
+      if (!pass || !payload.trim()) {
+        out.textContent = "Enter both your vault passphrase and a payload/tx string to sign.";
+        return;
+      }
+      out.textContent = `Decrypting ${sym} key in memory & signing offline…`;
+      const res = await fetch("/api/vault-sign", {
+        method: "POST",
+        headers: { "X-Rad-Token": window.__RAD_TOKEN__ || "" },
+        body: `${sym}|${pass}|${payload}`
+      }).then((r) => r.json());
+      if (!res.ok) {
+        out.style.color = "#fb7185";
+        out.textContent = "SIGN FAILED: " + res.error;
+        return;
+      }
+      out.style.color = "#6ee7b7";
+      out.textContent =
+        `✅ OFFLINE SIGNATURE GENERATED (keys wiped from RAM)\n` +
+        `Chain     : $${res.symbol} (${res.algorithm})\n` +
+        `Address   : ${res.address}\n` +
+        `Pubkey    : ${res.pubkey_hex}\n` +
+        `SHA-256   : ${res.payload_sha256}\n` +
+        `Signature : ${res.signature_hex}`;
     }
 
     function dismissRecovery() {
@@ -892,6 +968,7 @@
     }
 
     refreshStatus();
+    refreshHwSigners();
   </script>
 </body>
 </html>

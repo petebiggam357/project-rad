@@ -154,6 +154,12 @@
       <item label="🔎 Nmap Localhost Port Audit">
         <action name="Execute" command="tubular -e sh -c 'nmap -sV 127.0.0.1; echo Press Enter to close...; read _'" />
       </item>
+      <item label="🛡️ Sandbox App Gate (Inspect &amp; Run)">
+        <action name="Execute" command="rad-gate" />
+      </item>
+      <item label="🔐 First-Boot Password &amp; Encryption Setup">
+        <action name="Execute" command="rad-first-boot --force" />
+      </item>
     </menu>
     <menu id="games-menu" label="🕹️ Games">
       <item label="🕹️ Game Room (Retro Multi-System Arcade)">
@@ -211,6 +217,12 @@
     </item>
     <item label="📁 File Manager">
       <action name="Execute" command="pcmanfm" />
+    </item>
+    <item label="📸 Screenshot (Full Screen)">
+      <action name="Execute" command="rad-screenshot full" />
+    </item>
+    <item label="✂️ Screenshot (Select Region)">
+      <action name="Execute" command="rad-screenshot region" />
     </item>
     <separator />
     <item label="🔄 Reboot">

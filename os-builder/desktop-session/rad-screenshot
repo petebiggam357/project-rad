@@ -1,0 +1,35 @@
+#!/bin/sh
+# Project RAD OS — Wayland Screenshot & Clipboard Helper (grim + slurp + wl-copy + notify-send)
+# Usage: rad-screenshot [full|region]
+
+set -u
+
+MODE="${1:-full}"
+OUT_DIR="${HOME}/Pictures/Screenshots"
+mkdir -p "$OUT_DIR"
+OUT_FILE="${OUT_DIR}/rad-$(date +%Y%m%d-%H%M%S).png"
+
+if ! command -v grim >/dev/null 2>&1; then
+  command -v notify-send >/dev/null 2>&1 && notify-send "RAD Screenshot" "grim is not installed (sudo apt install grim slurp)."
+  exit 1
+fi
+
+if [ "$MODE" = "region" ]; then
+  if ! command -v slurp >/dev/null 2>&1; then
+    notify-send "RAD Screenshot" "slurp not installed; capturing full screen instead." 2>/dev/null || true
+    grim "$OUT_FILE"
+  else
+    GEOM="$(slurp 2>/dev/null || true)"
+    [ -z "$GEOM" ] && exit 0
+    grim -g "$GEOM" "$OUT_FILE"
+  fi
+else
+  grim "$OUT_FILE"
+fi
+
+if [ -f "$OUT_FILE" ]; then
+  if command -v wl-copy >/dev/null 2>&1; then
+    wl-copy < "$OUT_FILE" 2>/dev/null || true
+  fi
+  command -v notify-send >/dev/null 2>&1 && notify-send "RAD Screenshot Saved" "Saved to ${OUT_FILE} (copied to clipboard)"
+fi

@@ -1,0 +1,51 @@
+#!/bin/sh
+# Project RAD OS — First-Boot Password & Encryption Setup Prompt
+# Runs once automatically on initial desktop login (or manually with --force)
+
+set -u
+
+CONF_DIR="${XDG_CONFIG_HOME:-$HOME/.config}/project-rad"
+FLAG="${CONF_DIR}/.first-boot-done"
+mkdir -p "$CONF_DIR"
+
+if [ "${1:-}" != "--force" ] && [ -f "$FLAG" ]; then
+  exit 0
+fi
+
+WIZARD_CMD='
+clear
+printf "\033[1;36m░░▒▒▓▓ PROJECT RAD OS // FIRST-BOOT SECURITY WIZARD ▓▓▒▒░░\033[0m\n"
+echo ""
+echo "Default user password is '\''rad'\''. Change it now if this USB/VM leaves your desk."
+printf "Change password for user '\''rad'\'' now? [y/N]: "
+read ans
+case "$ans" in
+  y|Y|yes|YES)
+    passwd || true
+    ;;
+esac
+echo ""
+echo "=== Live Encryption Posture Audit ==="
+rad encryption-audit 2>/dev/null || true
+echo ""
+echo "Tips:"
+echo " - Boot '\''Amnesic Live RAM Mode'\'' in GRUB for zero host disk writes."
+echo " - Create your encrypted 7-chain wallet in RAD Vault ATM (/wallet)."
+echo " - Sensitive seeds copy with a 30s auto-wipe clipboard guard."
+touch "'"$FLAG"'"
+echo ""
+printf "Setup recorded. Press Enter to launch desktop..."
+read _
+'
+
+for term in tubular foot cosmic-term kitty alacritty xfce4-terminal konsole gnome-terminal xterm x-terminal-emulator; do
+  if command -v "$term" >/dev/null 2>&1; then
+    case "$term" in
+      gnome-terminal) exec "$term" -- sh -c "$WIZARD_CMD" ;;
+      kitty) exec "$term" sh -c "$WIZARD_CMD" ;;
+      *) exec "$term" -e sh -c "$WIZARD_CMD" ;;
+    esac
+  fi
+done
+
+touch "$FLAG"

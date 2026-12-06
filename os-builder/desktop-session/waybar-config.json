@@ -5,7 +5,7 @@
   "spacing": 4,
   "modules-left": ["custom/rad", "custom/brave", "custom/wallet", "custom/security", "custom/gameroom", "custom/bbs", "custom/terminal", "custom/files"],
   "modules-center": ["clock"],
-  "modules-right": ["custom/pq", "cpu", "memory", "network", "custom/settings", "custom/power"],
+  "modules-right": ["custom/pq", "cpu", "memory", "network", "custom/volume", "custom/settings", "custom/power"],
 
   "custom/rad": {
     "format": "◈ RAD",
@@ -63,7 +63,18 @@
   "network": {
     "format-ethernet": "NET",
     "format-wifi": "WIFI",
-    "format-disconnected": "OFFLINE"
+    "format-disconnected": "OFFLINE",
+    "on-click": "sh -c 'tubular -e nmtui &'",
+    "tooltip": "Click to open NetworkManager Wi-Fi / VPN picker (nmtui)"
+  },
+  "custom/volume": {
+    "exec": "sh -c 'v=$(wpctl get-volume @DEFAULT_AUDIO_SINK@ 2>/dev/null); case \"$v\" in *MUTED*) echo \"🔇 MUTE\" ;; \"Volume: \"*) pct=$(echo \"$v\" | awk \"{printf \\\"%.0f\\\", \\$2*100}\"); echo \"🔊 ${pct}%\" ;; *) echo \"🔊\" ;; esac'",
+    "interval": 3,
+    "on-click": "wpctl set-mute @DEFAULT_AUDIO_SINK@ toggle",
+    "on-click-right": "sh -c 'tubular -e alsamixer &'",
+    "on-scroll-up": "wpctl set-volume -l 1.5 @DEFAULT_AUDIO_SINK@ 5%+",
+    "on-scroll-down": "wpctl set-volume @DEFAULT_AUDIO_SINK@ 5%-",
+    "tooltip": "Click: Mute | Scroll: Volume | Right-Click: alsamixer"
   },
   "custom/settings": {
     "format": "⚙️",

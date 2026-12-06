@@ -19,6 +19,16 @@ if command -v waybar >/dev/null 2>&1; then
   waybar -c /etc/xdg/waybar/config.jsonc -s /etc/xdg/waybar/style.css >/tmp/rad-waybar.log 2>&1 &
 fi
 
+# 2b. Start Mako Wayland notification daemon
+if command -v mako >/dev/null 2>&1; then
+  mako -c /etc/xdg/mako/config >/tmp/rad-mako.log 2>&1 &
+fi
+
+# 2c. Prompt first-boot password & encryption check once per user profile
+if command -v rad-first-boot >/dev/null 2>&1; then
+  (sleep 3 && rad-first-boot) >/tmp/rad-first-boot.log 2>&1 &
+fi
+
 # 3. Start OpenSnitch interactive anti-spyware / AI egress firewall UI if installed
 if command -v opensnitch-ui >/dev/null 2>&1; then
   opensnitch-ui >/tmp/rad-opensnitch.log 2>&1 &

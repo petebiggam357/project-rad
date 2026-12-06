@@ -41,5 +41,20 @@
     <keybind key="W-Up">
       <action name="ToggleMaximize" />
     </keybind>
+    <keybind key="Print">
+      <action name="Execute" command="rad-screenshot full" />
+    </keybind>
+    <keybind key="S-Print">
+      <action name="Execute" command="rad-screenshot region" />
+    </keybind>
+    <keybind key="XF86AudioRaiseVolume">
+      <action name="Execute" command="wpctl set-volume -l 1.5 @DEFAULT_AUDIO_SINK@ 5%+" />
+    </keybind>
+    <keybind key="XF86AudioLowerVolume">
+      <action name="Execute" command="wpctl set-volume @DEFAULT_AUDIO_SINK@ 5%-" />
+    </keybind>
+    <keybind key="XF86AudioMute">
+      <action name="Execute" command="wpctl set-mute @DEFAULT_AUDIO_SINK@ toggle" />
+    </keybind>
   </keyboard>
 </labwc_config>

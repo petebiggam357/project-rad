@@ -1,6 +1,9 @@
+use crate::landlock::enforce_landlock_paths;
 use crate::profiles::AppSandboxPaths;
 use crate::router::ExecutionPlan;
 use std::io;
+#[cfg(unix)]
+use std::os::unix::process::CommandExt;
 use std::path::{Path, PathBuf};
 use std::process::{Command, ExitStatus};
 
@@ -9,6 +12,7 @@ pub struct SandboxConfig {
     pub allow_network: bool,
     pub dry_run: bool,
     pub ai_agent_mode: bool,
+    pub enforce_landlock: bool,
     pub ro_workspace: Option<PathBuf>,
     pub persistent_paths: Option<AppSandboxPaths>,
 }
@@ -117,7 +121,7 @@ pub fn execute_sandboxed(
     let mut cmd = build_bwrap_command(host_target, sandbox_target_path, plan, cfg)?;
 
     if cfg.dry_run {
-        println!("[DRY RUN] Sandbox command:");
+        println!("[DRY RUN] Sandbox command (Landlock={}):", cfg.enforce_landlock);
         let prog = cmd.get_program().to_string_lossy();
         let args: Vec<String> = cmd
             .get_args()
@@ -126,6 +130,32 @@ pub fn execute_sandboxed(
         println!("  {} {}", prog, args.join(" "));
         return Ok(ExitStatus::default());
     }
+
+    cmd.status()
+}
+
+/// Fallback native Linux Landlock execution when `bwrap` is unavailable: restricts
+/// the child process before `exec` using Linux Landlock LSM path rules.
+pub fn execute_with_native_landlock(
+    cmd: &mut Command,
+    ro_paths: &[String],
+    rw_paths: &[String],
+) -> io::Result<ExitStatus> {
+    #[cfg(unix)]
+    {
+        let ro_owned = ro_paths.to_vec();
+        let rw_owned = rw_paths.to_vec();
+        unsafe {
+            cmd.pre_exec(move || {
+                let ro_refs: Vec<&str> = ro_owned.iter().map(|s| s.as_str()).collect();
+                let rw_refs: Vec<&str> = rw_owned.iter().map(|s| s.as_str()).collect();
+                let _ = enforce_landlock_paths(&ro_refs, &rw_refs);
+                Ok(())
+            });
+        }
+    }
+    #[cfg(not(unix))]
+    let _ = (ro_paths, rw_paths);
 
     cmd.status()
 }

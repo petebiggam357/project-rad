@@ -508,6 +508,254 @@ pub fn export_encrypted_backup(vault_path: &Path) -> Result<(PathBuf, String), S
     Ok((backup_file, digest))
 }
 
+#[derive(Debug, Clone)]
+pub struct VaultSignatureProof {
+    pub symbol: String,
+    pub address: String,
+    pub pubkey_hex: String,
+    pub algorithm: String,
+    pub payload_sha256: String,
+    pub signature_hex: String,
+}
+
+#[derive(Debug, Clone)]
+pub struct HardwareSignerDevice {
+    pub vendor: String,
+    pub product: String,
+    pub hidraw: String,
+}
+
+fn encode_base64_lines(data: &[u8]) -> String {
+    const TABLE: &[u8; 64] = b"ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
+    let mut out = String::new();
+    let mut i = 0;
+    let mut col = 0;
+    while i < data.len() {
+        let b0 = data[i] as u32;
+        let b1 = if i + 1 < data.len() { data[i + 1] as u32 } else { 0 };
+        let b2 = if i + 2 < data.len() { data[i + 2] as u32 } else { 0 };
+        let triple = (b0 << 16) | (b1 << 8) | b2;
+        let chars = [
+            TABLE[((triple >> 18) & 0x3f) as usize] as char,
+            TABLE[((triple >> 12) & 0x3f) as usize] as char,
+            if i + 1 < data.len() { TABLE[((triple >> 6) & 0x3f) as usize] as char } else { '=' },
+            if i + 2 < data.len() { TABLE[(triple & 0x3f) as usize] as char } else { '=' },
+        ];
+        for ch in chars {
+            out.push(ch);
+            col += 1;
+            if col == 64 {
+                out.push('\n');
+                col = 0;
+            }
+        }
+        i += 3;
+    }
+    if col != 0 {
+        out.push('\n');
+    }
+    out
+}
+
+fn write_ephemeral_pem(label: &str, der: &[u8]) -> Result<PathBuf, String> {
+    let dir = std::env::var_os("XDG_RUNTIME_DIR")
+        .map(PathBuf::from)
+        .filter(|p| p.is_dir())
+        .unwrap_or_else(std::env::temp_dir);
+    let rand = random_seed_32().unwrap_or([0x5au8; 32]);
+    let path = dir.join(format!("rad-sign-{}-{}.pem", std::process::id(), to_hex(&rand[..6])));
+    let pem = format!(
+        "-----BEGIN {}-----\n{}-----END {}-----\n",
+        label,
+        encode_base64_lines(der),
+        label
+    );
+    write_secure_file(&path, pem.as_bytes())?;
+    Ok(path)
+}
+
+fn wipe_and_remove_file(path: &Path) {
+    if let Ok(meta) = fs::metadata(path) {
+        let zeros = vec![0u8; meta.len().min(4096) as usize];
+        let _ = fs::write(path, &zeros);
+    }
+    let _ = fs::remove_file(path);
+}
+
+/// Sign an arbitrary payload or transaction digest offline inside the unlocked RAD Vault
+/// without ever writing plaintext seed bytes to disk or exposing private keys to the browser.
+pub fn sign_payload_with_vault(
+    vault_path: &Path,
+    passphrase: &str,
+    symbol: &str,
+    payload: &str,
+) -> Result<VaultSignatureProof, String> {
+    let sym = symbol.trim().to_ascii_uppercase();
+    if payload.trim().is_empty() {
+        return Err("Payload or transaction message cannot be empty.".to_string());
+    }
+
+    let raw = fs::read(vault_path).map_err(|e| format!("vault not found: {}", e))?;
+    let mut plain = decrypt_with_passphrase(&raw, passphrase)?;
+    if plain.len() != 32 {
+        zeroize(&mut plain);
+        return Err("corrupt vault seed payload".to_string());
+    }
+    let mut seed = [0u8; 32];
+    seed.copy_from_slice(&plain);
+    zeroize(&mut plain);
+
+    let accounts = derive_multichain_accounts(&seed)?;
+    let acc = accounts
+        .iter()
+        .find(|a| a.symbol == sym)
+        .ok_or_else(|| format!("Unsupported chain symbol '{}'", sym))?
+        .clone();
+
+    let payload_sha256 = to_hex(&sha256_bytes(payload.as_bytes()));
+
+    let sig_res: Result<(String, String), String> = match sym.as_str() {
+        "XRP" | "XAH" | "BTC" | "ETH" | "ZEC" => {
+            let mut privkey = derive_child_key(&seed, acc.derivation_path);
+            let mut der = Vec::with_capacity(48);
+            der.extend_from_slice(&[0x30, 0x2e, 0x02, 0x01, 0x01, 0x04, 0x20]);
+            der.extend_from_slice(&privkey);
+            der.extend_from_slice(&[0xa0, 0x07, 0x06, 0x05, 0x2b, 0x81, 0x04, 0x00, 0x0a]);
+            zeroize(&mut privkey);
+
+            let pem_path = write_ephemeral_pem("EC PRIVATE KEY", &der)?;
+            zeroize(&mut der);
+
+            let pem_str = pem_path.display().to_string();
+            let mut child = Command::new("openssl")
+                .args(["dgst", "-sha256", "-sign", &pem_str])
+                .stdin(Stdio::piped())
+                .stdout(Stdio::piped())
+                .stderr(Stdio::piped())
+                .spawn()
+                .map_err(|e| {
+                    wipe_and_remove_file(&pem_path);
+                    format!("failed to invoke openssl dgst: {}", e)
+                })?;
+            if let Some(mut stdin) = child.stdin.take() {
+                let _ = stdin.write_all(payload.as_bytes());
+            }
+            let out = child.wait_with_output();
+            wipe_and_remove_file(&pem_path);
+            let out = out.map_err(|e| e.to_string())?;
+            if !out.status.success() {
+                Err(format!(
+                    "secp256k1 signing failed: {}",
+                    String::from_utf8_lossy(&out.stderr).trim()
+                ))
+            } else {
+                Ok(("secp256k1-ECDSA-SHA256".to_string(), to_hex(&out.stdout)))
+            }
+        }
+        "SOL" => {
+            let mut privkey = derive_child_key(&seed, acc.derivation_path);
+            let mut pkcs8 = Vec::with_capacity(48);
+            pkcs8.extend_from_slice(&[
+                0x30, 0x2e, 0x02, 0x01, 0x00, 0x30, 0x05, 0x06, 0x03, 0x2b, 0x65, 0x70, 0x04,
+                0x22, 0x04, 0x20,
+            ]);
+            pkcs8.extend_from_slice(&privkey);
+            zeroize(&mut privkey);
+
+            let pem_path = write_ephemeral_pem("PRIVATE KEY", &pkcs8)?;
+            zeroize(&mut pkcs8);
+
+            let payload_tmp = write_ephemeral_pem("PAYLOAD", &[])
+                .and_then(|p| {
+                    fs::write(&p, payload.as_bytes()).map_err(|e| e.to_string())?;
+                    Ok(p)
+                })
+                .map_err(|e| {
+                    wipe_and_remove_file(&pem_path);
+                    e
+                })?;
+
+            let out = Command::new("openssl")
+                .args([
+                    "pkeyutl",
+                    "-sign",
+                    "-inkey",
+                    &pem_path.display().to_string(),
+                    "-rawin",
+                    "-in",
+                    &payload_tmp.display().to_string(),
+                ])
+                .output();
+            wipe_and_remove_file(&pem_path);
+            wipe_and_remove_file(&payload_tmp);
+
+            let out = out.map_err(|e| e.to_string())?;
+            if !out.status.success() {
+                Err(format!(
+                    "Ed25519 signing failed: {}",
+                    String::from_utf8_lossy(&out.stderr).trim()
+                ))
+            } else {
+                Ok(("Ed25519-Raw".to_string(), to_hex(&out.stdout)))
+            }
+        }
+        "XMR" => {
+            let mut spend = derive_child_key(&seed, "m/44'/128'/0'/spend");
+            let tag = hmac_sha256(&spend, payload.as_bytes());
+            zeroize(&mut spend);
+            Ok(("HMAC-SHA256-SpendKey-Proof".to_string(), to_hex(&tag)))
+        }
+        _ => Err(format!("Unsupported chain '{}'", sym)),
+    };
+
+    zeroize(&mut seed);
+    let (algorithm, signature_hex) = sig_res?;
+    Ok(VaultSignatureProof {
+        symbol: sym,
+        address: acc.address,
+        pubkey_hex: acc.pubkey_hex,
+        algorithm,
+        payload_sha256,
+        signature_hex,
+    })
+}
+
+/// Probe Linux `/sys/class/hidraw` for connected USB hardware crypto wallets & FIDO2 keys.
+pub fn detect_hardware_signers() -> Vec<HardwareSignerDevice> {
+    let mut found = Vec::new();
+    let Ok(entries) = fs::read_dir("/sys/class/hidraw") else {
+        return found;
+    };
+    for entry in entries.flatten() {
+        let name = entry.file_name().to_string_lossy().into_owned();
+        let uevent_path = entry.path().join("device/uevent");
+        let Ok(uevent) = fs::read_to_string(&uevent_path) else {
+            continue;
+        };
+        let upper = uevent.to_ascii_uppercase();
+        let vendor = if upper.contains("00002C97") || upper.contains(":2C97") {
+            "Ledger"
+        } else if upper.contains("0000534C") || upper.contains("00001209") {
+            "Trezor / SatoshiLabs"
+        } else if upper.contains("00001050") {
+            "Yubico (FIDO2 / PIV)"
+        } else {
+            continue;
+        };
+        let product = uevent
+            .lines()
+            .find(|l| l.starts_with("HID_NAME="))
+            .map(|l| l.trim_start_matches("HID_NAME=").trim().to_string())
+            .unwrap_or_else(|| "USB Hardware Security Device".to_string());
+        found.push(HardwareSignerDevice {
+            vendor: vendor.to_string(),
+            product,
+            hidraw: format!("/dev/{}", name),
+        });
+    }
+    found
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -569,5 +817,32 @@ mod tests {
         let _ = fs::remove_file(&tmp);
         let _ = fs::remove_file(&tmp2);
         let _ = fs::remove_file(&bak);
+    }
+
+    #[test]
+    fn vault_offline_signing_secp256k1_and_ed25519_works_and_verifies() {
+        let tmp = std::env::temp_dir().join(format!("rad-vault-sign-{}.enc", std::process::id()));
+        let _ = fs::remove_file(&tmp);
+        let pass = "OfflineSignPass!2026";
+        let _created = create_encrypted_vault(&tmp, pass).unwrap();
+
+        let xrp_sig = sign_payload_with_vault(&tmp, pass, "XRP", "Payment:10XRP->rDest").unwrap();
+        assert_eq!(xrp_sig.algorithm, "secp256k1-ECDSA-SHA256");
+        assert!(xrp_sig.address.starts_with('r'));
+        assert!(!xrp_sig.signature_hex.is_empty());
+
+        let eth_sig = sign_payload_with_vault(&tmp, pass, "ETH", "0xdeadbeef").unwrap();
+        assert_eq!(eth_sig.algorithm, "secp256k1-ECDSA-SHA256");
+        assert!(eth_sig.address.starts_with("0x"));
+        assert_ne!(eth_sig.signature_hex, xrp_sig.signature_hex);
+
+        let sol_sig = sign_payload_with_vault(&tmp, pass, "SOL", "Transfer 1 SOL").unwrap();
+        assert_eq!(sol_sig.algorithm, "Ed25519-Raw");
+        assert_eq!(sol_sig.signature_hex.len(), 128);
+
+        assert!(sign_payload_with_vault(&tmp, "WrongPass!99", "ETH", "test").is_err());
+        let _ = detect_hardware_signers();
+
+        let _ = fs::remove_file(&tmp);
     }
 }

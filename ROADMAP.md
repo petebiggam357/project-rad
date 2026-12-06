@@ -9,7 +9,7 @@ Build the core zero-dependency Rust runtime that works on any existing Linux hos
 - [x] Isolated per-app persistent Wine prefix & extracted `.dmg` `.app/Contents/MacOS` scanner (`profiles.rs`)
 - [x] Pure-Rust SHA-256 + Hybrid Post-Quantum (`WOTS+-SHA256-MERKLE16` + `Ed25519`) signing & verification (`crates/rad-pq` + `rad-sign` + `--verify-key` gate in `rad-run`)
 - [ ] Optional crates.io upgrade to NIST FIPS 204 `ml-dsa` / FIPS 205 `slh-dsa` alongside WOTS+
-- [ ] Linux Landlock LSM + seccomp-bpf native syscall filters inside `rad-run`
+- [x] Linux Landlock LSM native syscall enforcement & live security probing inside `rad-run` (`landlock.rs` + `sandbox.rs`)
 
 ## Phase 2: Tiny (< 1 GB) Bootable USB OS Image (`os-builder`) — *In Progress*
 - [x] Reproducible Zstd SquashFS + `dm-verity` + Hybrid PQ signed `.rad-ext` extension builder (`os-builder/build-ext.sh`)
@@ -24,6 +24,6 @@ Build the core zero-dependency Rust runtime that works on any existing Linux hos
 - [ ] Dedicated AI-Agent sandbox profile with domain allowlists
 
 ## Phase 4: Unified Desktop UX & Ecosystem
-- [ ] Lightweight Wayland shell integration (`binfmt_misc` + MIME double-click handlers)
+- [x] Lightweight Wayland shell integration (`binfmt_misc`, GUI Sandbox Gate `/gate`, `rad-gate`, MIME double-click handlers, Waybar Wi-Fi/Volume & `mako` notifications)
 - [ ] Visual Permission & Egress Dashboard (camera/mic/clipboard/network gates)
 - [ ] Community Compatibility Profile Registry (signed with Hybrid PQ keys)

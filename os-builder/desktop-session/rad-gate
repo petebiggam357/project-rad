@@ -1,0 +1,18 @@
+#!/bin/sh
+# Project RAD OS — GUI Zero-Trust Sandbox Gate Opener
+# Triggered when double-clicking executables (.exe, .msi, .apk, .dmg, ELF)
+
+set -u
+
+TARGET="${1:-}"
+if [ -z "$TARGET" ]; then
+  exec rad-browser --app="http://127.0.0.1:7420/gate"
+fi
+
+if command -v python3 >/dev/null 2>&1; then
+  ENC="$(python3 -c 'import sys,urllib.parse;print(urllib.parse.quote(sys.argv[1]))' "$TARGET" 2>/dev/null || printf '%s' "$TARGET")"
+else
+  ENC="$TARGET"
+fi
+
+exec rad-browser --app="http://127.0.0.1:7420/gate?file=${ENC}"

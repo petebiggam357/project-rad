@@ -1,0 +1,22 @@
+#!/bin/sh
+# Project RAD OS — Sensitive Clipboard Auto-Clear Guard
+# Copies stdin to Wayland/X11 clipboard and clears it after N seconds (default 30).
+
+set -u
+
+SECS="${1:-30}"
+if command -v wl-copy >/dev/null 2>&1; then
+  wl-copy
+  (
+    sleep "$SECS"
+    wl-copy --clear 2>/dev/null || true
+    command -v notify-send >/dev/null 2>&1 && notify-send "RAD Privacy Guard" "Sensitive clipboard cleared after ${SECS}s."
+  ) >/dev/null 2>&1 &
+elif command -v xclip >/dev/null 2>&1; then
+  xclip -selection clipboard
+  (
+    sleep "$SECS"
+    printf '' | xclip -selection clipboard 2>/dev/null || true
+    command -v notify-send >/dev/null 2>&1 && notify-send "RAD Privacy Guard" "Sensitive clipboard cleared after ${SECS}s."
+  ) >/dev/null 2>&1 &
+fi

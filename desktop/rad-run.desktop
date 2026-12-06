@@ -1,9 +1,9 @@
 [Desktop Entry]
 Name=Project Rad Universal Runner
 Comment=Run Linux, Windows (.exe/.msi), macOS (.dmg), Android (.apk), and iOS (.ipa) apps in a Zero-Trust sandbox
-Exec=rad-run run %f
+Exec=rad-gate %f
 Icon=security-high
-Terminal=true
+Terminal=false
 Type=Application
 Categories=System;Utility;Security;
 MimeType=application/x-ms-dos-executable;application/x-msi;application/x-apple-diskimage;application/vnd.android.package-archive;application/octet-stream;application/x-executable;
