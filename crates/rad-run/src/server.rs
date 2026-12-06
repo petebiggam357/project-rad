@@ -98,6 +98,17 @@ fn handle_connection(mut stream: TcpStream, session_token: &str) {
         ("GET", "/gameroom") | ("GET", "/gameroom.html") => {
             serve_html_with_token(&mut stream, "ui/gameroom.html", session_token);
         }
+        ("GET", "/solitaire") | ("GET", "/solitaire.html") => {
+            serve_html_with_token(&mut stream, "ui/solitaire.html", session_token);
+        }
+        ("POST", "/api/launch-flowamp") => {
+            if auth_token != session_token {
+                send_response(&mut stream, "403 Forbidden", "application/json", r#"{"error":"invalid token"}"#);
+                return;
+            }
+            let json = launch_flowamp();
+            send_response(&mut stream, "200 OK", "application/json", &json);
+        }
         ("GET", "/settings") | ("GET", "/settings.html") => {
             serve_html_with_token(&mut stream, "ui/settings.html", session_token);
         }
@@ -1774,6 +1785,41 @@ fn apply_desktop_power(action: &str) -> String {
     }
 }
 
+fn flowamp_deb_url() -> &'static str {
+    "https://github.com/petebiggam357/flowamp/releases/download/v0.0.1-alpha/FlowAmp-0.0.1-alpha-linux-x64.deb"
+}
+
+fn launch_flowamp() -> String {
+    let mut cmd = if Path::new("/usr/bin/rad-flowamp").is_file() {
+        std::process::Command::new("/usr/bin/rad-flowamp")
+    } else if Path::new("os-builder/desktop-session/rad-flowamp").is_file() {
+        let mut c = std::process::Command::new("sh");
+        c.arg("os-builder/desktop-session/rad-flowamp");
+        c
+    } else if Path::new("/opt/FlowAmp/flowamp").is_file() {
+        let mut c = std::process::Command::new("/opt/FlowAmp/flowamp");
+        c.args(["--no-sandbox", "--password-store=basic"]);
+        c
+    } else if find_in_path("flowamp") {
+        let mut c = std::process::Command::new("flowamp");
+        c.args(["--no-sandbox", "--password-store=basic"]);
+        c
+    } else {
+        return format!(
+            r#"{{"ok":false,"error":"FlowAmp launcher not found. Download from {}"}}"#,
+            flowamp_deb_url()
+        );
+    };
+
+    match cmd.spawn() {
+        Ok(_) => r#"{"ok":true,"message":"Launched FlowAmp Music Player"}"#.to_string(),
+        Err(e) => format!(
+            r#"{{"ok":false,"error":"Failed to launch FlowAmp: {}"}}"#,
+            json_escape(&e.to_string())
+        ),
+    }
+}
+
 fn sanitize_bbs_name(name: &str) -> String {
     let mut cleaned: String = name
         .trim()
@@ -2033,5 +2079,12 @@ mod tests {
         assert!(is_allowed_security_tool("portmaster"));
         assert!(is_allowed_security_tool("opensnitch"));
         assert!(!is_allowed_security_tool("rm -rf /"));
+    }
+
+    #[test]
+    fn flowamp_release_deb_url_points_to_official_repo() {
+        let url = flowamp_deb_url();
+        assert!(url.starts_with("https://github.com/petebiggam357/flowamp/releases/"));
+        assert!(url.ends_with(".deb"));
     }
 }

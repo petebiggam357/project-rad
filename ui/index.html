@@ -773,6 +773,8 @@
       <button class="dock-item" onclick="window.location.href='/wallet'">💎 RAD Wallet</button>
       <button class="dock-item" onclick="window.location.href='/security'">🛡️ Security Suite</button>
       <button class="dock-item" onclick="window.location.href='/gameroom'">🕹️ Game Room</button>
+      <button class="dock-item" onclick="window.location.href='/solitaire'">🃏 Solitaire</button>
+      <button class="dock-item" onclick="launchFlowAmp()">🎵 FlowAmp</button>
       <button class="dock-item" onclick="window.location.href='/bbs'">📡 Retro BBS</button>
       <button class="dock-item" onclick="window.location.href='/settings'">⚙️ Settings</button>
       <button class="dock-item" onclick="document.querySelectorAll('section.card')[1]?.scrollIntoView({behavior:'smooth'})">🤖 AI Copilot</button>
@@ -1105,6 +1107,18 @@
           t += dur + 0.03;
         }
       } catch (_) {}
+    }
+
+    async function launchFlowAmp() {
+      try {
+        const res = await fetch("/api/launch-flowamp", {
+          method: "POST",
+          headers: { "X-Rad-Token": window.__RAD_TOKEN__ || "" }
+        }).then((r) => r.json());
+        if (!res.ok) alert(res.error || "Failed to launch FlowAmp");
+      } catch (e) {
+        alert("FlowAmp launch error: " + e);
+      }
     }
 
     hydrateLiveApi();

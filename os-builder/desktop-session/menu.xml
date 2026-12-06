@@ -10,6 +10,12 @@
     <item label="🚀 Control Center">
       <action name="Execute" command="rad-browser --app=http://127.0.0.1:7420/" />
     </item>
+    <item label="🎵 FlowAmp Music Player">
+      <action name="Execute" command="rad-flowamp" />
+    </item>
+    <item label="🃏 RAD Solitaire (Klondike)">
+      <action name="Execute" command="rad-browser --app=http://127.0.0.1:7420/solitaire" />
+    </item>
     <separator />
     <item label="⚙️ Desktop Settings (Full GUI)">
       <action name="Execute" command="rad-browser --app=http://127.0.0.1:7420/settings" />
@@ -143,6 +149,9 @@
     <menu id="games-menu" label="🕹️ Games">
       <item label="🕹️ Game Room (Retro Multi-System Arcade)">
         <action name="Execute" command="rad-browser --app=http://127.0.0.1:7420/gameroom" />
+      </item>
+      <item label="🃏 RAD Solitaire (Klondike)">
+        <action name="Execute" command="rad-browser --app=http://127.0.0.1:7420/solitaire" />
       </item>
       <item label="🎮 RetroArch Direct">
         <action name="Execute" command="retroarch" />

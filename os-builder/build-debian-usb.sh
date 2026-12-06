@@ -120,8 +120,15 @@ DEBIAN_FRONTEND=noninteractive chroot "$ROOTFS_DIR" apt-get install -y --no-inst
 DEBIAN_FRONTEND=noninteractive chroot "$ROOTFS_DIR" apt-get install -y --no-install-recommends \
   libretro-nestopia libretro-snes9x libretro-mgba libretro-genesisplusgx libretro-mupen64plus-next || true
 
-# Pre-install Docker engine for 1-Click Docker Ollama Copilot (optional)
+# Pre-install Docker engine for 1-Click Docker Ollama Copilot & PipeWire audio (optional)
 DEBIAN_FRONTEND=noninteractive chroot "$ROOTFS_DIR" apt-get install -y --no-install-recommends docker.io || true
+DEBIAN_FRONTEND=noninteractive chroot "$ROOTFS_DIR" apt-get install -y --no-install-recommends pipewire-audio wireplumber || true
+
+# Pre-install FlowAmp Music Player (.deb from https://github.com/petebiggam357/flowamp)
+if curl -fsSL "https://github.com/petebiggam357/flowamp/releases/download/v0.0.1-alpha/FlowAmp-0.0.1-alpha-linux-x64.deb" -o "${ROOTFS_DIR}/tmp/flowamp.deb"; then
+  DEBIAN_FRONTEND=noninteractive chroot "$ROOTFS_DIR" apt-get install -y /tmp/flowamp.deb || true
+  rm -f "${ROOTFS_DIR}/tmp/flowamp.deb"
+fi
 
 echo "[3/6] Installing Project RAD runtime, Wallet & Security GUIs, Brave policy, Wallpaper & user 'rad'..."
 mkdir -p \
@@ -149,6 +156,7 @@ cp "${ROOT_DIR}/ui/security.html" "${ROOTFS_DIR}/usr/share/project-rad/ui/securi
 cp "${ROOT_DIR}/ui/gameroom.html" "${ROOTFS_DIR}/usr/share/project-rad/ui/gameroom.html"
 cp "${ROOT_DIR}/ui/gameroom-bg.jpg" "${ROOTFS_DIR}/usr/share/project-rad/ui/gameroom-bg.jpg"
 cp "${ROOT_DIR}/ui/settings.html" "${ROOTFS_DIR}/usr/share/project-rad/ui/settings.html"
+cp "${ROOT_DIR}/ui/solitaire.html" "${ROOTFS_DIR}/usr/share/project-rad/ui/solitaire.html"
 cp "${ROOT_DIR}/ui/bbs.html" "${ROOTFS_DIR}/usr/share/project-rad/ui/bbs.html"
 mkdir -p "${ROOTFS_DIR}/usr/share/project-rad/ui/wallpapers"
 cp "${ROOT_DIR}/ui/wallpapers/"*.jpg "${ROOTFS_DIR}/usr/share/project-rad/ui/wallpapers/"
@@ -171,6 +179,8 @@ cp "${ROOT_DIR}/os-builder/desktop-session/rad-desktop-ctl" "${ROOTFS_DIR}/usr/b
 chmod +x "${ROOTFS_DIR}/usr/bin/rad-desktop-ctl"
 cp "${ROOT_DIR}/os-builder/desktop-session/rad-bbs-dial" "${ROOTFS_DIR}/usr/bin/rad-bbs-dial"
 chmod +x "${ROOTFS_DIR}/usr/bin/rad-bbs-dial"
+cp "${ROOT_DIR}/os-builder/desktop-session/rad-flowamp" "${ROOTFS_DIR}/usr/bin/rad-flowamp"
+chmod +x "${ROOTFS_DIR}/usr/bin/rad-flowamp"
 cp "${ROOT_DIR}/os-builder/desktop-session/waybar-config.json" "${ROOTFS_DIR}/etc/xdg/waybar/config.jsonc"
 cp "${ROOT_DIR}/os-builder/desktop-session/waybar-style.css" "${ROOTFS_DIR}/etc/xdg/waybar/style.css"
 cp "${ROOT_DIR}/os-builder/desktop-session/fuzzel.ini" "${ROOTFS_DIR}/etc/xdg/fuzzel/fuzzel.ini"
@@ -264,6 +274,25 @@ Exec=rad-browser --app=http://127.0.0.1:7420/bbs
 Icon=utilities-terminal
 Type=Application
 Categories=Network;Utility;
+EOF
+cat > "${ROOTFS_DIR}/usr/share/applications/rad-solitaire.desktop" <<'EOF'
+[Desktop Entry]
+Name=RAD Solitaire (Klondike)
+Comment=Play Classic Offline Klondike Solitaire
+Exec=rad-browser --app=http://127.0.0.1:7420/solitaire
+Icon=applications-games
+Type=Application
+Categories=Game;CardGame;
+EOF
+cat > "${ROOTFS_DIR}/usr/share/applications/flowamp.desktop" <<'EOF'
+[Desktop Entry]
+Name=FlowAmp Music Player
+Comment=Winamp-inspired Google Flow Music Desktop Player with 10 Built-in Themes
+Exec=rad-flowamp %U
+Icon=flowamp
+Type=Application
+Categories=AudioVideo;Audio;Player;Music;
+StartupWMClass=flowamp
 EOF
 for hide_app in foot.desktop foot-server.desktop footclient.desktop pcmanfm-desktop-pref.desktop; do
   if [[ -f "${ROOTFS_DIR}/usr/share/applications/${hide_app}" ]]; then
@@ -405,13 +434,13 @@ umount "${ROOTFS_DIR}/sys"
 umount "${ROOTFS_DIR}/proc"
 umount "${ROOTFS_DIR}/dev"
 
-echo "[5/6] Creating 4200 MB GPT USB disk image (${USB_IMG})..."
+echo "[5/6] Creating 4800 MB GPT USB disk image (${USB_IMG})..."
 rm -f "$USB_IMG"
-truncate -s 4200M "$USB_IMG"
+truncate -s 4800M "$USB_IMG"
 parted -s "$USB_IMG" mklabel gpt
 parted -s "$USB_IMG" mkpart ESP fat32 1MiB 193MiB
 parted -s "$USB_IMG" set 1 esp on
-parted -s "$USB_IMG" mkpart RAD_CORE ext4 193MiB 4199MiB
+parted -s "$USB_IMG" mkpart RAD_CORE ext4 193MiB 4799MiB
 
 LOOP_DEV="$(losetup --find --show --partscan "$USB_IMG")"
 partprobe "$LOOP_DEV" 2>/dev/null || true

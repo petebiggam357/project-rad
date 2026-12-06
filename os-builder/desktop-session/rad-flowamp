@@ -1,0 +1,100 @@
+#!/bin/sh
+# Project RAD OS — Bulletproof Wayland / VirtualBox / X11 Launcher for FlowAmp
+# Launches installed FlowAmp or auto-installs from https://github.com/petebiggam357/flowamp
+
+set -u
+
+export LANG=C.UTF-8
+export LC_ALL=C.UTF-8
+export XDG_CONFIG_HOME="${HOME}/.config"
+export XDG_CACHE_HOME="${HOME}/.cache"
+export XDG_DATA_HOME="${HOME}/.local/share"
+mkdir -p "$XDG_CONFIG_HOME" "$XDG_CACHE_HOME" "$XDG_DATA_HOME" "${HOME}/.local/bin"
+
+DEB_URL="https://github.com/petebiggam357/flowamp/releases/download/v0.0.1-alpha/FlowAmp-0.0.1-alpha-linux-x64.deb"
+APPIMAGE_URL="https://github.com/petebiggam357/flowamp/releases/download/v0.0.1-alpha/FlowAmp-0.0.1-alpha-linux-x64.AppImage"
+
+FLAGS="--no-sandbox --password-store=basic"
+if [ -n "${WAYLAND_DISPLAY:-}" ]; then
+  FLAGS="$FLAGS --ozone-platform=wayland --enable-features=UseOzonePlatform"
+else
+  FLAGS="$FLAGS --ozone-platform-hint=auto"
+fi
+
+if systemd-detect-virt -q 2>/dev/null || [ "${WLR_RENDERER:-}" = "pixman" ]; then
+  FLAGS="$FLAGS --disable-gpu --disable-gpu-compositing --disable-dev-shm-usage"
+fi
+
+find_flowamp_bin() {
+  for cand in \
+    /opt/FlowAmp/flowamp \
+    /usr/lib/flowamp/flowamp \
+    "${HOME}/.local/bin/FlowAmp.AppImage"
+  do
+    if [ -x "$cand" ]; then
+      printf '%s' "$cand"
+      return 0
+    fi
+  done
+
+  if [ -x /usr/bin/flowamp ]; then
+    resolved="$(readlink -f /usr/bin/flowamp 2>/dev/null || true)"
+    case "$resolved" in
+      */rad-flowamp) ;;
+      *)
+        printf '%s' /usr/bin/flowamp
+        return 0
+        ;;
+    esac
+  fi
+  return 1
+}
+
+BIN="$(find_flowamp_bin 2>/dev/null || true)"
+if [ -n "$BIN" ]; then
+  if [ "$BIN" = "${HOME}/.local/bin/FlowAmp.AppImage" ]; then
+    export APPIMAGE_EXTRACT_AND_RUN=1
+  fi
+  exec "$BIN" $FLAGS "$@" >/tmp/rad-flowamp.log 2>&1
+fi
+
+INSTALL_SCRIPT='
+echo "=== FlowAmp Music Player Installer (github.com/petebiggam357/flowamp) ==="
+DEB_URL="https://github.com/petebiggam357/flowamp/releases/download/v0.0.1-alpha/FlowAmp-0.0.1-alpha-linux-x64.deb"
+APPIMAGE_URL="https://github.com/petebiggam357/flowamp/releases/download/v0.0.1-alpha/FlowAmp-0.0.1-alpha-linux-x64.AppImage"
+if command -v apt-get >/dev/null 2>&1 && { sudo -n true 2>/dev/null || command -v pkexec >/dev/null 2>&1; }; then
+  TMP_DEB="/tmp/flowamp-installer.deb"
+  echo "Downloading FlowAmp .deb..."
+  if curl -fsSL "$DEB_URL" -o "$TMP_DEB" || wget -qO "$TMP_DEB" "$DEB_URL"; then
+    if sudo -n true 2>/dev/null; then
+      sudo apt-get update -qq || true
+      DEBIAN_FRONTEND=noninteractive sudo apt-get install -y "$TMP_DEB"
+    else
+      pkexec sh -c "DEBIAN_FRONTEND=noninteractive apt-get install -y '\''$TMP_DEB'\''"
+    fi
+    rm -f "$TMP_DEB"
+    exec rad-flowamp
+  fi
+fi
+APP="${HOME}/.local/bin/FlowAmp.AppImage"
+echo "Downloading FlowAmp AppImage to $APP..."
+if curl -fsSL "$APPIMAGE_URL" -o "$APP" || wget -qO "$APP" "$APPIMAGE_URL"; then
+  chmod +x "$APP"
+  exec rad-flowamp
+fi
+echo "Failed to download FlowAmp. Check internet connection or visit https://github.com/petebiggam357/flowamp"
+printf "Press Enter to close..."
+read _
+'
+
+for term in tubular foot cosmic-term kitty alacritty xfce4-terminal konsole gnome-terminal xterm x-terminal-emulator; do
+  if command -v "$term" >/dev/null 2>&1; then
+    case "$term" in
+      gnome-terminal) exec "$term" -- sh -c "$INSTALL_SCRIPT" ;;
+      kitty) exec "$term" sh -c "$INSTALL_SCRIPT" ;;
+      *) exec "$term" -e sh -c "$INSTALL_SCRIPT" ;;
+    esac
+  fi
+done
+
+exec sh -c "$INSTALL_SCRIPT"
