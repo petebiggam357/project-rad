@@ -13,7 +13,7 @@ BOARD_NAME="$(printf '%s' "$RAW_NAME" | tr '_' ' ')"
 
 # Strict input validation against flag injection or shell metacharacters
 case "$HOST" in
-  ""|-*|.*|*[^A-Za-z0-9.-]*)
+  ""|-*|.*|*.|*[!A-Za-z0-9.-]*)
     echo "error: invalid BBS hostname: '$HOST'"
     printf "Press Enter to close terminal..."
     read _
